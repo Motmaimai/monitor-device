@@ -1,0 +1,147 @@
+const express = require('express');
+
+const { catchErrors } = require('@/handlers/errorHandlers');
+
+const router = express.Router();
+
+const { hasPermission } = require('@/middlewares/permission');
+const { singleStorageUpload, setFilePathToBody } = require('@/middlewares/uploadMiddleware');
+
+const employeeController = require('@/controllers/appControllers/employeeController');
+const offerController = require('@/controllers/appControllers/offerController');
+const deviceController = require('@/controllers/appControllers/deviceController');
+const deviceHistoryController = require('@/controllers/appControllers/deviceHistoryController');
+const softwareCheckController = require('@/controllers/appControllers/softwareCheckController');
+const toolVersionController = require('@/controllers/appControllers/toolVersionController');
+// //_________________________________ API for employees_____________________
+router
+  .route('/employee/create')
+  .post(hasPermission('create'), catchErrors(employeeController.create));
+router.route('/employee/read/:id').get(hasPermission('read'), catchErrors(employeeController.read));
+router
+  .route('/employee/update/:id')
+  .patch(hasPermission('update'), catchErrors(employeeController.update));
+router
+  .route('/employee/delete/:id')
+  .delete(hasPermission('delete'), catchErrors(employeeController.delete));
+router.route('/employee/search').get(hasPermission('read'), catchErrors(employeeController.search));
+router.route('/employee/list').get(hasPermission('read'), catchErrors(employeeController.list));
+router.route('/employee/filter').get(hasPermission('read'), catchErrors(employeeController.filter));
+
+// //_________________________________________________________________API for Offers_____________________
+
+router.route('/offer/create').post(hasPermission('create'), catchErrors(offerController.create));
+router.route('/offer/read/:id').get(hasPermission('read'), catchErrors(offerController.read));
+router
+  .route('/offer/update/:id')
+  .patch(hasPermission('update'), catchErrors(offerController.update));
+router
+  .route('/offer/delete/:id')
+  .delete(hasPermission('delete'), catchErrors(offerController.delete));
+router.route('/offer/search').get(hasPermission('read'), catchErrors(offerController.search));
+router.route('/offer/list').get(hasPermission('read'), catchErrors(offerController.list));
+router.route('/offer/filter').get(hasPermission('read'), catchErrors(offerController.filter));
+router.route('/offer/pdf/:id').get(hasPermission('read'), catchErrors(offerController.generatePDF));
+router.route('/offer/summary').get(hasPermission('read'), catchErrors(offerController.summary));
+
+// //_________________________________ API for device _____________________
+router.route('/device/create').post(hasPermission('create'), catchErrors(deviceController.create));
+router.route('/device/read/:id').get(hasPermission('read'), catchErrors(deviceController.read));
+router
+  .route('/device/update/:id')
+  .patch(hasPermission('update'), catchErrors(deviceController.update));
+router
+  .route('/device/delete/:id')
+  .delete(hasPermission('delete'), catchErrors(deviceController.delete));
+router.route('/device/search').get(hasPermission('read'), catchErrors(deviceController.search));
+router.route('/device/list').get(hasPermission('read'), catchErrors(deviceController.list));
+router.route('/device/filter').get(hasPermission('read'), catchErrors(deviceController.filter));
+router.route('/device/listAll').get(hasPermission('read'), catchErrors(deviceController.listAll));
+router.route('/device/ping/:id').get(hasPermission('read'), catchErrors(deviceController.ping));
+// //_________________________________ API for device history _____________________
+router
+  .route('/device-history/create')
+  .post(hasPermission('create'), catchErrors(deviceHistoryController.create));
+router
+  .route('/device-history/read/:id')
+  .get(hasPermission('read'), catchErrors(deviceHistoryController.read));
+router
+  .route('/device-history/update/:id')
+  .patch(hasPermission('update'), catchErrors(deviceHistoryController.update));
+router
+  .route('/device-history/delete/:id')
+  .delete(hasPermission('delete'), catchErrors(deviceHistoryController.delete));
+router
+  .route('/device-history/search')
+  .get(hasPermission('read'), catchErrors(deviceHistoryController.search));
+router
+  .route('/device-history/list')
+  .get(hasPermission('read'), catchErrors(deviceHistoryController.list));
+router
+  .route('/device-history/filter')
+  .get(hasPermission('read'), catchErrors(deviceHistoryController.filter));
+router
+  .route('/device-history/listAll')
+  .get(hasPermission('read'), catchErrors(deviceHistoryController.listAll));
+// //_________________________________ API for software check _____________________
+router
+  .route('/software-check/create')
+  .post(hasPermission('create'), catchErrors(softwareCheckController.create));
+router
+  .route('/software-check/read/:id')
+  .get(hasPermission('read'), catchErrors(softwareCheckController.read));
+router
+  .route('/software-check/update/:id')
+  .patch(hasPermission('update'), catchErrors(softwareCheckController.update));
+router
+  .route('/software-check/delete/:id')
+  .delete(hasPermission('delete'), catchErrors(softwareCheckController.delete));
+router
+  .route('/software-check/search')
+  .get(hasPermission('read'), catchErrors(softwareCheckController.search));
+router
+  .route('/software-check/list')
+  .get(hasPermission('read'), catchErrors(softwareCheckController.list));
+router
+  .route('/software-check/filter')
+  .get(hasPermission('read'), catchErrors(softwareCheckController.filter));
+router
+  .route('/software-check/listAll')
+  .get(hasPermission('read'), catchErrors(softwareCheckController.listAll));
+// //_________________________________ API for tool version _____________________
+router
+  .route('/tool-version/create')
+  .post(
+    hasPermission(),
+    singleStorageUpload({ entity: 'tool-version', fieldName: 'file' }),
+    setFilePathToBody('file'),
+    catchErrors(toolVersionController.create)
+  );
+router
+  .route('/tool-version/read/:id')
+  .get(hasPermission('read'), catchErrors(toolVersionController.read));
+router
+  .route('/tool-version/update/:id')
+  .patch(
+    hasPermission(),
+    singleStorageUpload({ entity: 'tool-version', fieldName: 'file' }),
+    setFilePathToBody('file'),
+    catchErrors(toolVersionController.update)
+  );
+router
+  .route('/tool-version/delete/:id')
+  .delete(hasPermission('delete'), catchErrors(toolVersionController.delete));
+router
+  .route('/tool-version/search')
+  .get(hasPermission('read'), catchErrors(toolVersionController.search));
+router
+  .route('/tool-version/list')
+  .get(hasPermission('read'), catchErrors(toolVersionController.list));
+router
+  .route('/tool-version/filter')
+  .get(hasPermission('read'), catchErrors(toolVersionController.filter));
+router
+  .route('/tool-version/listAll')
+  .get(hasPermission('read'), catchErrors(toolVersionController.listAll));
+
+module.exports = router;

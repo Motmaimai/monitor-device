@@ -1,0 +1,40 @@
+import { useLayoutEffect } from 'react';
+
+import DataTable from './DataTable';
+
+import Delete from './DeleteItem';
+
+import { useDispatch } from 'react-redux';
+import { monitor } from '@/redux/monitor/actions';
+
+import { useMonitorContext } from '@/context/monitor';
+
+export default function MonitorPanel({ config, extra, headerAction, SearchForm }) {
+  const dispatch = useDispatch();
+  const { state } = useMonitorContext();
+  const { deleteModal } = state;
+
+  const dispatcher = () => {
+    dispatch(monitor.resetState());
+  };
+
+  useLayoutEffect(() => {
+    const controller = new AbortController();
+    dispatcher();
+    return () => {
+      controller.abort();
+    };
+  }, []);
+
+  return (
+    <>
+      <DataTable
+        config={config}
+        extra={extra}
+        headerAction={headerAction}
+        SearchForm={SearchForm}
+      />
+      <Delete config={config} isOpen={deleteModal.isOpen} />
+    </>
+  );
+}
