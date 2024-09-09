@@ -1,0 +1,55 @@
+import React, { useState, useEffect } from 'react'
+import { Descriptions, Spin } from 'antd';
+const si = window.require('systeminformation');
+
+const Graphics = () => {
+  const obj = {
+    graphics: 'controllers, displays',
+  }
+  const [loading, setLoading] = useState(false);
+  const [graphicsinfo, setgraphicsinfo] = useState(null);
+
+  useEffect(() => {
+    setLoading(true)
+    si.get(obj)
+    .then(data => {
+      setData(data);
+      setLoading(false)
+    });
+  }, []); 
+
+  const setData = (siData) => {
+    const data2 = siData.graphics.controllers
+    const mappedData = data2.map((graphic, index) => {
+      const keys = Object.keys(graphic);
+
+      const renderedKeyValues = keys.map((key) => (
+        <p key={key}>
+          <strong>{key.toUpperCase()}:</strong> {graphic[key] === true ? 'True' : graphic[key] === false ? 'False' : graphic[key]}
+        </p>
+      ));
+
+      return {
+        label: <b>{graphic.vendor}</b>,
+        children: (
+          <div>
+            {renderedKeyValues}
+          </div>
+        ),
+        key: index + 1,
+      };
+    });
+
+    setgraphicsinfo(mappedData);
+  }
+
+  return (
+    <>
+      <Spin spinning={loading}>
+        <Descriptions className='custom-descriptions' column={2} title="Graphics Info" bordered items={graphicsinfo} />
+      </Spin>
+    </>
+  )
+}
+
+export default Graphics
