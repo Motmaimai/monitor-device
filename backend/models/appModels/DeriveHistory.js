@@ -73,6 +73,9 @@ const deviceHistorySchema = new mongoose.Schema({
   usb: {
     type: Object,
   },
+  program: {
+    type: Object,
+  },
   updated: {
     type: Date,
     default: Date.now,

@@ -1,6 +1,6 @@
 module.exports = {
   apps : [{
-      name: 'Monitor App API',
+      name: 'Monitor Device API',
       script: 'server.js',
       watch: false,
       autorestart: true,

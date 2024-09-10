@@ -1,103 +1,117 @@
 import { formatGB } from './helpers';
 const columnsCheckLicenses = [
-  // {
-  //   title: 'No',
-  //   dataIndex: 'no',
-  //   key: 'no',
-  //   width: 50,
-  // },
-  // {
-  //   title: 'Dept',
-  //   dataIndex: 'dept',
-  //   key: 'dept',
-  // },
-  // {
-  //   title: 'Fac',
-  //   dataIndex: 'fac',
-  //   key: 'fac',
-  // },
-  // {
-  //   title: 'Line',
-  //   dataIndex: 'line',
-  //   key: 'line',
-  // },
-  // {
-  //   title: 'User',
-  //   dataIndex: 'user',
-  //   key: 'user',
-  // },
-  // {
-  //   title: 'IP',
-  //   dataIndex: 'ip4',
-  //   key: 'ip4',
-  // },
-  // {
-  //   title: 'Type',
-  //   dataIndex: ['os', 'platform'],
-  //   key: ['os', 'platform'],
-  // },
-  // {
-  //   title: 'Hostname',
-  //   dataIndex: ['os', 'hostname'],
-  //   key: ['os', 'hostname'],
-  // },
-  // {
-  //   title: 'Serial number',
-  //   dataIndex: ['os', 'serial'],
-  //   key: ['os', 'serial'],
-  // },
-  // {
-  //   title: 'MAC',
-  //   dataIndex: 'mac',
-  //   key: 'mac',
-  // },
-  // {
-  //   title: 'Hardware',
-  //   children: [
-  //     {
-  //       title: 'Disk drive',
-  //       children: [
-  //         {
-  //           title: 'Disk drive (GB)',
-  //           dataIndex: 'disk',
-  //           key: 'disk',
-  //           render: (text) => {
-  //             return dickDeviceDB(text);
-  //           },
-  //         },
-  //         {
-  //           title: 'Type',
-  //           dataIndex: 'disk',
-  //           key: 'disk',
-  //           render: (text) => {
-  //             return dickDeviceType(text);
-  //           },
-  //         },
-  //       ],
-  //     },
-  //     {
-  //       title: 'Memory',
-  //       children: [
-  //         {
-  //           title: 'Ram (GB)',
-  //           dataIndex: 'memory',
-  //           key: 'memory',
-  //           render: (text) => {
-  //             return memoryDeviceDB(text);
-  //           },
-  //         },
-  //         {
-  //           title: 'Type',
-  //           dataIndex: 'memory',
-  //           key: 'memory',
-  //           render: (text) => {
-  //             return memoryDeviceType(text);
-  //           },
-  //         },
-  //       ],
-  //     },
-  //   ],
-  // },
+  {
+    title: 'No',
+    dataIndex: 'no',
+    key: 'no',
+    width: 50,
+  },
+  {
+    title: 'Dept',
+    dataIndex: 'dept',
+    key: 'dept',
+  },
+  {
+    title: 'Fac',
+    dataIndex: 'fac',
+    key: 'fac',
+  },
+  {
+    title: 'Line',
+    dataIndex: 'line',
+    key: 'line',
+  },
+  {
+    title: 'Username',
+    dataIndex: 'username',
+    key: 'username',
+  },
+  {
+    title: 'IP',
+    dataIndex: 'networkInterfaces',
+    key: 'networkInterfaces',
+    render: (data) => {
+      // eslint-disable-next-line no-unused-vars
+      const network = data.find((x) => {
+        return x.default;
+      });
+      return network.ip4;
+    },
+  },
+  {
+    title: 'Type',
+    dataIndex: ['osInfo', 'platform'],
+    key: ['osInfo', 'platform'],
+  },
+  {
+    title: 'Hostname',
+    dataIndex: ['osInfo', 'hostname'],
+    key: ['osInfo', 'hostname'],
+  },
+  {
+    title: 'Serial number',
+    dataIndex: ['osInfo', 'serial'],
+    key: ['osInfo', 'serial'],
+  },
+  {
+    title: 'MAC',
+    dataIndex: 'networkInterfaces',
+    key: 'networkInterfaces',
+    render: (data) => {
+      // eslint-disable-next-line no-unused-vars
+      const network = data.find((x) => {
+        return x.default;
+      });
+      return network.mac;
+    },
+  },
+  {
+    title: 'Hardware',
+    children: [
+      {
+        title: 'Disk drive',
+        children: [
+          {
+            title: 'Disk drive (GB)',
+            dataIndex: 'diskLayout',
+            key: 'diskLayout',
+            render: (text) => {
+              return dickDeviceDB(text);
+            },
+          },
+          {
+            title: 'Type',
+            dataIndex: 'diskLayout',
+            key: 'diskLayout',
+            render: (text) => {
+              return dickDeviceType(text);
+            },
+          },
+        ],
+      },
+      {
+        title: 'Memory',
+        children: [
+          {
+            title: 'Ram (GB)',
+            dataIndex: 'memLayout',
+            key: 'memLayout',
+            render: (text) => {
+              return memoryDeviceDB(text);
+            },
+          },
+          {
+            title: 'Type',
+            dataIndex: 'memLayout',
+            key: 'memLayout',
+            render: (text) => {
+              return memoryDeviceType(text);
+            },
+          },
+        ],
+      },
+    ],
+  },
 ];
 
 const dickDeviceDB = (data) => {

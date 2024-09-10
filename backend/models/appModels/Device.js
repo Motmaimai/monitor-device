@@ -75,6 +75,9 @@ const deviceSchema = new mongoose.Schema({
   usb: {
     type: Object,
   },
+  program: {
+    type: Object,
+  },
   number_check: {
     type: Number,
   },

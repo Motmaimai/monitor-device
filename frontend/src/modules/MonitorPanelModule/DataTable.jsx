@@ -139,36 +139,8 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   };
 
   const handleCheckLicense = () => {
-    setLoadProcess(0);
-    let count = 0;
-    const DEVICE_INFO = 'DEVICE_INFO';
-    const check_license_data = [];
-    selectedRowItems.forEach((element) => {
-      const network = element.networkInterfaces.find((x) => {
-        return x.default;
-      });
-
-      let url = `ws://${network.ip4}:8000`;
-      let socket = new WebSocket(url);
-      socket.onopen = () => {
-        if (socket.readyState === ReadyState.OPEN) {
-          serviceMessage.type = DEVICE_INFO;
-          socket.send(JSON.stringify(serviceMessage));
-          socket.onmessage = (message) => {
-            let data = JSON.parse(message.data);
-            check_license_data.push(data.data);
-            socket.close();
-          };
-        }
-      };
-      socket.onclose = () => {
-        count++;
-        if (count == selectedRowItems.length) {
-          setDataCheckSheet(check_license_data);
-          softwareCheck();
-        }
-      };
-    });
+    setDataCheckSheet(selectedRowItems);
+    softwareCheck();
   };
 
   const softwareCheck = () => {
@@ -203,6 +175,8 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
         ],
       };
       columnsCheckLicenses.push(softwareColumns);
+      setColumnCheckSheet(columnsCheckLicenses);
+
       mapProgramCheckLicense(listAll, columnsCheckLicenses, dataCheckSheet);
     }
   }, [listAll]);
@@ -222,6 +196,8 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
         let process = (index + 1 / dataSource.length) * 100;
         setLoadProcess(process);
       });
+      console.log('Check dataSource : ', dataSource);
+      console.log('Check columns : ', columns);
       const excel = new Excel();
       excel
         .addSheet(`Check License`)

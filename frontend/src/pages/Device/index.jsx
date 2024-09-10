@@ -29,6 +29,10 @@ export default function Device() {
       },
     },
     {
+      title: translate('username'),
+      dataIndex: 'username',
+    },
+    {
       title: translate('gateway'),
       dataIndex: 'networkGatewayDefault',
     },

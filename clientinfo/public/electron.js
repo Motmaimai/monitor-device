@@ -17,7 +17,7 @@ function createWindow() {
       contextIsolation: false,
      
     },
-    show: false
+    show: false,
   });
   mainWindow.setIcon(path.join(__dirname, 'logo192.png'));
 

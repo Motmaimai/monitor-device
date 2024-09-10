@@ -16,6 +16,7 @@ import USB from '../USB/USB';
 import WifiNetworks from '../WifiNetworks/WifiNetworks';
 import OS from '../OS/OS';
 const si = window.require('systeminformation');
+const { getInstalledApps } = window.require('get-installed-apps');
 
 
 const Home = () => {
@@ -67,35 +68,39 @@ const Home = () => {
         setCookie('username', values.username)
         setLoading(true);
         si.get(obj)
-        .then(data => {
-            let info = {
-                ...data,
-                username:values.username
-            }
-            handleSendInfoSystem('api-public/device/create', info).then((response) => {
-                if(response.data.success){
-                    let history = {
-                        ...data,
-                        device: response.data.result._id
-                    }
-                    handleSendDeviceHistory('api-public/device-history/create', history).then((response) => {
-                        setLoading(false);
-                        setVisible(true);
-                        setType('success');
-                        setMessage('Tải dữ liệu thành công')
-                    }).catch((error) => {
-                        setLoading(false);
-                        setVisible(true);
-                        setType('error');
-                        setMessage('Tải dữ liệu thất bại')
-                    });
+        .then(system => {
+            getInstalledApps().then(apps => {
+                let info = {
+                    ...system,
+                    program     :   apps,
+                    username    :   values.username
                 }
-            }).catch((error) => {
-                setLoading(false);
-                setVisible(true);
-                setType('error');
-                setMessage('Tải dữ liệu thất bại')
-            });
+                handleSendInfoSystem('api-public/device/create', info).then((response) => {
+                    if(response.data.success){
+                        let history = {
+                            ...info,
+                            device: response.data.result._id
+                        }
+                        handleSendDeviceHistory('api-public/device-history/create', history).then((response) => {
+                            setLoading(false);
+                            setVisible(true);
+                            setType('success');
+                            setMessage('Tải dữ liệu thành công')
+                        }).catch((error) => {
+                            setLoading(false);
+                            setVisible(true);
+                            setType('error');
+                            setMessage('Tải dữ liệu thất bại')
+                        });
+                    }
+                }).catch((error) => {
+                    setLoading(false);
+                    setVisible(true);
+                    setType('error');
+                    setMessage('Tải dữ liệu thất bại')
+                });
+            })
+            
         }).catch((error) => {
             setLoading(false);
             setVisible(true);
@@ -174,15 +179,15 @@ const Home = () => {
             }}
         >
             <Card
-                loading={loading}
                 bordered={true}
                 style={{
-                    width: 940,
+                    width: '100%',
                     backgroundColor: '#1a4c7b',
                     color: 'white',
                     boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
                     display: 'flex',
-                    justifyContent: 'center'
+                    justifyContent: 'center',
+                    margin: '0px 10px 0px 10px'
                 }}
             >
                 <span onClick={() => {

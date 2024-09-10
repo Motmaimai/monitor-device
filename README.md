@@ -1,7 +1,7 @@
 
 # Monitor Server - UPS 
 
-Is a project to monitor server status - ups
+Is a project to monitor device and system viewer
 
 ## Development
 
@@ -18,27 +18,13 @@ Run the project on the development environment
 	npm run dev
 ```
 
-```bash
-	cd client-monitor
-	npm run start
-```
-
-```bash
-	cd server-monitor
-	npm run start
-```
-
 Struct project
 
 ```bash
 	monitor-app
 		backend
-			
-		client-monitor
 		
 		frontend
 		
-		mockup_html
-
-		server-monitor
+		client-monitor
 ```
