@@ -1,20 +1,18 @@
 import React, { useState, useEffect } from 'react'
 import { Alert, Button, Card, Form, Input } from 'antd';
-import { useCookies } from 'react-cookie';
+import { readConfig, writeConfig } from '../../utils/helpers';
 
-const Config = ({ siData }) => {
+const Config = () => {
     const [loading, setLoading] = useState(false);
     const [visible, setVisible] = useState(false);
     const [message, setMessage] = useState('');
+    const [config, setConfig] = useState();
+    const [form] = Form.useForm();
 
-    const [cookies, setCookie, removeCookie] = useCookies(['server'], {
-        doNotParse: true,
-    });
-
-    const api_url = cookies.server ? cookies.server : 'http://192.168.160.3:8003';
+    const api_url = config?.server ? config?.server : 'http://192.168.160.3:8003';
 
     const onFinish = (values) => {
-        setCookie('server', values.server)
+        writeConfig(values);
     };
 
     const onFinishFailed = (errorInfo) => {
@@ -22,9 +20,19 @@ const Config = ({ siData }) => {
     };  
 
     useEffect(() => {
-        console.log(cookies);
-    }, []);
+        setConfig(readConfig());
+    },[])
 
+    useEffect(() => {
+        setLoading(true)
+        if(config){
+            form.setFieldsValue(config);
+            setTimeout(() => {
+                setLoading(false)
+            }, 3000)
+        }
+    },[config])
+    
     return (
         <><div
                 style={{
@@ -48,9 +56,11 @@ const Config = ({ siData }) => {
                 >
                     <Form
                         name="basic"
+                        layout='vertical'
                         onFinish={onFinish}
                         onFinishFailed={onFinishFailed}
                         autoComplete="off"
+                        form={form} 
                     >
                         <Form.Item
                         label="SERVER"

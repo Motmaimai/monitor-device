@@ -1,4 +1,4 @@
-import { Component, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   EyeOutlined,
   EditOutlined,
@@ -9,7 +9,7 @@ import {
   EllipsisOutlined,
   FileExcelOutlined,
 } from '@ant-design/icons';
-import { Descriptions, Dropdown, Table, Button, message, Flex, Progress } from 'antd';
+import { Descriptions, Dropdown, Button, Flex, Progress } from 'antd';
 import { PageHeader } from '@ant-design/pro-layout';
 
 import { useSelector, useDispatch } from 'react-redux';
@@ -22,8 +22,6 @@ import { useNavigate } from 'react-router-dom';
 
 import useResponsiveTable from '@/hooks/useResponsiveTable';
 import { Excel } from 'antd-table-saveas-excel';
-import useWebSocket, { ReadyState } from 'react-use-websocket';
-import serviceMessage from '@/utils/serviceMessage';
 import columnsCheckLicenses from '@/utils/columnCheckLicense';
 import SearchTable from './SearchTable';
 import { ProTable } from '@ant-design/pro-components';
@@ -182,6 +180,7 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   }, [listAll]);
 
   const mapProgramCheckLicense = (softwareColumns, columns, dataSource) => {
+    setLoadProcess(0);
     if (Array.isArray(dataSource) && Array.isArray(softwareColumns)) {
       dataSource.forEach((device, index) => {
         device.program.forEach((program) => {
@@ -196,8 +195,6 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
         let process = (index + 1 / dataSource.length) * 100;
         setLoadProcess(process);
       });
-      console.log('Check dataSource : ', dataSource);
-      console.log('Check columns : ', columns);
       const excel = new Excel();
       excel
         .addSheet(`Check License`)

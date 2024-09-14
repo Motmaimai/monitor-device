@@ -7,6 +7,9 @@ const deviceHistorySchema = new mongoose.Schema({
     default: false,
   },
   device: { type: mongoose.Schema.ObjectId, ref: 'Device', required: true },
+  info: {
+    type: Object,
+  },
   cpu: {
     type: Object,
   },

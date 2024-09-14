@@ -48,16 +48,15 @@ export default function Device() {
       },
     },
     {
-      title: translate('number_check'),
-      dataIndex: 'number_check',
-      key: 'hide',
+      title: translate('created'),
+      dataIndex: 'created',
       render: (text) => {
-        return text == null ? <Tag color="red">{translate('not_check')}</Tag> : text;
+        return formatDatetime(text);
       },
     },
     {
-      title: translate('created'),
-      dataIndex: 'created',
+      title: translate('updated'),
+      dataIndex: 'updated',
       render: (text) => {
         return formatDatetime(text);
       },

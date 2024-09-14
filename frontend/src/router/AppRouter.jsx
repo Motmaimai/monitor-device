@@ -31,7 +31,8 @@ const DeviceHistory = lazy(() => import('@/pages/Device/DeviceHistory'));
 
 const SoftwareCheck = lazy(() => import('@/pages/SoftwareCheck'));
 const ToolVersion = lazy(() => import('@/pages/ToolVersion'));
-
+const Factory = lazy(() => import('@/pages/Factory'));
+const Part = lazy(() => import('@/pages/Part'));
 export default function AppRouter() {
   let element = useRoutes([
     {
@@ -129,6 +130,14 @@ export default function AppRouter() {
     {
       path: '/tool-version',
       element: <ToolVersion />,
+    },
+    {
+      path: '/factory',
+      element: <Factory />,
+    },
+    {
+      path: '/part',
+      element: <Part />,
     },
     {
       path: '*',

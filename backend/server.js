@@ -33,7 +33,7 @@ glob.sync('./models/**/*.js').forEach(function (file) {
 
 // Start our app!
 const app = require('./app');
-const port = process.env.NODE_ENV == 'developement' ? 8003 : process.env.PORT;
+const port = process.env.NODE_ENV == 'production' ? process.env.PORT_PRO : process.env.PORT_DEV;
 app.set('port', port);
 const server = app.listen(app.get('port'), () => {
   console.log(`Express running → On PORT : ${server.address().port}`);

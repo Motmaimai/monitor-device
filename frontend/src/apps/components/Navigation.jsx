@@ -90,6 +90,14 @@ function Sidebar({ collapsible }) {
           key: 'toolVersion',
           label: <Link to={'/tool-version'}>{translate('tool_version')}</Link>,
         },
+        {
+          key: 'factory',
+          label: <Link to={'/factory'}>{translate('factory')}</Link>,
+        },
+        {
+          key: 'part',
+          label: <Link to={'/part'}>{translate('part')}</Link>,
+        },
       ],
     },
   ];

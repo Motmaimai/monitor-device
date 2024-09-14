@@ -6,8 +6,8 @@ const deviceSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
-  username: {
-    type: String,
+  info: {
+    type: Object,
   },
   cpu: {
     type: Object,

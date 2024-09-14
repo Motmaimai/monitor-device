@@ -14,6 +14,7 @@ import AudioItem from '@/components/System/AudioItem';
 import BluetoothItem from '@/components/System/BluetoothItem';
 import PrintersItem from '@/components/System/PrintersItem';
 import USBItem from '@/components/System/USBItem';
+import ProgramItem from '@/components/System/ProgramItem';
 
 import icon_audio from '@/style/images/menuIcons/audio.png';
 import icon_battery from '@/style/images/menuIcons/battery.png';
@@ -29,6 +30,7 @@ import icon_system_info from '@/style/images/menuIcons/system-info.png';
 import icon_usb from '@/style/images/menuIcons/usb.png';
 import icon_wifi from '@/style/images/menuIcons/wifi.png';
 import icon_windows from '@/style/images/menuIcons/windows.png';
+import icon_program from '@/style/images/menuIcons/program.png';
 
 export default function SystemInfo({ systemInfo, position = 'left' }) {
   const translate = useLanguage();
@@ -117,6 +119,12 @@ export default function SystemInfo({ systemInfo, position = 'left' }) {
       label: translate('usb_devices'),
       children: systemInfo != null ? <USBItem siData={systemInfo} /> : '',
       icon: <Image src={icon_usb} width={30} />,
+    },
+    {
+      key: 'program',
+      label: translate('program'),
+      children: systemInfo != null ? <ProgramItem siData={systemInfo} /> : '',
+      icon: <Image src={icon_program} width={30} />,
     },
   ];
 

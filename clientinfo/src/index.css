@@ -91,3 +91,6 @@ code {
   margin-left: 5px;
   margin-right: 5px;
 }
+.server-error .ant-result-title,.ant-result-subtitle{
+  color: #fff !important;
+}

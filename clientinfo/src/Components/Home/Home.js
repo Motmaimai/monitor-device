@@ -1,7 +1,6 @@
-import React, { useState } from 'react'
-import { Alert, Button, Card, Form, Input, Modal } from 'antd';
+import React, { useEffect, useState } from 'react'
+import { Alert, Button, Card, Form, Input, Modal, Result, Select } from 'antd';
 import axios from 'axios';
-import { useCookies } from 'react-cookie';
 import SystemInfo from '../SystemInfo/SystemInfo';
 import Battery from '../Battery/Battery';
 import Bluetooth from '../Bluetooth/Bluetooth';
@@ -15,22 +14,25 @@ import MemoryInfo from '../MemoryInfo/MemoryInfo';
 import USB from '../USB/USB';
 import WifiNetworks from '../WifiNetworks/WifiNetworks';
 import OS from '../OS/OS';
+import { readConfig, writeConfig } from '../../utils/helpers';
 const si = window.require('systeminformation');
-const { getInstalledApps } = window.require('get-installed-apps');
 
+const { getInstalledApps } = window.require('get-installed-apps');
 
 const Home = () => {
     const [loading, setLoading] = useState(false);
     const [visible, setVisible] = useState(false);
+    const [connecting, setConnecting] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [html, setHtml] = useState();
     const [type, setType] = useState('success');
     const [message, setMessage] = useState('');
-    const [cookies, setCookie, removeCookie] = useCookies(['username'], {
-        doNotParse: true,
-    });
-
-    const api_url = cookies.server ? cookies.server : 'http://192.168.160.3:8003';
+    const [factory, setFactory] = useState();
+    const [part, setPart] = useState();
+    const [config, setConfig] = useState();
+    const [form] = Form.useForm();
+    
+    const api_url = config?.server ? config?.server : 'http://192.168.160.3:8003';
 
     const obj = {
         cpu: '*',
@@ -65,7 +67,8 @@ const Home = () => {
     }
 
     const onFinish = (values) => {
-        setCookie('username', values.username)
+        writeConfig(values);
+
         setLoading(true);
         si.get(obj)
         .then(system => {
@@ -73,7 +76,7 @@ const Home = () => {
                 let info = {
                     ...system,
                     program     :   apps,
-                    username    :   values.username
+                    info        :   values
                 }
                 handleSendInfoSystem('api-public/device/create', info).then((response) => {
                     if(response.data.success){
@@ -167,6 +170,52 @@ const Home = () => {
     const cloneModal = () =>{
         setIsModalOpen(false);
     }
+
+    const getData = () => {
+        setConnecting(true);
+        let url_factory = 'api-public/factory/listAll';
+        let url_part = 'api-public/part/listAll';
+        axios.get(`${api_url}/${url_factory}`).then((res) => {
+            let result = res.data.result;
+            setFactory(result.map((x) => {
+                return {
+                    value: x._id,
+                    label: x.name
+                }
+            }))
+        }).catch((error) => {
+            setLoading(false);
+            setConnecting(false);
+        });
+        axios.get(`${api_url}/${url_part}`).then((res) => {
+            let result = res.data.result;
+            setPart(result.map((x) => {
+                return {
+                    value: x._id,
+                    label: x.name,
+                }
+            }))
+        }).catch((error) => {
+            setLoading(false);
+            setConnecting(false);
+        });
+    }
+
+    useEffect(() => {
+        setConfig(readConfig());
+        getData();
+    },[])
+
+    useEffect(() => {
+        setLoading(true)
+        if(config){
+            form.setFieldsValue(config);
+            setTimeout(() => {
+                setLoading(false)
+            }, 3000)
+        }
+    },[config])
+    
     return (
         <div
             style={{
@@ -275,52 +324,108 @@ const Home = () => {
                 </span>
                 
             </Card>
-            <Card
-                loading={loading}
-                bordered={true}
-                style={{
-                    width: 400,
-                    backgroundColor: '#1a4c7b',
-                    color: 'white',
-                    boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
-                    marginTop: '10px'
-                }}
-            >
-                <Form
-                    name="basic"
-                    onFinish={onFinish}
-                    onFinishFailed={onFinishFailed}
-                    autoComplete="off"
-                >
-                    <Form.Item
-                    label="USER"
-                    name="username"
-                    rules={[
-                        {
-                        required: true,
-                        message: 'Please input your user!',
-                        },
-                    ]}
-                    >
-                    <Input defaultValue={cookies.username} />
-                    </Form.Item>
-
-                    <Form.Item
-                    wrapperCol={{
-                        offset: 8,
-                        span: 16,
+            
+            {!connecting && (
+                <Result
+                    className='server-error'
+                    status="error"
+                    title="Not connect to server !"
+                    subTitle="Contact system administrator."
+                ></Result>  
+            )}
+            {connecting && (
+                <Card
+                    loading={loading}
+                    bordered={true}
+                    style={{
+                        width: 400,
+                        backgroundColor: '#1a4c7b',
+                        color: 'white',
+                        boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
+                        marginTop: '10px',
+                        marginBottom: '10px'
                     }}
+                >
+                    <Form
+                        layout='vertical'
+                        onFinish={onFinish}
+                        onFinishFailed={onFinishFailed}
+                        autoComplete="off"
+                        form={form} 
                     >
-                    <Button type="primary" htmlType="submit">
-                        Submit
-                    </Button>
-                    </Form.Item>
-                </Form>
+                        <Form.Item
+                        label="USER"
+                        name="username"
+                        rules={[
+                            {
+                            required: true,
+                            message: 'Please input your user!',
+                            },
+                        ]}
+                        >
+                            <Input defaultValue={config?.username} />
+                        </Form.Item>
+                        <Form.Item
+                        label="Factory"
+                        name="factory"
+                        rules={[
+                            {
+                            required: true,
+                            message: 'Please input your factory!',
+                            },
+                        ]}
+                        >
+                            <Select
+                                showSearch
+                                placeholder="Search to Select"
+                                optionFilterProp="label"
+                                defaultValue={config?.factory}
+                                filterSort={(optionA, optionB) =>
+                                (optionA?.label ?? '').toLowerCase().localeCompare((optionB?.label ?? '').toLowerCase())
+                                }
+                                options={factory}
+                            />
+                        </Form.Item>
+                        
+                        <Form.Item
+                        label="Part"
+                        name="part"
+                        rules={[
+                            {
+                            required: true,
+                            message: 'Please input your part!',
+                            },
+                        ]}
+                        >
+                            <Select
+                                showSearch
+                                placeholder="Search to Select"
+                                optionFilterProp="label"
+                                defaultValue={config?.part}
+                                filterSort={(optionA, optionB) =>
+                                (optionA?.label ?? '').toLowerCase().localeCompare((optionB?.label ?? '').toLowerCase())
+                                }
+                                options={part}
+                            />
+                        </Form.Item>
+
+                        <Form.Item
+                        wrapperCol={{
+                            offset: 8,
+                            span: 16,
+                        }}
+                        >
+                        <Button type="primary" htmlType="submit">
+                            Submit
+                        </Button>
+                        </Form.Item>
+                    </Form>
                 {visible && (
                     <Alert message={message} type={type} />
                 )}
-            </Card>
-
+                </Card>
+            )}
+              
             <Modal width={800} title="Information" open={isModalOpen} onCancel={cloneModal}>
                 {html}
             </Modal>

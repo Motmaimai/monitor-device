@@ -13,6 +13,9 @@ const deviceController = require('@/controllers/appControllers/deviceController'
 const deviceHistoryController = require('@/controllers/appControllers/deviceHistoryController');
 const softwareCheckController = require('@/controllers/appControllers/softwareCheckController');
 const toolVersionController = require('@/controllers/appControllers/toolVersionController');
+const factoryController = require('@/controllers/appControllers/factoryController');
+const partController = require('@/controllers/appControllers/partController');
+
 // //_________________________________ API for employees_____________________
 router
   .route('/employee/create')
@@ -143,5 +146,31 @@ router
 router
   .route('/tool-version/listAll')
   .get(hasPermission('read'), catchErrors(toolVersionController.listAll));
+// //_________________________________ API for factory _____________________
+router
+  .route('/factory/create')
+  .post(hasPermission('create'), catchErrors(factoryController.create));
+router.route('/factory/read/:id').get(hasPermission('read'), catchErrors(factoryController.read));
+router
+  .route('/factory/update/:id')
+  .patch(hasPermission('update'), catchErrors(factoryController.update));
+router
+  .route('/factory/delete/:id')
+  .delete(hasPermission('delete'), catchErrors(factoryController.delete));
+router.route('/factory/search').get(hasPermission('read'), catchErrors(factoryController.search));
+router.route('/factory/list').get(hasPermission('read'), catchErrors(factoryController.list));
+router.route('/factory/filter').get(hasPermission('read'), catchErrors(factoryController.filter));
+router.route('/factory/listAll').get(hasPermission('read'), catchErrors(factoryController.listAll));
+// //_________________________________ API for part _____________________
+router.route('/part/create').post(hasPermission('create'), catchErrors(partController.create));
+router.route('/part/read/:id').get(hasPermission('read'), catchErrors(partController.read));
+router.route('/part/update/:id').patch(hasPermission('update'), catchErrors(partController.update));
+router
+  .route('/part/delete/:id')
+  .delete(hasPermission('delete'), catchErrors(partController.delete));
+router.route('/part/search').get(hasPermission('read'), catchErrors(partController.search));
+router.route('/part/list').get(hasPermission('read'), catchErrors(partController.list));
+router.route('/part/filter').get(hasPermission('read'), catchErrors(partController.filter));
+router.route('/part/listAll').get(hasPermission('read'), catchErrors(partController.listAll));
 
 module.exports = router;
