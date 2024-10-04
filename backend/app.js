@@ -58,6 +58,10 @@ app.use((req, res, next) => {
   res.locals.currentPath = req.path;
   next();
 });
+// Site Url
+const sitePath = path.join(__dirname, 'site');
+app.use(express.static(sitePath));
+
 // Swagger Document
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 // Here our API Routes
@@ -67,7 +71,10 @@ app.use('/api', isValidAdminToken, coreApiRouter);
 app.use('/api', isValidAdminToken, erpApiRouter);
 app.use('/download', coreDownloadRouter);
 app.use('/public', corePublicRouter);
-
+// Config url return site path
+app.get('*', (req, res) => {
+  res.sendFile(path.join(sitePath, 'index.html'));
+});
 // If that above routes didnt work, we 404 them and forward to error handler
 app.use(errorHandlers.notFound);
 
