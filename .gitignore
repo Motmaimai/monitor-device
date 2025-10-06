@@ -2,6 +2,7 @@ backend/node_modules/
 frontend/node_modules/
 clientinfo/node_modules/
 systemviewer/node_modules/
+electron-update-server/node_modules/
 tool/node_modules/
 clientinfo/dist/
 tool/dist/
