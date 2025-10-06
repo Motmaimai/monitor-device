@@ -11,91 +11,37 @@ function App() {
   const handleMenuChange = (selectedKey) => {
     setSelectedMenuItemKey(selectedKey);
   };
- 
+
   useEffect(() => {
     ipcRenderer.send('async-operation-complete');
   }, []);
 
   return (
-
-    <Layout hasSider>
-      
-      <Sider
-        className='sider'
+    <Layout
+      className="site-layout"
+    >
+      <Content
         style={{
-          overflow: 'auto',
-          position: 'fixed',
-          left: 0,
-          top: 0,
-          bottom: 0,
-
+          overflow: 'initial',
         }}
-      >
-        <div className="demo-logo-vertical" align="center" ><img style={{ marginBottom: '10px', marginTop: '20px' }} align="center" src='logo192.png' width={60} alt='logo' /></div>
-        {selectedMenuItemKey !== null ? (
-          <Menu
-            className='custom-menu'
-            mode="vertical"
-            theme='dark'
-            defaultSelectedKeys={selectedMenuItemKey}
-            onSelect={(e) => handleMenuChange(e.key)}
-            selectedKeys={selectedMenuItemKey}
-          >
-            <Menu.Item key="1">
-              <span >
-                <img style={{ marginBottom: '-7px' }} src='menuIcons/home.png' height={25} width={25}>
-                </img>
-              </span>
-            </Menu.Item>
-
-            <Menu.Item key="2">
-              <span >
-                <img style={{ marginBottom: '-7px' }} src='menuIcons/system-info.png' height={25} width={25}>
-                </img>
-              </span>
-            </Menu.Item>
-          </Menu>
-        ) : null}
-      </Sider>
-      <Layout
-        className="site-layout"
-        style={{
-          marginLeft: 65,
-          // background: 'white',
-
-        }}
-      >
-        {/* <Header
-          style={{
-            position: 'fixed',
-            padding: 0,
-            background: 'black',
-          }}
-        /> */}
-        <Content
-          style={{
-            overflow: 'initial',
-            height: '485px'
-          }}
-        ><div >
-            {selectedMenuItemKey === '1' ?
-              <Home />
+      ><div >
+          {selectedMenuItemKey === '1' ?
+            <Home />
+            :
+            selectedMenuItemKey === '2' ?
+              <Config />
               :
-              selectedMenuItemKey === '2' ?
-                <Config />
-                :
-                null}
-          </div>
-        </Content>
-        <Footer
-          className='footer'
-          style={{
-            textAlign: 'center',
-          }}
-        >
-          Monitor - System Information Viewer {new Date().getFullYear()} Made With ❤ By IT Team
-        </Footer>
-      </Layout>
+              null}
+        </div>
+      </Content>
+      <Footer
+        className='footer'
+        style={{
+          textAlign: 'center',
+        }}
+      >
+        Monitor - System Information Viewer {new Date().getFullYear()} Made With ❤ By IT Team
+      </Footer>
     </Layout>
   );
 }

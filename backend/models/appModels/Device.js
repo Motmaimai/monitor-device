@@ -7,7 +7,20 @@ const deviceSchema = new mongoose.Schema({
     default: false,
   },
   info: {
-    type: Object,
+    username: {
+      type: String,
+      trim: true,
+    },
+    factory: {
+      type: mongoose.Schema.ObjectId,
+      ref: 'Factory',
+      autopopulate: true,
+    },
+    part: {
+      type: mongoose.Schema.ObjectId,
+      ref: 'Part',
+      autopopulate: true,
+    },
   },
   cpu: {
     type: Object,

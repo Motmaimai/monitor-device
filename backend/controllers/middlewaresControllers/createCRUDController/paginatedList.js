@@ -5,7 +5,13 @@ const paginatedList = async (Model, req, res) => {
   let search = { $and: [] };
 
   for (let param in params) {
-    if (param != 'page' && param != 'items' && param != 'created' && param != 'device') {
+    if (
+      param != 'page' &&
+      param != 'items' &&
+      param != 'created' &&
+      param != 'updated' &&
+      param != 'device'
+    ) {
       search.$and.push({ [param]: { $regex: new RegExp(params[param], 'i') } });
     }
     if (param == 'created') {
@@ -15,6 +21,20 @@ const paginatedList = async (Model, req, res) => {
         const endDate = new Date(parseInt(dateBetween[1]));
         search.$and.push({
           created: {
+            $gte: startDate.toISOString(),
+            $lte: endDate.toISOString(),
+          },
+        });
+      }
+    }
+    if (param == 'updated') {
+      if (Array.isArray(params[param])) {
+        let dateBetween = params[param];
+
+        const startDate = new Date(parseInt(dateBetween[0]));
+        const endDate = new Date(parseInt(dateBetween[1]));
+        search.$and.push({
+          updated: {
             $gte: startDate.toISOString(),
             $lte: endDate.toISOString(),
           },

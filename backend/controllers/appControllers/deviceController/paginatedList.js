@@ -11,33 +11,67 @@ const paginatedList = async (req, res) => {
       param != 'page' &&
       param != 'items' &&
       param != 'created' &&
+      param != 'updated' &&
       param != 'device' &&
       param != 'ip4'
     ) {
-      search.$and.push({ [param]: { $regex: new RegExp(params[param], 'i') } });
-    }
-    if (param == 'created') {
-      if (Array.isArray(params[param])) {
-        let dateBetween = params[param];
-        const startDate = new Date(parseInt(dateBetween[0]));
-        const endDate = new Date(parseInt(dateBetween[1]));
-        search.$and.push({
-          created: {
-            $gte: startDate.toISOString(),
-            $lte: endDate.toISOString(),
-          },
-        });
+      let value = params[param];
+      if (
+        value != null &&
+        value != undefined &&
+        value != 'undefined' &&
+        value != 'null' &&
+        value != ''
+      ) {
+        search.$and.push({ [param]: { $regex: new RegExp(params[param], 'i') } });
       }
-    }
-    if (param == 'ip4') {
-      search.$and.push({
-        'networkInterfaces.0.ip4': { $regex: new RegExp(params[param], 'i') },
-      });
-    }
-    if (param == 'device') {
-      search.$and.push({
-        device: new ObjectID(params[param]),
-      });
+    } else {
+      let value = params[param];
+      if (
+        value != null &&
+        value != undefined &&
+        value != 'undefined' &&
+        value != 'null' &&
+        value != ''
+      ) {
+        if (param == 'created') {
+          if (Array.isArray(params[param])) {
+            let dateBetween = params[param];
+            const startDate = new Date(parseInt(dateBetween[0]));
+            const endDate = new Date(parseInt(dateBetween[1]));
+            search.$and.push({
+              created: {
+                $gte: startDate.toISOString(),
+                $lte: endDate.toISOString(),
+              },
+            });
+          }
+        }
+        if (param == 'updated') {
+          if (Array.isArray(params[param])) {
+            let dateBetween = params[param];
+
+            const startDate = new Date(parseInt(dateBetween[0]));
+            const endDate = new Date(parseInt(dateBetween[1]));
+            search.$and.push({
+              updated: {
+                $gte: startDate.toISOString(),
+                $lte: endDate.toISOString(),
+              },
+            });
+          }
+        }
+        if (param == 'ip4') {
+          search.$and.push({
+            'networkInterfaces.0.ip4': { $regex: new RegExp(value, 'i') },
+          });
+        }
+        if (param == 'device') {
+          search.$and.push({
+            device: new ObjectID(value),
+          });
+        }
+      }
     }
   }
 

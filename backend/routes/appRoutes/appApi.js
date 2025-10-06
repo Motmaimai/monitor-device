@@ -61,6 +61,8 @@ router.route('/device/list').get(hasPermission('read'), catchErrors(deviceContro
 router.route('/device/filter').get(hasPermission('read'), catchErrors(deviceController.filter));
 router.route('/device/listAll').get(hasPermission('read'), catchErrors(deviceController.listAll));
 router.route('/device/ping/:id').get(hasPermission('read'), catchErrors(deviceController.ping));
+router.route('/device/systeminformation/:id').get(hasPermission('read'), catchErrors(deviceController.systeminformation));
+router.route('/device/installed-apps/:id').get(hasPermission('read'), catchErrors(deviceController.installedApps));
 // //_________________________________ API for device history _____________________
 router
   .route('/device-history/create')

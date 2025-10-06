@@ -30,7 +30,15 @@ export default function Device() {
     },
     {
       title: translate('username'),
-      dataIndex: 'username',
+      dataIndex: ['info', 'username'],
+    },
+    {
+      title: translate('factory'),
+      dataIndex: ['info', 'factory', 'name'],
+    },
+    {
+      title: translate('part'),
+      dataIndex: ['info', 'part', 'name'],
     },
     {
       title: translate('gateway'),

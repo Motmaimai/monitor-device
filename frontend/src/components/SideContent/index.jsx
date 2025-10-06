@@ -22,7 +22,7 @@ export default function SideContent() {
   const [tool, setTool] = useState(null);
 
   const getLastVersion = () => {
-    axios.get('/tool-version/last-version').then(({ data }) => {
+    axios.get(BASE_URL + 'api-public/tool-version/last-version').then(({ data }) => {
       setTool(data.result);
     });
   };

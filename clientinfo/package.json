@@ -1,8 +1,8 @@
 {
-  "name": "syspeek-systeminfo-viewer",
-  "version": "0.1.8",
-  "author": "Muhammad Sheharyar Butt",
-  "description": "Detailed System information viewer",
+  "name": "it-team-tracking-tool",
+  "version": "1.0.0",
+  "author": "IT Team",
+  "description": "Program tracking devices",
   "private": true,
   "main": "./public/electron.js",
   "homepage": "./",
@@ -12,13 +12,18 @@
     "@testing-library/user-event": "^13.5.0",
     "antd": "^5.9.2",
     "axios": "^1.7.4",
+    "cors": "^2.8.5",
+    "electron-updater": "^6.6.2",
+    "express": "^5.1.0",
     "get-installed-apps": "^1.1.0",
+    "ping": "^0.4.4",
     "react": "^18.2.0",
     "react-cookie": "^7.2.0",
     "react-dom": "^18.2.0",
     "react-scripts": "5.0.1",
     "systeminformation": "^5.21.6",
-    "web-vitals": "^2.1.4"
+    "web-vitals": "^2.1.4",
+    "ws": "^8.18.0"
   },
   "scripts": {
     "start": "react-scripts start",
@@ -32,7 +37,7 @@
   },
   "build": {
     "appId": "com.electron.syspeek",
-    "productName": "SysPeek system information viewer",
+    "productName": "IT Team Tracking Tool",
     "files": [
       "build/**/*",
       "node_modules/**/*"
@@ -54,7 +59,13 @@
     "linux": {
       "target": "deb",
       "icon": "public/logo192.png"
-    }
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "http://192.168.160.3:3000/updates/"
+      }
+    ]
   },
   "eslintConfig": {
     "extends": [

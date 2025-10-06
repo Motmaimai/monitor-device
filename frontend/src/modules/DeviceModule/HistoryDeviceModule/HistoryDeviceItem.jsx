@@ -9,7 +9,6 @@ import { ProCard, ProTable } from '@ant-design/pro-components';
 import { generate as uniqueId } from 'shortid';
 import { selectListItems } from '@/redux/monitor/selectors';
 import { monitor } from '@/redux/monitor/actions';
-import { useParams } from 'react-router-dom';
 import { formatDatetime } from '@/utils/helpers';
 import SystemInfo from '@/components/System/SystemInfo';
 const { RangePicker } = DatePicker;

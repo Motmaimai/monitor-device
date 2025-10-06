@@ -90,7 +90,84 @@ code {
   cursor: pointer;
   margin-left: 5px;
   margin-right: 5px;
+  margin-top: 10px;
+  margin-bottom: 10px;
+  border: solid 1px #cccccc;
+  padding: 5px;
+  border-radius: 5px;
 }
 .server-error .ant-result-title,.ant-result-subtitle{
   color: #fff !important;
+}
+
+.info-card{
+  border: solid 1px #cccccc;
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 30px;
+}
+.action-card{
+  display: flex;
+  flex-wrap: wrap;
+}
+.action-card .btn-info{
+  margin: 0 auto;
+}
+.form-information .header-form-information{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.form-information .header-form-information .title-information{
+  width: calc(100% - 60px);
+} 
+.form-information .header-form-information .title-information h1{
+  margin: 0px;
+}
+.form-information .header-form-information .form-action {
+  width: 60px;
+  margin: 0px;
+}
+.form-information .header-form-information .form-action button{
+  height: 60px;
+  font-size: 30px;
+  background-color: #cccccc;
+}
+
+.ant-input{
+  border-color: #ccc;
+  height: 50px;
+}
+/* Change border color on hover */
+.ant-input:hover {
+  border-color: #a4ce88; /* Your desired border color */
+}
+
+/* Change border color on focus */
+.ant-input:focus {
+  border-color: #a4ce88; /* Your desired border color */
+  box-shadow: 0 0 0 2px rgba(164, 206, 136, 0.15); /* Adjust shadow if needed */
+}
+
+/* Change border color for error state */
+.ant-input-status-error {
+  border-color: #ff4d4f; /* Ant Design's default error color */
+}
+
+.ant-select {
+  height: 50px;
+}
+/* For the default border color */
+.ant-select .ant-select-selector {
+  border-color: #ccc !important; /* Use !important to ensure override */
+}
+
+/* For hover state */
+.ant-select:hover .ant-select-selector {
+  border-color: #000 !important;
+}
+
+/* For focused state */
+.ant-select-focused .ant-select-selector {
+  border-color: #ff4d4f !important;
 }

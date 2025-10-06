@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { Button, Card, Col, Input, Row, Space, Table, Form, Tabs, Divider } from 'antd';
+import { Button, Card, Col, Input, Row, Space, Table, Form, Tabs, Divider, Tag } from 'antd';
 
 import useWebSocket, { ReadyState } from 'react-use-websocket';
 
@@ -35,7 +35,7 @@ export default function MonitorDeviceItem({ config, selectedItem }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [deviceName, setDeviceName] = useState('');
-  const [wsUrl, setWsUrl] = useState('');
+  const [driverHost, setDriverHost] = useState('');
 
   const { result: currentResult } = useSelector(selectCurrentItem);
 
@@ -64,35 +64,50 @@ export default function MonitorDeviceItem({ config, selectedItem }) {
       const network = currentResult.networkInterfaces.find((x) => {
         return x.default;
       });
-      setWsUrl(`ws://${network.ip4}:8000`);
+      setDriverHost(`http://${network.ip4}:1234`);
       setDeviceName(`${translate('device')} : ${network._id}`);
     }
   }, [currentMonitor]);
 
-  return <ServerItem name={deviceName} url={wsUrl} device={currentMonitor} />;
+  return <ServerItem name={deviceName} url={driverHost} device={currentMonitor} />;
 }
 
-function Action({ shutDown, restart, deviceSystem, deviceProgram }) {
+function Action({ shutDown, restart, deviceSystem, deviceProgram, disabled = false }) {
   const translate = useLanguage();
   return (
     <div>
-      <Button onClick={restart} key={`${uniqueId()}`} icon={<RedoOutlined />}>
+      <Button onClick={restart} disabled={disabled} key={`${uniqueId()}`} icon={<RedoOutlined />}>
         {translate('restart')}
       </Button>
-      <Button onClick={shutDown} key={`${uniqueId()}`} icon={<LogoutOutlined />}>
+      <Button
+        onClick={shutDown}
+        disabled={disabled}
+        key={`${uniqueId()}`}
+        icon={<LogoutOutlined />}
+      >
         {translate('shutdown')}
       </Button>
-      <Button onClick={deviceProgram} key={`${uniqueId()}`} icon={<ProductOutlined />}>
+      <Button
+        onClick={deviceProgram}
+        disabled={disabled}
+        key={`${uniqueId()}`}
+        icon={<ProductOutlined />}
+      >
         {translate('check_program')}
       </Button>
-      <Button onClick={deviceSystem} key={`${uniqueId()}`} icon={<CheckSquareOutlined />}>
+      <Button
+        onClick={deviceSystem}
+        disabled={disabled}
+        key={`${uniqueId()}`}
+        icon={<CheckSquareOutlined />}
+      >
         {translate('check_network')}
       </Button>
     </div>
   );
 }
 
-function ServerItem({ url = 'ws://127.0.0.1:8000', device = null }) {
+function ServerItem({ url = 'http://localhost:1234', device = null }) {
   const translate = useLanguage();
   const dispatch = useDispatch();
 
@@ -101,14 +116,11 @@ function ServerItem({ url = 'ws://127.0.0.1:8000', device = null }) {
   const { confirmModal } = state;
 
   const [message, setMessage] = useState('');
-  const [sendSocket, setSendSocket] = useState(true);
+  const [connect, setConnect] = useState(false);
 
   const [program, setProgram] = useState([]);
   const [systemInfo, setSystemInfo] = useState();
-  const [loading, setLoading] = useState(false);
-  const [loadingPing, setLoadingPing] = useState(false);
-
-  const [ping, setPing] = useState('');
+  const [loading, setLoading] = useState(true);
 
   const columns = [
     {
@@ -138,37 +150,26 @@ function ServerItem({ url = 'ws://127.0.0.1:8000', device = null }) {
     },
   ];
 
-  const { sendJsonMessage, readyState } = useWebSocket(url, {
-    onOpen: () => {
-      console.log('WebSocket connection established : ', url);
-    },
-    share: true,
-    filter: () => false,
-    retryOnError: true,
-    shouldReconnect: () => true,
-    onMessage: (message) => {
-      let data = JSON.parse(message.data);
-      console.log('WebSocket : ', data);
-      switch (data.type) {
-        case typesDef.DEVICE_SYSTEM:
-          setSystemInfo(data.data);
-          setLoading(false);
-          break;
-        case typesDef.DEVICE_PROGRAM:
-          setProgram(data.data);
-          setLoading(false);
-          break;
-        case typesDef.DEVICE_PING:
-          setPing(data.data);
-          setLoadingPing(false);
-          break;
-        default:
-          setSendSocket(false);
-          break;
-      }
-      setSendSocket(false);
-    },
-  });
+  const getSysteminformation = () => {
+    let entity = `device/systeminformation/${device._id}`;
+    request.get({ entity: entity }).then((response) => {
+      setSystemInfo(response?.result)
+      setConnect(true)
+      setLoading(false)
+    });
+  }
+
+  const getInstalledApps = () => {
+    let entity = `device/installed-apps/${device._id}`;
+    request.get({ entity: entity }).then((response) => {
+      setProgram(response?.result)
+    });
+  }
+
+  useEffect(() => {
+    getSysteminformation();
+  },[device])
+
 
   const updateDevice = (data) => {
     let entity = 'device';
@@ -179,7 +180,6 @@ function ServerItem({ url = 'ws://127.0.0.1:8000', device = null }) {
   const deviceSystem = () => {
     serviceMessage.type = typesDef.DEVICE_SYSTEM;
     setMessage(serviceMessage);
-    setSendSocket(true);
     setLoading(true);
     updateDevice({
       number_check: device.number_check + 1 || 1,
@@ -187,10 +187,7 @@ function ServerItem({ url = 'ws://127.0.0.1:8000', device = null }) {
   };
 
   const deviceProgram = () => {
-    serviceMessage.type = typesDef.DEVICE_PROGRAM;
-    setMessage(serviceMessage);
-    setSendSocket(true);
-    setLoading(true);
+    getInstalledApps();
   };
 
   const shutDownDevice = () => {
@@ -216,15 +213,16 @@ function ServerItem({ url = 'ws://127.0.0.1:8000', device = null }) {
     }
   }, [confirmModal.isOpen, confirmModal.action]);
 
-  useEffect(() => {
-    if (readyState === ReadyState.OPEN) {
-      sendJsonMessage(message);
-    }
-  }, [message, sendSocket]);
-
   return (
     <div>
       <div className="body">
+        <Divider>
+          {connect ? (
+            <Tag color="green">{translate('device_connection')}</Tag>
+          ) : (
+            <Tag color="red">{translate('device_disconnect')}</Tag>
+          )}
+        </Divider>
         <Card
           title={`${translate('ip_address')} : ${loading ? translate('loading') : url}`}
           loading={loading}
@@ -234,6 +232,7 @@ function ServerItem({ url = 'ws://127.0.0.1:8000', device = null }) {
               restart={restartDevice}
               deviceSystem={deviceSystem}
               deviceProgram={deviceProgram}
+              disabled={false}
             />
           }
         >

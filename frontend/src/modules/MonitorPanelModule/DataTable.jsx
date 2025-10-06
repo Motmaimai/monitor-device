@@ -308,8 +308,6 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   };
 
   const onSelectChange = (newSelectedRowKeys, selectedRows) => {
-    console.log('selectedRowKeys changed: ', newSelectedRowKeys);
-    console.log('selectedRows changed: ', selectedRows);
     setSelectedRowItems(selectedRows);
     setSelectedRowKeys(newSelectedRowKeys);
   };

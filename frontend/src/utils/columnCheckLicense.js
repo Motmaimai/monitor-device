@@ -8,23 +8,18 @@ const columnsCheckLicenses = [
   },
   {
     title: 'Dept',
-    dataIndex: 'dept',
-    key: 'dept',
+    dataIndex: ['info', 'part', 'name'],
+    key: ['info', 'part', 'name'],
   },
   {
     title: 'Fac',
-    dataIndex: 'fac',
-    key: 'fac',
-  },
-  {
-    title: 'Line',
-    dataIndex: 'line',
-    key: 'line',
+    dataIndex: ['info', 'factory', 'name'],
+    key: ['info', 'factory', 'name'],
   },
   {
     title: 'Username',
-    dataIndex: 'username',
-    key: 'username',
+    dataIndex: ['info', 'username'],
+    key: ['info', 'username'],
   },
   {
     title: 'IP',

@@ -1,18 +1,28 @@
 // Module to control the application lifecycle and the native browser window.
-const { app, BrowserWindow, protocol, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, protocol, ipcMain, shell, screen  } = require("electron");
+const { autoUpdater } = require("electron-updater");
+const os = require('os');
 const path = require("path");
 const url = require("url");
 
+let mainWindow;
+
 // Create the native browser window.
 function createWindow() {
-  const mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 610,
-    
+  const { width: screenWidth, height: screenHeight } = screen.getPrimaryDisplay().workAreaSize
+
+  const winWidth = 600
+  const winHeight = 800
+
+  mainWindow = new BrowserWindow({
+    width: winWidth,
+    height: winHeight,
+    x: screenWidth - winWidth,   // right edge
+    y: screenHeight - winHeight, // bottom edge
     // Set the path of an additional "preload" script that can be used to
     // communicate between node-land and browser-land.
     webPreferences: {
-      // preload: path.join(__dirname, "preload.js"),
+      preload: path.join(__dirname, "preload.js"),
       nodeIntegration: true,
       contextIsolation: false,
      
@@ -36,10 +46,32 @@ function createWindow() {
   mainWindow.loadURL(appURL);
   mainWindow.setMenu(null)
 
+    // Check updates once the app is ready
+  autoUpdater.checkForUpdatesAndNotify();
+
   ipcMain.on('async-operation-complete', () => {
     // Close the splash screen and show the main window
     splash.destroy();
     mainWindow.show();
+  });
+
+  ipcMain.handle('information-computer', async (event, args) => {
+    const networkInterfaces = os.networkInterfaces();
+    let localIp = null;
+
+    for (const interfaceName in networkInterfaces) {
+      const networkInterface = networkInterfaces[interfaceName];
+      for (const details of networkInterface) {
+          // Check for IPv4 address that is not internal (loopback)
+          if (details.family === 'IPv4' && !details.internal) {
+              localIp = details.address;
+              // Assuming the first non-internal IPv4 address is the desired local IP
+          }
+      }
+    }
+    return {
+      localIp : localIp,
+    }; 
   });
 
   // Automatically open Chrome's DevTools in development mode.
@@ -69,7 +101,6 @@ function setupLocalFilesNormalizerProxy() {
 app.whenReady().then(() => {
   setupLocalFilesNormalizerProxy();
   createWindow();
-
   ipcMain.on('open-external-link', (event, url) => {
     // Open the URL in the default web browser
     shell.openExternal(url);
@@ -109,3 +140,13 @@ app.on("web-contents-created", (event, contents) => {
  
 // In this file you can include the rest of your app's specific main process
 // code. You can also put them in separate files and require them here.
+
+// Auto Update Events
+autoUpdater.on("update-available", () => {
+  mainWindow.webContents.send("update_available");
+});
+
+autoUpdater.on("update-downloaded", () => {
+  mainWindow.webContents.send("update_downloaded");
+  autoUpdater.quitAndInstall();
+});
