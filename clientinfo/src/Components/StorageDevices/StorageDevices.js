@@ -60,7 +60,7 @@ const StorageDevices = () => {
     return (
         <>
             <Spin spinning={loading}>
-                <Descriptions className='custom-descriptions' column={2} title="Drives Info" bordered items={drivesinfo} />
+                <Descriptions size="small" className='custom-descriptions' column={2} title="Drives Info" bordered items={drivesinfo} />
             </Spin>
         </>
     )

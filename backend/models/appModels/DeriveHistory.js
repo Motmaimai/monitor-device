@@ -8,7 +8,28 @@ const deviceHistorySchema = new mongoose.Schema({
   },
   device: { type: mongoose.Schema.ObjectId, ref: 'Device', required: true },
   info: {
-    type: Object,
+    username: {
+      type: String,
+      trim: true,
+    },
+    factory: {
+      type: mongoose.Schema.ObjectId,
+      ref: 'Factory',
+      autopopulate: true,
+    },
+    part: {
+      type: mongoose.Schema.ObjectId,
+      ref: 'Part',
+      autopopulate: true,
+    },
+    server: {
+      type: String,
+      trim: true,
+    },
+    version: {
+      type: String,
+      trim: true,
+    },
   },
   cpu: {
     type: Object,
@@ -87,6 +108,17 @@ const deviceHistorySchema = new mongoose.Schema({
     type: Date,
     default: Date.now,
   },
+});
+
+deviceHistorySchema.pre('save', function(next) {
+  this.updated = new Date();
+  this.created = new Date();
+  next();
+});
+
+deviceHistorySchema.pre('findOneAndUpdate', function(next) {
+  this.set({ updated: new Date() });
+  next();
 });
 
 deviceHistorySchema.plugin(require('mongoose-autopopulate'));

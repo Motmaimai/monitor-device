@@ -34,12 +34,12 @@ export default function HistoryDeviceItem({ selectedItem }) {
   ];
 
   const onSubmit = (value) => {
-    const option = { page: pagination.current || 1, items: pagination.pageSize || 10, ...value };
+    const option = { ...options, ...value };
     setOptions(option);
   };
 
   const handelDataTableLoad = (pagination) => {
-    const option = { page: pagination.current || 1, items: pagination.pageSize || 10 };
+    const option = { ...options, page: pagination.current || 1, items: pagination.pageSize || 10 };
     setOptions(option);
   };
 

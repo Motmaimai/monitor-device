@@ -16,6 +16,9 @@ export const initialState = {
   confirmModal: {
     isOpen: false,
   },
+  changeInfoModal: {
+    isOpen: false,
+  },
   dataTableList: {
     isOpen: true,
   },
@@ -38,12 +41,22 @@ export function contextReducer(state, action) {
     case actionTypes.OPEN_MODAL_CONFIRM:
       return {
         ...state,
-        confirmModal: { isOpen: true, action: action.action },
+        confirmModal: { isOpen: true, action: action },
       };
     case actionTypes.CLOSE_MODAL_CONFIRM:
       return {
         ...state,
-        confirmModal: { isOpen: false, action: action.action },
+        confirmModal: { isOpen: false, action: action },
+      };
+    case actionTypes.OPEN_MODAL_CHANGE_INFO:
+      return {
+        ...state,
+        changeInfoModal: { isOpen: true, data: action.data },
+      };
+    case actionTypes.CLOSE_MODAL_CHANGE_INFO:
+      return {
+        ...state,
+        changeInfoModal: { isOpen: false, action: action },
       };
     case actionTypes.OPEN_PANEL:
       return {

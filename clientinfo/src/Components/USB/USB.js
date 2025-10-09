@@ -46,7 +46,7 @@ const USB = () => {
   return (
     <>
       <Spin spinning={loading}>
-        <Descriptions className='custom-descriptions' column={2} title="Detected USB Devices" bordered items={graphicsinfo} />
+        <Descriptions size="small" className='custom-descriptions' column={2} title="Detected USB Devices" bordered items={graphicsinfo} />
       </Spin>
     </>
   )

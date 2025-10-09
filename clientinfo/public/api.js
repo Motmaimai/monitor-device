@@ -3,6 +3,7 @@ const { getInstalledApps } = require('get-installed-apps');
 const express = require('express');
 const cors = require('cors');
 const app = express();
+const { readConfig } = require('./helpers')
 
 const corsOptions = {
   origin: 'http://localhost', // Replace with your frontend URL
@@ -46,6 +47,13 @@ app.get('/ping', (req, res) => {
     res.send('Hello from your REST API!');
 });
 
+app.get('/config', (req, res) => {
+    const config = readConfig();
+    res.status(200).json({
+        result : config
+    });
+})
+
 app.get('/systeminformation', (req, res) => {
     si.get(obj)
     .then(system => {
@@ -62,6 +70,24 @@ app.get('/installed-apps', (req, res) => {
         });
     });
 });
+
+app.get('/tracking', (req, res) => {
+    si.get(obj)
+    .then(system => {
+        let config = readConfig();
+         getInstalledApps().then(apps => {
+            let info = {
+                ...system,
+                program     :   apps,
+                info        :   config
+            }
+            res.status(200).json({
+                result : info
+            });
+        });
+        
+    })
+})
 
 // Start the server
 module.exports = { 

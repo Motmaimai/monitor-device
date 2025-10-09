@@ -67,8 +67,8 @@ const MemoryInfo = () => {
   return (
     <>
       <Spin spinning={loading}>
-        <Descriptions className='custom-descriptions' column={2} title="Mem Info" bordered items={meminfo} />
-        <Descriptions className='custom-descriptions' column={2} title="Bank Details" bordered items={memLayout} />
+        <Descriptions size="small" className='custom-descriptions' column={2} title="Mem Info" bordered items={meminfo} />
+        <Descriptions size="small" className='custom-descriptions' column={2} title="Bank Details" bordered items={memLayout} />
       </Spin>
     </>
   )

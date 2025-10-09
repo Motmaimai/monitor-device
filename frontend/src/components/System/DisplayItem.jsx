@@ -33,6 +33,7 @@ export default function DisplayItem({ siData }) {
   return (
     <>
       <Descriptions
+        size='small'
         className="custom-descriptions"
         column={2}
         title="Display Info"

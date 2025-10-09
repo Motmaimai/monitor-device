@@ -31,7 +31,7 @@ const Battery = () => {
     return (
         <>
             <Spin spinning={loading}>
-                <Descriptions className='custom-descriptions' column={2} title="Battery Info" bordered items={battinfo} />
+                <Descriptions size="small" className='custom-descriptions' column={2} title="Battery Info" bordered items={battinfo} />
             </Spin>
         </>
     )

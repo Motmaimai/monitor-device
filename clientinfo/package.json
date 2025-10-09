@@ -11,6 +11,7 @@
     "@testing-library/react": "^13.4.0",
     "@testing-library/user-event": "^13.5.0",
     "antd": "^5.9.2",
+    "auto-launch": "^5.0.6",
     "axios": "^1.7.4",
     "cors": "^2.8.5",
     "electron-updater": "^6.6.2",
@@ -53,8 +54,8 @@
       "icon": "public/logo192.png"
     },
     "nsis": {
-      "allowToChangeInstallationDirectory": true,
-      "oneClick": false
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
     },
     "linux": {
       "target": "deb",
@@ -63,7 +64,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "http://192.168.160.3:3000/updates/"
+        "url": "http://192.168.160.3:3001/updates/"
       }
     ]
   },

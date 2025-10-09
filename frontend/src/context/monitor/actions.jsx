@@ -12,10 +12,18 @@ const contextActions = (dispatch) => {
     },
     modalConfirm: {
       open: (action = 'ACTION') => {
-        dispatch({ type: actionTypes.OPEN_MODAL_CONFIRM, action: action });
+        dispatch({ type: actionTypes.OPEN_MODAL_CONFIRM, action });
       },
       close: (action = 'ACTION') => {
-        dispatch({ type: actionTypes.CLOSE_MODAL_CONFIRM, action: action });
+        dispatch({ type: actionTypes.CLOSE_MODAL_CONFIRM, action });
+      },
+    },
+    modalChangeInfo: {
+      open: (data) => {
+        dispatch({ type: actionTypes.OPEN_MODAL_CHANGE_INFO, data});
+      },
+      close: (action = 'ACTION') => {
+        dispatch({ type: actionTypes.CLOSE_MODAL_CHANGE_INFO, action });
       },
     },
     readPanel: {

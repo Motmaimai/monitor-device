@@ -72,6 +72,7 @@ export default function NetworkInterfacesItem({ siData }) {
   return (
     <>
       <Descriptions
+        size='small'
         className="custom-descriptions"
         column={2}
         title="Interfaces Info"
@@ -81,6 +82,7 @@ export default function NetworkInterfacesItem({ siData }) {
       />
       <Divider />
       <Descriptions
+        size='small'
         className="custom-descriptions"
         column={2}
         title="Default Interface"

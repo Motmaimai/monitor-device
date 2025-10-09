@@ -8,6 +8,7 @@ import { useDispatch } from 'react-redux';
 import { monitor } from '@/redux/monitor/actions';
 
 import { useMonitorContext } from '@/context/monitor';
+import ChangeInfoModal from '@/components/MonitorModal/ChangeInfoModal';
 
 export default function MonitorPanel({ config, extra, headerAction, SearchForm }) {
   const dispatch = useDispatch();
@@ -35,6 +36,7 @@ export default function MonitorPanel({ config, extra, headerAction, SearchForm }
         SearchForm={SearchForm}
       />
       <Delete config={config} isOpen={deleteModal.isOpen} />
+      <ChangeInfoModal config={config} />
     </>
   );
 }

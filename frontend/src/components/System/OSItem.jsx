@@ -47,6 +47,7 @@ export default function OSItem({ siData }) {
   return (
     <>
       <Descriptions
+        size='small'
         className="custom-descriptions"
         column={2}
         title="OS Info"
@@ -56,6 +57,7 @@ export default function OSItem({ siData }) {
       />
       <Divider />
       <Descriptions
+        size='small'
         className="custom-descriptions"
         column={2}
         title="OS UUID"
@@ -65,6 +67,7 @@ export default function OSItem({ siData }) {
       />
       <Divider />
       <Descriptions
+        size='small'
         className="custom-descriptions"
         column={2}
         title="OS INSTALLED SYSTEM APPS VERSIONS"

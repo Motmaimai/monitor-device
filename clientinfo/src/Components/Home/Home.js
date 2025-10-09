@@ -93,19 +93,19 @@ const Home = () => {
                             setLoading(false);
                             setVisible(true);
                             setType('success');
-                            setMessage('Tải dữ liệu thành công')
+                            setMessage('Data download successful')
                         }).catch((error) => {
                             setLoading(false);
                             setVisible(true);
                             setType('error');
-                            setMessage('Tải dữ liệu thất bại')
+                            setMessage('Data download failed')
                         });
                     }
                 }).catch((error) => {
                     setLoading(false);
                     setVisible(true);
                     setType('error');
-                    setMessage('Tải dữ liệu thất bại')
+                    setMessage('Data download failed')
                 });
             })
             
@@ -113,7 +113,7 @@ const Home = () => {
             setLoading(false);
             setVisible(true);
             setType('error');
-            setMessage('Không thể truy cập lấy thông tin thiết bị')
+            setMessage('Unable to access device information')
         });
     };
 
@@ -222,6 +222,9 @@ const Home = () => {
         getInformation();
         setConfig(readConfig());
         getData();
+        writeConfig({
+            version : pjson.version
+        });
     },[])
 
     useEffect(() => {

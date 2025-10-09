@@ -46,7 +46,7 @@ const Bluetooth = () => {
   return (
     <>
       <Spin spinning={loading}>
-        <Descriptions className='custom-descriptions' column={2} title="Detected Bluetooth Devices Info" bordered items={graphicsinfo} />
+        <Descriptions size="small" className='custom-descriptions' column={2} title="Detected Bluetooth Devices Info" bordered items={graphicsinfo} />
       </Spin>
     </>
   )

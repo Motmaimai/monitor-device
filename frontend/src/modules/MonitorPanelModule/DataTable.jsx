@@ -15,14 +15,13 @@ import { PageHeader } from '@ant-design/pro-layout';
 import { useSelector, useDispatch } from 'react-redux';
 import useLanguage from '@/locale/useLanguage';
 import { monitor } from '@/redux/monitor/actions';
-import { selectListAllItem, selectListItems } from '@/redux/monitor/selectors';
+import { selectListItems } from '@/redux/monitor/selectors';
 import { useMonitorContext } from '@/context/monitor';
 import { generate as uniqueId } from 'shortid';
 import { useNavigate } from 'react-router-dom';
 
 import useResponsiveTable from '@/hooks/useResponsiveTable';
 import { Excel } from 'antd-table-saveas-excel';
-import columnsCheckLicenses from '@/utils/columnCheckLicense';
 import SearchTable from './SearchTable';
 import { ProTable } from '@ant-design/pro-components';
 
@@ -49,7 +48,6 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   const { DATATABLE_TITLE } = config;
 
   const { result: listResult, isLoading: listIsLoading } = useSelector(selectListItems);
-  const { result: listAll } = useSelector(selectListAllItem);
 
   const { pagination, items: dataSource } = listResult;
 
@@ -58,8 +56,6 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedRowItems, setSelectedRowItems] = useState([]);
   const [loadProcess, setLoadProcess] = useState(null);
-  const [dataCheckSheet, setDataCheckSheet] = useState([]);
-  const [columnCheckSheet, setColumnCheckSheet] = useState([]);
 
   const { modal } = monitorContextAction;
 
@@ -130,79 +126,6 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
       case 'export_excel':
         handelExportExcel();
         break;
-      case 'check_license':
-        handleCheckLicense();
-        break;
-    }
-  };
-
-  const handleCheckLicense = () => {
-    setDataCheckSheet(selectedRowItems);
-    softwareCheck();
-  };
-
-  const softwareCheck = () => {
-    let entity = 'software-check';
-    dispatch(monitor.softwareCheck({ entity }));
-  };
-
-  useEffect(() => {
-    let software = [];
-    if (Array.isArray(listAll)) {
-      listAll.forEach((element) => {
-        software.push({
-          title: element.identify,
-          dataIndex: element.identify,
-          key: element.identify,
-        });
-      });
-      let softwareColumns = {
-        title: 'Software',
-        children: [
-          {
-            title: 'Window',
-            dataIndex: ['os', 'distro'],
-            key: ['os', 'distro'],
-          },
-          {
-            title: 'Office',
-            dataIndex: 'office',
-            key: 'office',
-          },
-          ...software,
-        ],
-      };
-      columnsCheckLicenses.push(softwareColumns);
-      setColumnCheckSheet(columnsCheckLicenses);
-
-      mapProgramCheckLicense(listAll, columnsCheckLicenses, dataCheckSheet);
-    }
-  }, [listAll]);
-
-  const mapProgramCheckLicense = (softwareColumns, columns, dataSource) => {
-    setLoadProcess(0);
-    if (Array.isArray(dataSource) && Array.isArray(softwareColumns)) {
-      dataSource.forEach((device, index) => {
-        device.program.forEach((program) => {
-          softwareColumns.forEach((checked) => {
-            if (program.appIdentifier == checked.identify) {
-              dataSource[index][
-                checked.identify
-              ] = `${program.appIdentifier} | ${program.appVersion}`;
-            }
-          });
-        });
-        let process = (index + 1 / dataSource.length) * 100;
-        setLoadProcess(process);
-      });
-      const excel = new Excel();
-      excel
-        .addSheet(`Check License`)
-        .addColumns(columns)
-        .addDataSource(dataSource, {
-          str2Percent: true,
-        })
-        .saveAs(`Check_License.xlsx`);
     }
   };
 
@@ -240,12 +163,21 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
     let columns = tableColumns.filter(function (element) {
       return element.key != 'hide' && element.key != 'action';
     });
-
+    const data = dataSource.map((value) => {
+      let software = "";
+      value.program.forEach(element => {
+        software += `${element.appName} \n`
+      });
+      return {
+        ...value,
+        software: software
+      }
+    })
     const excel = new Excel();
     excel
       .addSheet(`${entity}`)
       .addColumns(columns)
-      .addDataSource(dataSource, {
+      .addDataSource(data, {
         str2Percent: true,
       })
       .saveAs(`${entity}.xlsx`);
@@ -369,29 +301,29 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
         loading={listIsLoading}
         onChange={handelDataTableLoad}
         search={false}
-        expandable={
-          expandedRowData.length
-            ? {
-                expandedRowRender: (record) => (
-                  <Descriptions title="" bordered column={1}>
-                    {expandedRowData.map((item, index) => {
-                      return (
-                        <Descriptions.Item key={index} label={item.title}>
-                          {item.render?.(record[item.dataIndex])?.children
-                            ? item.render?.(record[item.dataIndex])?.children
-                            : item.render?.(record[item.dataIndex])
-                            ? item.render?.(record[item.dataIndex])
-                            : Array.isArray(item.dataIndex)
-                            ? record[item.dataIndex[0]]?.[item.dataIndex[1]]
-                            : record[item.dataIndex]}
-                        </Descriptions.Item>
-                      );
-                    })}
-                  </Descriptions>
-                ),
-              }
-            : null
-        }
+        // expandable={
+        //   expandedRowData.length
+        //     ? {
+        //         expandedRowRender: (record) => (
+        //           <Descriptions title="" bordered column={1}>
+        //             {expandedRowData.map((item, index) => {
+        //               return (
+        //                 <Descriptions.Item key={index} label={item.title}>
+        //                   {item.render?.(record[item.dataIndex])?.children
+        //                     ? item.render?.(record[item.dataIndex])?.children
+        //                     : item.render?.(record[item.dataIndex])
+        //                     ? item.render?.(record[item.dataIndex])
+        //                     : Array.isArray(item.dataIndex)
+        //                     ? record[item.dataIndex[0]]?.[item.dataIndex[1]]
+        //                     : record[item.dataIndex]}
+        //                 </Descriptions.Item>
+        //               );
+        //             })}
+        //           </Descriptions>
+        //         ),
+        //       }
+        //     : null
+        // }
       />
     </>
   );

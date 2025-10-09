@@ -8,7 +8,7 @@ export default function MonitorLayout({ children }) {
   return (
     <MonitorContextProvider>
       <Content
-        className="whiteBox shadow layoutPadding"
+        className="blackBox shadow layoutPadding"
         style={{
           margin: '30px auto',
           width: '100%',

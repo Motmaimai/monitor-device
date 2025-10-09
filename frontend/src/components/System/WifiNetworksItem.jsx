@@ -43,6 +43,7 @@ export default function WifiNetworksItem({ siData }) {
   return (
     <>
       <Descriptions
+        size='small'
         className="custom-descriptions"
         column={2}
         title="Wifi Networks in Range"

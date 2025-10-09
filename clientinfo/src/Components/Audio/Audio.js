@@ -46,7 +46,7 @@ const Audio = () => {
   return (
     <>
       <Spin spinning={loading}>
-        <Descriptions className='custom-descriptions' column={2} title="Audio Info" bordered items={graphicsinfo} />
+        <Descriptions size="small" className='custom-descriptions' column={2} title="Audio Info" bordered items={graphicsinfo} />
       </Spin>
     </>
   )

@@ -33,6 +33,7 @@ export default function BluetoothItem({ siData }) {
   return (
     <>
       <Descriptions
+        size='small'
         className="custom-descriptions"
         column={2}
         title="Detected Bluetooth Devices Info"

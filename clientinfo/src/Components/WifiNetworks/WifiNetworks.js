@@ -49,7 +49,7 @@ const WifiNetworks = () => {
     return (
         <>
             <Spin spinning={loading}>
-                <Descriptions className='custom-descriptions' column={2} title="Wifi Networks in Range" bordered items={drivesinfo} />
+                <Descriptions size="small" className='custom-descriptions' column={2} title="Wifi Networks in Range" bordered items={drivesinfo} />
             </Spin>
         </>
     )

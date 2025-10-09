@@ -54,6 +54,7 @@ export default function StorageDevicesItem({ siData }) {
   return (
     <>
       <Descriptions
+        size='small'
         className="custom-descriptions"
         column={2}
         title="Drives Info"

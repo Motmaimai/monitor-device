@@ -21,10 +21,19 @@ import icon_device from '@/style/images/menuIcons/device.png';
 import { OrderedListOutlined } from '@ant-design/icons';
 import './style.css';
 import { useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { monitor } from '@/redux/monitor/actions';
+import { selectListAllItem } from '@/redux/monitor/selectors';
 
 export default function DashboardModule() {
   const translate = useLanguage();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const { result } = useSelector(selectListAllItem);
+
+  useEffect(() => {
+    dispatch(monitor.listAll({ entity: 'device' }))
+  },[])
 
   return (
     <>
@@ -44,7 +53,7 @@ export default function DashboardModule() {
                 </Tooltip>,
               ]}
             >
-              <div>Số lượng thiết bị : 1000</div>
+              <div>{translate('number_device_registered')} : {result?.items.length} {translate('device')}</div>
             </Card>
           </div>
           <div className="system-info">

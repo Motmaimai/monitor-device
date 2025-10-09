@@ -76,8 +76,8 @@ const NetworkInterfaces = () => {
     return (
         <>
             <Spin spinning={loading}>
-                <Descriptions className='custom-descriptions' column={2} title="Interfaces Info" bordered items={interfaceinfo} />
-                <Descriptions className='custom-descriptions' column={2} title="Default Interface" bordered items={definterface} />
+                <Descriptions size="small" className='custom-descriptions' column={2} title="Interfaces Info" bordered items={interfaceinfo} />
+                <Descriptions size="small" className='custom-descriptions' column={2} title="Default Interface" bordered items={definterface} />
             </Spin>
         </>
     )

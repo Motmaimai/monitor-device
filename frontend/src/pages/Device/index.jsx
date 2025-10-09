@@ -1,12 +1,13 @@
-import { Tag } from 'antd';
+import { Col, Collapse, Modal, Row, Tag } from 'antd';
 
 import DeviceDataTableModule from '@/modules/DeviceModule/DeviceDataTableModule';
 import useLanguage from '@/locale/useLanguage';
 import { useEffect, useState } from 'react';
 import { request } from '@/request';
 import { generate as uniqueId } from 'shortid';
-import { CheckSquareOutlined, HistoryOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, ExclamationCircleOutlined, HistoryOutlined } from '@ant-design/icons';
 import { formatDatetime } from '@/utils/helpers';
+import { useMonitorContext } from '@/context/monitor';
 
 export default function Device() {
   const translate = useLanguage();
@@ -17,42 +18,94 @@ export default function Device() {
   };
   const entityDisplayLabels = ['ip4'];
   const dataTableColumns = [
-    {
-      title: translate('ip4'),
-      dataIndex: 'networkInterfaces',
-      render: (data) => {
-        // eslint-disable-next-line no-unused-vars
-        const network = data.find((x) => {
-          return x.default;
-        });
-        return network.ip4;
-      },
+    { 
+      title: translate('information'),
+      children: [
+        {
+          title: translate('username'),
+          dataIndex: ['info', 'username'],
+        },
+        {
+          title: translate('factory'),
+          dataIndex: ['info', 'factory', 'name'],
+        },
+        {
+          title: translate('part'),
+          dataIndex: ['info', 'part', 'name'],
+        },
+      ]
     },
-    {
-      title: translate('username'),
-      dataIndex: ['info', 'username'],
+    { 
+      title: translate('hardware'),
+      children: [
+        {
+          title: translate('type'),
+          dataIndex: ['chassis', 'type'],
+        },
+        {
+          title: translate('hostname'),
+          dataIndex: ['osInfo', 'hostname'],
+        },
+        {
+          title: translate('ip4'),
+          dataIndex: 'networkInterfaces',
+          render: (data) => {
+            // eslint-disable-next-line no-unused-vars
+            const network = data.find((x) => {
+              return x.default;
+            });
+            return network.ip4;
+          },
+        },
+        {
+          title: translate('mac'),
+          dataIndex: 'networkInterfaces',
+          render: (data) => {
+            // eslint-disable-next-line no-unused-vars
+            const network = data.find((x) => {
+              return x.default;
+            });
+            return network.mac.toUpperCase();
+          },
+        },
+        {
+          title: translate('cpu'),
+          dataIndex: ['cpu', 'brand'],
+        },
+        {
+          title: translate('gateway'),
+          dataIndex: 'networkGatewayDefault',
+        },
+        {
+          title: translate('interface'),
+          dataIndex: 'networkInterfaceDefault',
+        },
+      ]
     },
-    {
-      title: translate('factory'),
-      dataIndex: ['info', 'factory', 'name'],
-    },
-    {
-      title: translate('part'),
-      dataIndex: ['info', 'part', 'name'],
-    },
-    {
-      title: translate('gateway'),
-      dataIndex: 'networkGatewayDefault',
-    },
-    {
-      title: translate('interface'),
-      dataIndex: 'networkInterfaceDefault',
+    { 
+      title: translate('software'),
+      children: [
+        {
+          title: translate('app_name'),
+          dataIndex: 'software',
+        },
+      ],
+      hideInTable: true
     },
     {
       title: translate('status'),
       key: 'hide',
+      align: 'center',
       render: (_, record) => {
         return <PingDevice key={uniqueId()} config={config} id={record._id} />;
+      },
+    },
+    {
+      title: translate('change'),
+      key: 'hide',
+      align: 'center',
+      render: (_, record) => {
+        return <CheckChange key={uniqueId()} config={config} id={record._id} />;
       },
     },
     {
@@ -94,11 +147,6 @@ export default function Device() {
   };
 
   const headerAction = [
-    {
-      label: translate('check_license'),
-      key: 'check_license',
-      icon: <CheckSquareOutlined />,
-    },
   ];
 
   const extra = [
@@ -113,15 +161,17 @@ export default function Device() {
 }
 
 export function PingDevice({ config, id }) {
+  const translate = useLanguage();
+
   const [pingServer, setPingServer] = useState(null);
 
   const dispatcher = () => {
     let url = `${config.entity}/ping/${id}`;
     request.get({ entity: url }).then((response) => {
       if (response.result) {
-        setPingServer(<Tag color="green">Is alive</Tag>);
+        setPingServer(<Tag color="green"><CheckCircleOutlined /></Tag>);
       } else {
-        setPingServer(<Tag color="red">Is dead</Tag>);
+        setPingServer(<Tag color="red"><ExclamationCircleOutlined /></Tag>);
       }
     });
   };
@@ -130,4 +180,37 @@ export function PingDevice({ config, id }) {
   }, [id]);
 
   return <div>{pingServer}</div>;
+}
+
+export function CheckChange({id}) {
+  const translate = useLanguage();
+  const { monitorContextAction } = useMonitorContext();
+  const { modalChangeInfo } = monitorContextAction;
+  const [change, setChange] = useState(null);
+
+  const showModal = () => {
+    modalChangeInfo.open(id);
+  };
+
+  const dispatcher = () => {
+    let url = `device-history/checkChange/${id}`;
+    request.get({ entity: url }).then((response) => {
+      const result = response.result;
+      if (result) {
+        setChange(<Tag color="green"><CheckCircleOutlined /></Tag>);
+      } else {
+       setChange(<Tag style={{
+          cursor: 'pointer'
+        }} color="red" onClick={showModal}><ExclamationCircleOutlined /></Tag>);
+      }
+    });
+  };
+
+  useEffect(() => {
+    dispatcher();
+  }, [id]);
+
+  return <div>
+      {change}
+  </div>;
 }

@@ -21,6 +21,14 @@ const deviceSchema = new mongoose.Schema({
       ref: 'Part',
       autopopulate: true,
     },
+    server: {
+      type: String,
+      trim: true,
+    },
+    version: {
+      type: String,
+      trim: true,
+    },
   },
   cpu: {
     type: Object,
@@ -103,6 +111,17 @@ const deviceSchema = new mongoose.Schema({
     type: Date,
     default: Date.now,
   },
+});
+
+deviceSchema.pre('save', function(next) {
+  this.updated = new Date();
+  this.created = new Date();
+  next();
+});
+
+deviceSchema.pre('findOneAndUpdate', function(next) {
+  this.set({ updated: new Date() });
+  next();
 });
 
 deviceSchema.plugin(require('mongoose-autopopulate'));

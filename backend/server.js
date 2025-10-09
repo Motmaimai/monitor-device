@@ -31,6 +31,12 @@ glob.sync('./models/**/*.js').forEach(function (file) {
   require(path.resolve(file));
 });
 
+// Cron Job
+const cronJob = require('./cron');
+if (process.env.NODE_ENV == 'production') {
+  // cronJob.taskTrackingDevice.start();
+}
+
 // Start our app!
 const app = require('./app');
 const port = process.env.NODE_ENV == 'production' ? process.env.PORT_PRO : process.env.PORT_DEV;

@@ -5,7 +5,7 @@ const { app } = require('./api');
 const port = 1234;
 
 app.listen(port, () => {
-    console.log(`Server running at http://localhost:${port}`);
+  console.log(`Server running at http://localhost:${port}`);
 });
 
 // As an example, here we use the exposeInMainWorld API to expose the browsers

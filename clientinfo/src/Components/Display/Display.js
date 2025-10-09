@@ -46,7 +46,7 @@ const Display = () => {
   return (
     <>
       <Spin spinning={loading}>
-        <Descriptions className='custom-descriptions' column={2} title="Display Info" bordered items={graphicsinfo} />
+        <Descriptions size="small" className='custom-descriptions' column={2} title="Display Info" bordered items={graphicsinfo} />
       </Spin>
     </>
   )

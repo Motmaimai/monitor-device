@@ -88,6 +88,12 @@ router
 router
   .route('/device-history/listAll')
   .get(hasPermission('read'), catchErrors(deviceHistoryController.listAll));
+router
+  .route('/device-history/checkChange/:deviceId')
+  .get(hasPermission('read'), catchErrors(deviceHistoryController.checkChange));
+  router
+  .route('/device-history/checkChangeDetail/:deviceId')
+  .get(hasPermission('read'), catchErrors(deviceHistoryController.checkChangeDetail));
 // //_________________________________ API for software check _____________________
 router
   .route('/software-check/create')

@@ -13,6 +13,8 @@ const paginatedList = async (req, res) => {
       param != 'created' &&
       param != 'updated' &&
       param != 'device' &&
+      param != 'factory' &&
+      param != 'part' &&
       param != 'ip4'
     ) {
       let value = params[param];
@@ -69,6 +71,16 @@ const paginatedList = async (req, res) => {
         if (param == 'device') {
           search.$and.push({
             device: new ObjectID(value),
+          });
+        }
+        if (param == 'factory') {
+          search.$and.push({
+            'info.factory': new ObjectID(value),
+          });
+        }
+        if (param == 'part') {
+          search.$and.push({
+            'info.part': new ObjectID(value),
           });
         }
       }

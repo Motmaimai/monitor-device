@@ -33,6 +33,7 @@ export default function AudioItem({ siData }) {
   return (
     <>
       <Descriptions
+        size='small'
         className="custom-descriptions"
         column={2}
         title="Audio Info"

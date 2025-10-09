@@ -66,6 +66,33 @@ export const monitor = {
         });
       }
     },
+   listAll:
+    ({ entity }) =>
+    async (dispatch) => {
+      dispatch({
+        type: actionTypes.REQUEST_LOADING,
+        keyState: 'listAll',
+        payload: null,
+      });
+      let data = await request.listAll({ entity });
+
+      if (data.success === true) {
+        const result = {
+          items: data.result,
+        };
+        dispatch({
+          type: actionTypes.REQUEST_SUCCESS,
+          keyState: 'listAll',
+          payload: result,
+        });
+      } else {
+        dispatch({
+          type: actionTypes.REQUEST_FAILED,
+          keyState: 'listAll',
+          payload: null,
+        });
+      }
+    },
   create:
     ({ entity, jsonData }) =>
     async (dispatch) => {

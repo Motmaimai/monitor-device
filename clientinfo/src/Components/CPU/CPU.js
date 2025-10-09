@@ -53,8 +53,8 @@ const CPU = () => {
     return (
         <>
             <Spin spinning={loading}>
-                <Descriptions className='custom-descriptions' column={2} title="CPU Info" bordered items={cpuinfo} />
-                <Descriptions className='custom-descriptions' column={2} title="Cache lvls Info" bordered items={cpucache} />
+                <Descriptions size="small" className='custom-descriptions' column={2} title="CPU Info" bordered items={cpuinfo} />
+                <Descriptions size="small" className='custom-descriptions' column={2} title="Cache lvls Info" bordered items={cpucache} />
             </Spin>
         </>
     )

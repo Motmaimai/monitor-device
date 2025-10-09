@@ -59,6 +59,7 @@ export default function CPUItem({ siData }) {
   return (
     <>
       <Descriptions
+        size='small'
         className="custom-descriptions"
         column={2}
         title="CPU Info"
@@ -68,6 +69,7 @@ export default function CPUItem({ siData }) {
       />
       <Divider />
       <Descriptions
+        size='small'
         className="custom-descriptions"
         column={2}
         title="Cache lvls Info"

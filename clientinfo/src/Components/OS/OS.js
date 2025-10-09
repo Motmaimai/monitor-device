@@ -55,9 +55,9 @@ const OS = () => {
     return (
         <>
             <Spin spinning={loading}>
-                <Descriptions className='custom-descriptions' column={2} title="OS Info" bordered items={osinfo} />
-                <Descriptions className='custom-descriptions' column={2} title="OS UUID" bordered items={osuuid} />
-                <Descriptions className='custom-descriptions' column={2} title="OS INSTALLED SYSTEM APPS VERSIONS" bordered items={osshell} />
+                <Descriptions size="small" className='custom-descriptions' column={2} title="OS Info" bordered items={osinfo} />
+                <Descriptions size="small" className='custom-descriptions' column={2} title="OS UUID" bordered items={osuuid} />
+                <Descriptions size="small" className='custom-descriptions' column={2} title="OS INSTALLED SYSTEM APPS VERSIONS" bordered items={osshell} />
             </Spin>
         </>
     )

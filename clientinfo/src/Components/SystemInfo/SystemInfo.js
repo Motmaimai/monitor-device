@@ -62,10 +62,10 @@ const SystemInfo = () => {
     return (
         <>
             <Spin spinning={loading}>
-                <Descriptions className='custom-descriptions' column={1} title="System Info" bordered items={systeminfo} />
-                <Descriptions className='custom-descriptions' column={1} title="Bios Info" bordered items={systembios} />
-                <Descriptions className='custom-descriptions' column={1} title="BaseBoard Info" bordered items={systembaseb} />
-                <Descriptions className='custom-descriptions' column={1} title="Chassis Info" bordered items={systemchassis} />
+                <Descriptions size="small" className='custom-descriptions' column={1} title="System Info" bordered items={systeminfo} />
+                <Descriptions size="small" className='custom-descriptions' column={1} title="Bios Info" bordered items={systembios} />
+                <Descriptions size="small" className='custom-descriptions' column={1} title="BaseBoard Info" bordered items={systembaseb} />
+                <Descriptions size="small" className='custom-descriptions' column={1} title="Chassis Info" bordered items={systemchassis} />
             </Spin>
         </>
     )

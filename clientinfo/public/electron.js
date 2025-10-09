@@ -1,6 +1,7 @@
 // Module to control the application lifecycle and the native browser window.
-const { app, BrowserWindow, protocol, ipcMain, shell, screen  } = require("electron");
+const { app, BrowserWindow, protocol, ipcMain, shell, screen, Tray, Menu  } = require("electron");
 const { autoUpdater } = require("electron-updater");
+const AutoLaunch = require('auto-launch');
 const os = require('os');
 const path = require("path");
 const url = require("url");
@@ -11,8 +12,8 @@ let mainWindow;
 function createWindow() {
   const { width: screenWidth, height: screenHeight } = screen.getPrimaryDisplay().workAreaSize
 
-  const winWidth = 600
-  const winHeight = 800
+  const winWidth = 550
+  const winHeight = 750
 
   mainWindow = new BrowserWindow({
     width: winWidth,
@@ -25,9 +26,9 @@ function createWindow() {
       preload: path.join(__dirname, "preload.js"),
       nodeIntegration: true,
       contextIsolation: false,
-     
     },
     show: false,
+    frame: false,
   });
   mainWindow.setIcon(path.join(__dirname, 'logo192.png'));
 
@@ -54,6 +55,30 @@ function createWindow() {
     splash.destroy();
     mainWindow.show();
   });
+  
+  mainWindow.on('close', event => {
+      event.preventDefault()
+      mainWindow.hide()
+  })
+
+  // Tray menu
+  const tray = new Tray(path.join(__dirname, 'logo.ico'));
+  tray.on('double-click', function(e){
+      mainWindow.show();
+  });
+
+  tray.setContextMenu(Menu.buildFromTemplate([
+    {
+      label: 'Show App', click: function () {
+        mainWindow.show();
+      }
+    },
+    {
+      label: 'Quit', click: function () {
+        app.quit();
+      }
+    }
+  ]));
 
   ipcMain.handle('information-computer', async (event, args) => {
     const networkInterfaces = os.networkInterfaces();
@@ -74,12 +99,45 @@ function createWindow() {
     }; 
   });
 
+  checkForUpdatesSilent();
   // Automatically open Chrome's DevTools in development mode.
   if (!app.isPackaged) {
     mainWindow.webContents.openDevTools();
   }
 }
- 
+
+function checkForUpdatesSilent() {
+  // Không hiển thị log hay popup
+  autoUpdater.autoDownload = true;       // tải ngầm
+  autoUpdater.autoInstallOnAppQuit = true; // cài khi app đóng
+
+  autoUpdater.checkForUpdates();
+
+  autoUpdater.on("update-available", () => {
+    console.log("🔄 Có bản cập nhật mới — đang tải ngầm...");
+  });
+
+  autoUpdater.on("update-downloaded", (info) => {
+    console.log("✅ Bản cập nhật đã tải xong, sẽ cài khi thoát ứng dụng.");
+    installAndRestart();
+  });
+
+  autoUpdater.on("error", (err) => {
+    console.error("❌ Lỗi auto update:", err == null ? "unknown" : err.message);
+  });
+}
+
+function installAndRestart() {
+  console.log("🔁 Đang cài đặt bản mới và khởi động lại...");
+  // Đợi vài giây để tránh xung đột file
+  setTimeout(() => {
+    autoUpdater.quitAndInstall(true, true); 
+    // args: (isSilent, isForceRunAfter)
+    // isSilent = true → không hiển thị popup
+    // isForceRunAfter = true → tự mở lại app sau khi cài
+  }, 2000);
+}
+
 // Setup a local proxy to adjust the paths of requested files when loading
 // them from the local production bundle (e.g.: local fonts, etc...).
 function setupLocalFilesNormalizerProxy() {
@@ -113,6 +171,21 @@ app.whenReady().then(() => {
       createWindow();
     }
   });
+
+  // Auto-launch setup
+  const appAutoLauncher = new AutoLaunch({
+    name: 'IT Team Tracking Tool',
+    path: app.getPath('exe'),
+  });
+
+  appAutoLauncher.isEnabled().then((isEnabled) => {
+    if (!isEnabled) {
+      appAutoLauncher.enable();
+    }
+  }).catch((err) => {
+    log.error('Failed to set auto-launch:', err);
+  });
+
 });
  
 // Quit when all windows are closed, except on macOS.
@@ -140,13 +213,3 @@ app.on("web-contents-created", (event, contents) => {
  
 // In this file you can include the rest of your app's specific main process
 // code. You can also put them in separate files and require them here.
-
-// Auto Update Events
-autoUpdater.on("update-available", () => {
-  mainWindow.webContents.send("update_available");
-});
-
-autoUpdater.on("update-downloaded", () => {
-  mainWindow.webContents.send("update_downloaded");
-  autoUpdater.quitAndInstall();
-});

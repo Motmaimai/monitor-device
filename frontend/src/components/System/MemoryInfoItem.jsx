@@ -77,6 +77,7 @@ export default function MemoryInfoItem({ siData }) {
   return (
     <>
       <Descriptions
+        size='small'
         className="custom-descriptions"
         column={2}
         title="Mem Info"
@@ -86,6 +87,7 @@ export default function MemoryInfoItem({ siData }) {
       />
       <Divider />
       <Descriptions
+        size='small'
         className="custom-descriptions"
         column={2}
         title="Bank Details"
