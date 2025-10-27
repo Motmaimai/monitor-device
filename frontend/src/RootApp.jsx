@@ -12,19 +12,19 @@ const IdurarOs = lazy(() => import('./apps/IdurarOs'));
 export default function RoutApp() {
   return (
     <BrowserRouter>
-      <ConfigProvider 
-          theme={{
-          algorithm: [theme.darkAlgorithm, theme.compactAlgorithm], 
+      <ConfigProvider
+        theme={{
+          algorithm: [theme.darkAlgorithm, theme.compactAlgorithm],
           token: {
-            colorPrimary: "#1890ff",
-            colorSuccess: "#52c41a",
-            colorWarning: "#faad14",
-            colorError: "#f5222d",
-            colorInfo: "#13c2c2",
+            colorPrimary: '#1890ff',
+            colorSuccess: '#52c41a',
+            colorWarning: '#faad14',
+            colorError: '#f5222d',
+            colorInfo: '#13c2c2',
 
-            colorBgBase: "#0d1117",
-            colorTextBase: "#d9d9d9",
-            colorBorder: "#30363d",
+            colorBgBase: '#0d1117',
+            colorTextBase: '#d9d9d9',
+            colorBorder: '#30363d',
             borderRadius: 8,
 
             fontSize: 14,
@@ -32,24 +32,29 @@ export default function RoutApp() {
           },
           components: {
             Layout: {
-              colorBgHeader: "#161b22",
-              colorBgBody: "#0d1117",
-              colorBgTrigger: "#1890ff",
+              headerBg: '#161b22',
+              bodyBg: '#0d1117',
+              triggerBg: '#1890ff',
             },
             Menu: {
-              colorBgContainer: "#0d1117",
-              colorItemBgActive: "#1890ff33",
-              colorItemTextSelected: "#1890ff",
-              colorItemText: "#d9d9d9",
+              colorBgContainer: '#0d1117',
+              itemActiveBg: '#1890ff33',
+              itemSelectedColor: '#1890ff',
+              itemColor: '#d9d9d9',
             },
             Card: {
-              colorBgContainer: "#161b22",
-              boxShadow:
-                "0 2px 8px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.05)",
+              colorBgContainer: '#161b22',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.05)',
+            },
+            Tree: {
+              directoryNodeSelectedBg: 'transparent',
+              nodeSelectedBg: '#161b22',
+              indentSize: 12,
+              titleHeight: 30,
             },
           },
         }}
-        >
+      >
         <Provider store={store}>
           <Suspense fallback={<PageLoader />}>
             <IdurarOs />

@@ -37,7 +37,7 @@ const Home = () => {
     const [information, setInformation] = useState({});
     const [form] = Form.useForm();
     
-    const api_url = config?.server ? config?.server : 'http://192.168.160.3:8003';
+    const api_url = config?.server ? config?.server : 'http://100.100.155.248:8000';
 
     const obj = {
         cpu: '*',
@@ -252,7 +252,6 @@ const Home = () => {
                 bordered={true}
                 style={{
                     width: '100%',
-                    backgroundColor: '#1a4c7b',
                     color: 'white',
                     boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
                     display: 'flex',
@@ -368,7 +367,6 @@ const Home = () => {
                     bordered={true}
                     style={{
                         width: '100%',
-                        backgroundColor: '#1a4c7b',
                         color: 'white',
                         boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
                         margin: '10px',
@@ -383,7 +381,7 @@ const Home = () => {
                         form={form} 
                         className='form-information'
                     >
-                        <Row >
+                        <Row gutter={5}>
                             <Col span={24} className='header-form-information'>
                                 <div className='title-information'>
                                     <h1>THÔNG TIN THIẾT BỊ</h1>
@@ -466,7 +464,7 @@ const Home = () => {
                 openModal('config')
             }} />  
 
-            <Modal width={800} title="Information" open={isModalOpen} onCancel={cloneModal}>
+            <Modal width={800} title="Information" open={isModalOpen} onCancel={cloneModal} okButtonProps={{ style: { display: 'none' } }}>
                 {html}
             </Modal>
         </div>

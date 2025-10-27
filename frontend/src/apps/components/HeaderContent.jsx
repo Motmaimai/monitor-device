@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
-import { Avatar, Dropdown, Layout } from 'antd';
+import { Avatar, Badge, Dropdown, Layout, Switch } from 'antd';
 
-// import Notifications from '@/components/Notification';
-
-import { SettingOutlined, LogoutOutlined } from '@ant-design/icons';
+import { SettingOutlined, LogoutOutlined, AppstoreOutlined } from '@ant-design/icons';
 
 import { checkImage } from '@/request';
 
@@ -99,50 +97,42 @@ export default function HeaderContent() {
     },
   ];
   return (
-    <Header
-      style={{
-        padding: '20px',
-        background: '#f9fafc',
-        display: ' flex',
-        flexDirection: ' row-reverse',
-        justifyContent: ' flex-start',
-        gap: ' 15px',
-      }}
-    >
-      <Dropdown
-        menu={{
-          items,
-        }}
-        trigger={['click']}
-        placement="bottomRight"
-        stye={{ width: '280px', float: 'right' }}
-      >
-        {/* <Badge dot> */}
-        <Avatar
-          className="last"
-          src={srcImgProfile}
-          style={{
-            color: '#f56a00',
-            backgroundColor: !hasPhotoprofile ? '#fde3cf' : '#f9fafc',
-            float: 'right',
+    <Header className="header-menu">
+      <div className="header-left">
+        <Switch
+          checkedChildren={translate('light')}
+          unCheckedChildren={translate('dark')}
+          defaultChecked
+        />
+      </div>
+
+      <div className="header-right">
+        <SelectLanguage />
+        <Avatar icon={<AppstoreOutlined />} onClick={() => {}} size="large" />
+        <Dropdown
+          menu={{
+            items,
           }}
-          size="large"
+          trigger={['click']}
+          placement="bottomRight"
+          stye={{ width: '280px' }}
         >
-          {currentAdmin?.name.charAt(0).toUpperCase()}
-        </Avatar>
-        {/* </Badge> */}
-      </Dropdown>
-
-      {/* <Avatar
-        icon={<AppstoreOutlined />}
-        onClick={() => {
-        
-        }}
-        style={{ float: 'right' }}
-        size="large"
-      /> */}
-
-      <SelectLanguage />
+          <Badge dot>
+            <Avatar
+              className="last"
+              src={srcImgProfile}
+              style={{
+                color: '#f56a00',
+                backgroundColor: !hasPhotoprofile ? '#fde3cf' : '#f9fafc',
+                float: 'right',
+              }}
+              size="large"
+            >
+              {currentAdmin?.name.charAt(0).toUpperCase()}
+            </Avatar>
+          </Badge>
+        </Dropdown>
+      </div>
     </Header>
   );
 }

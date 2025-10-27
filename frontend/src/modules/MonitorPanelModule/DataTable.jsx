@@ -9,7 +9,7 @@ import {
   EllipsisOutlined,
   FileExcelOutlined,
 } from '@ant-design/icons';
-import { Descriptions, Dropdown, Button, Flex, Progress } from 'antd';
+import { Descriptions, Dropdown, Button, Flex, Progress, Spin, Card, Table } from 'antd';
 import { PageHeader } from '@ant-design/pro-layout';
 
 import { useSelector, useDispatch } from 'react-redux';
@@ -24,6 +24,7 @@ import useResponsiveTable from '@/hooks/useResponsiveTable';
 import { Excel } from 'antd-table-saveas-excel';
 import SearchTable from './SearchTable';
 import { ProTable } from '@ant-design/pro-components';
+import { request } from '@/request';
 
 function AddNewItem({ config, hasCreate = true }) {
   const navigate = useNavigate();
@@ -164,15 +165,15 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
       return element.key != 'hide' && element.key != 'action';
     });
     const data = dataSource.map((value) => {
-      let software = "";
-      value.program.forEach(element => {
-        software += `${element.appName} \n`
+      let software = '';
+      value.program.forEach((element) => {
+        software += `${element.appName} \n`;
       });
       return {
         ...value,
-        software: software
-      }
-    })
+        software: software,
+      };
+    });
     const excel = new Excel();
     excel
       .addSheet(`${entity}`)
@@ -249,6 +250,58 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
     onChange: onSelectChange,
   };
 
+  const [expandedRowKeys, setExpandedRowKeys] = useState([]);
+  const [expandedRowData, setExpandedRowData] = useState({});
+  const [loading, setLoading] = useState({});
+
+  const handleExpand = async (expanded, record) => {
+    if (expanded) {
+      const key = record._id;
+      let url = `device/check-installed-apps/${record._id}`;
+      request
+        .get({ entity: url })
+        .then((response) => {
+          setLoading((prev) => ({ ...prev, [key]: true }));
+          setExpandedRowData((prev) => ({ ...prev, [key]: response.result }));
+        })
+        .finally(() => {
+          setLoading((prev) => ({ ...prev, [key]: false }));
+        });
+    }
+  };
+
+  const renderExpandedRow = (record) => {
+    const key = record._id;
+    const isLoading = loading[key];
+    const data = expandedRowData[key];
+    const columns = [
+      {
+        title: translate('display_name'),
+        dataIndex: 'DisplayName',
+        key: 'DisplayName',
+      },
+      {
+        title: translate('install_date'),
+        dataIndex: 'InstallDate',
+        key: 'InstallDate',
+      },
+    ];
+
+    if (isLoading) {
+      return (
+        <div style={{ padding: '16px', textAlign: 'center' }}>
+          <Spin />
+        </div>
+      );
+    }
+
+    if (!data) {
+      return <div>No data found.</div>;
+    }
+
+    return <Table size="small" dataSource={data} columns={columns} />;
+  };
+
   const dispatcher = () => {
     dispatch(monitor.list({ entity }));
   };
@@ -261,10 +314,7 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
     };
   }, []);
 
-  const { expandedRowData, tableColumns, tableHeader } = useResponsiveTable(
-    dataTableColumns,
-    items
-  );
+  const { tableColumns, tableHeader } = useResponsiveTable(dataTableColumns, items);
 
   return (
     <>
@@ -301,29 +351,12 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
         loading={listIsLoading}
         onChange={handelDataTableLoad}
         search={false}
-        // expandable={
-        //   expandedRowData.length
-        //     ? {
-        //         expandedRowRender: (record) => (
-        //           <Descriptions title="" bordered column={1}>
-        //             {expandedRowData.map((item, index) => {
-        //               return (
-        //                 <Descriptions.Item key={index} label={item.title}>
-        //                   {item.render?.(record[item.dataIndex])?.children
-        //                     ? item.render?.(record[item.dataIndex])?.children
-        //                     : item.render?.(record[item.dataIndex])
-        //                     ? item.render?.(record[item.dataIndex])
-        //                     : Array.isArray(item.dataIndex)
-        //                     ? record[item.dataIndex[0]]?.[item.dataIndex[1]]
-        //                     : record[item.dataIndex]}
-        //                 </Descriptions.Item>
-        //               );
-        //             })}
-        //           </Descriptions>
-        //         ),
-        //       }
-        //     : null
-        // }
+        expandable={{
+          expandedRowRender: renderExpandedRow,
+          onExpand: handleExpand,
+          expandedRowKeys,
+          onExpandedRowsChange: (keys) => setExpandedRowKeys(keys),
+        }}
       />
     </>
   );

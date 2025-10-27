@@ -18,7 +18,7 @@ export default function SearchTable({ config, SearchForm }) {
   const dispatch = useDispatch();
 
   const onSubmit = (fieldsValue) => {
-    const options = { page: 1, items: 2, ...fieldsValue };
+    const options = { page: 1, items: 10, ...fieldsValue };
     dispatch(monitor.list({ entity, options }));
   };
 

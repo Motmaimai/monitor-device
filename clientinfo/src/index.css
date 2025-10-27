@@ -1,11 +1,13 @@
 body {
-  
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
     'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+.ant-layout {
+  height: 750px;
 }
 /* width */
 ::-webkit-scrollbar {
@@ -19,7 +21,7 @@ body {
 
 /* Handle */
 ::-webkit-scrollbar-thumb {
-  background: #1a4c7b;
+  background: #0d1117;
 }
 a {
   color: yellow;
@@ -36,15 +38,15 @@ a {
   user-select: none;
 }
 .site-layout {
-  background-color: black;
+  background-color: #0d1117;
 }
 
 :where(.css-dev-only-do-not-override-1vr7spz).ant-menu-dark .ant-menu-item-selected, :where(.css-dev-only-do-not-override-1vr7spz).ant-menu-dark>.ant-menu .ant-menu-item-selected {
-  background-color: #1a4c7b;
+  background-color: #161b22;
 }
 
 .ant-descriptions.ant-descriptions-bordered >.ant-descriptions-view .ant-descriptions-row >.ant-descriptions-item-label {
-  background-color: #1a4c7b; 
+  background-color: #161b22; 
   color: white;
   box-shadow: 0 2px 4px rgb(242, 242, 242);
 }
@@ -55,15 +57,15 @@ a {
   box-shadow: 0 2px 4px rgb(242, 242, 242);
 }
 .footer {
-  background-color: #1a4c7b;
+  background-color: #161b22;
   color: white;
 }
 .table-custom {
-  background-color: #1c4461;
+  background-color: #161b22;
   color: black;
 }
 .custom-descriptions .ant-descriptions-title {
-  background-color: #1c4461;
+  background-color: #0d1117;
   color: white;
   padding-top: 20px;
   padding-bottom: 20px;
@@ -123,6 +125,7 @@ code {
 } 
 .form-information .header-form-information .title-information h1{
   margin: 0px;
+  color: #fff;
 }
 .form-information .header-form-information .form-action {
   width: 60px;
@@ -170,4 +173,22 @@ code {
 /* For focused state */
 .ant-select-focused .ant-select-selector {
   border-color: #ff4d4f !important;
+}
+.form-setting{
+  display: flex;
+  flex-wrap: wrap;
+}
+.form-setting .form-setting-item:first-child{
+  width: 100%;
+}
+
+.form-setting .form-setting-item:last-child{
+  width: 100%;
+  margin: 0px;
+  display: block;
+}
+.form-setting .form-setting-item:last-child button{
+  height: 50px;
+  display: block;
+  margin: 0 auto;
 }

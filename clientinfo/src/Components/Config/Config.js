@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Alert, Button, Card, Form, Input } from 'antd';
 import { readConfig, writeConfig } from '../../utils/helpers';
-
+import { SettingOutlined } from '@ant-design/icons';
 const Config = () => {
     const [loading, setLoading] = useState(false);
     const [visible, setVisible] = useState(false);
@@ -9,7 +9,7 @@ const Config = () => {
     const [config, setConfig] = useState();
     const [form] = Form.useForm();
 
-    const api_url = config?.server ? config?.server : 'http://192.168.160.3:8003';
+    const api_url = config?.server ? config?.server : 'http://100.100.155.248:8000';
 
     const onFinish = (values) => {
         writeConfig(values);
@@ -49,7 +49,6 @@ const Config = () => {
                     bordered={true}
                     style={{
                         width: 400,
-                        backgroundColor: '#1a4c7b',
                         color: 'white',
                         boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
                     }}
@@ -61,29 +60,28 @@ const Config = () => {
                         onFinishFailed={onFinishFailed}
                         autoComplete="off"
                         form={form} 
+                        className='form-setting'
                     >
                         <Form.Item
-                        label="SERVER"
-                        name="server"
-                        rules={[
-                            {
-                            required: true,
-                            message: 'Please input your user!',
-                            },
-                        ]}
+                            className='form-setting-item'
+                            label="SERVER"
+                            name="server"
+                            rules={[
+                                {
+                                required: true,
+                                message: 'Please input your user!',
+                                },
+                            ]}
                         >
-                        <Input defaultValue={api_url} />
+                            <Input defaultValue={api_url} />
                         </Form.Item>
 
-                        <Form.Item
-                        wrapperCol={{
-                            offset: 8,
-                            span: 16,
-                        }}
+                        <Form.Item 
+                            className='form-setting-item'
                         >
-                        <Button type="primary" htmlType="submit">
-                            Config
-                        </Button>
+                            <Button type="primary" htmlType="submit">
+                                <SettingOutlined /> Setting
+                            </Button>
                         </Form.Item>
                     </Form>
                     {visible && (

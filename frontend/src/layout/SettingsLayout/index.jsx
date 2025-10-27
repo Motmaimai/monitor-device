@@ -8,7 +8,7 @@ const { Content } = Layout;
 const TopCard = ({ title, cardContent }) => {
   return (
     <div
-      className="whiteBox shadow"
+      className="blackBox shadow"
       style={{
         color: '#595959',
         fontSize: 13,
@@ -52,7 +52,7 @@ export default function SettingsLayout({
             md={{ span: 17 }}
             lg={{ span: 18 }}
           >
-            <div className="whiteBox shadow" style={{ minHeight: '480px' }}>
+            <div className="blackBox shadow" style={{ minHeight: '480px' }}>
               <Row className="pad40" gutter={[0, 0]}>
                 <Col span={24}>{children}</Col>
               </Row>
@@ -66,7 +66,7 @@ export default function SettingsLayout({
             lg={{ span: 6 }}
           >
             <TopCard title={topCardTitle} cardContent={topCardContent} />
-            <div className="whiteBox shadow" style={{ minHeight: '280px' }}>
+            <div className="blackBox shadow" style={{ minHeight: '280px' }}>
               <Row gutter={[0, 0]}>{bottomCardContent}</Row>
             </div>
           </Col>

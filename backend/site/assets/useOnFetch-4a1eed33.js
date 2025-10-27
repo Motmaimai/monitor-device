@@ -1,0 +1,1 @@
+import{b as s}from"./index-904c78a8.js";function f(){const[u,c]=s.useState(null),[n,e]=s.useState(!1),[o,t]=s.useState(!1);return{onFetch:async r=>{t(!0);const a=await r();c(a.result),a.success===!0?e(!0):e(!1),t(!1)},result:u,isSuccess:n,isLoading:o}}export{f as u};

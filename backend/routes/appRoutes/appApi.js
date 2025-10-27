@@ -61,8 +61,15 @@ router.route('/device/list').get(hasPermission('read'), catchErrors(deviceContro
 router.route('/device/filter').get(hasPermission('read'), catchErrors(deviceController.filter));
 router.route('/device/listAll').get(hasPermission('read'), catchErrors(deviceController.listAll));
 router.route('/device/ping/:id').get(hasPermission('read'), catchErrors(deviceController.ping));
-router.route('/device/systeminformation/:id').get(hasPermission('read'), catchErrors(deviceController.systeminformation));
-router.route('/device/installed-apps/:id').get(hasPermission('read'), catchErrors(deviceController.installedApps));
+router
+  .route('/device/systeminformation/:id')
+  .get(hasPermission('read'), catchErrors(deviceController.systeminformation));
+router
+  .route('/device/installed-apps/:id')
+  .get(hasPermission('read'), catchErrors(deviceController.installedApps));
+router
+  .route('/device/check-installed-apps/:id')
+  .get(hasPermission('read'), catchErrors(deviceController.checkInstalledApps));
 // //_________________________________ API for device history _____________________
 router
   .route('/device-history/create')
@@ -89,10 +96,10 @@ router
   .route('/device-history/listAll')
   .get(hasPermission('read'), catchErrors(deviceHistoryController.listAll));
 router
-  .route('/device-history/checkChange/:deviceId')
+  .route('/device-history/check-change/:deviceId')
   .get(hasPermission('read'), catchErrors(deviceHistoryController.checkChange));
-  router
-  .route('/device-history/checkChangeDetail/:deviceId')
+router
+  .route('/device-history/check-change-detail/:deviceId')
   .get(hasPermission('read'), catchErrors(deviceHistoryController.checkChangeDetail));
 // //_________________________________ API for software check _____________________
 router

@@ -10,7 +10,8 @@ const paginatedList = async (Model, req, res) => {
       param != 'items' &&
       param != 'created' &&
       param != 'updated' &&
-      param != 'device'
+      param != 'device' &&
+      param != 'factory'
     ) {
       search.$and.push({ [param]: { $regex: new RegExp(params[param], 'i') } });
     }
@@ -44,6 +45,11 @@ const paginatedList = async (Model, req, res) => {
     if (param == 'device') {
       search.$and.push({
         device: new ObjectID(params[param]),
+      });
+    }
+    if (param == 'factory') {
+      search.$and.push({
+        factory: new ObjectID(params[param]),
       });
     }
   }

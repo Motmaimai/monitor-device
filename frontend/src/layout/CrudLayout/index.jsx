@@ -38,9 +38,8 @@ const ContentBox = ({ children }) => {
   // }, [isNavMenuClose]);
   return (
     <Content
-      className="whiteBox shadow layoutPadding"
+      className="blackBox shadow layoutPadding"
       style={{
-        margin: '30px auto',
         width: '100%',
         maxWidth: '100%',
         flex: 'none',

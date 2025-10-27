@@ -18,7 +18,7 @@ export default function Device() {
   };
   const entityDisplayLabels = ['ip4'];
   const dataTableColumns = [
-    { 
+    {
       title: translate('information'),
       children: [
         {
@@ -33,9 +33,9 @@ export default function Device() {
           title: translate('part'),
           dataIndex: ['info', 'part', 'name'],
         },
-      ]
+      ],
     },
-    { 
+    {
       title: translate('hardware'),
       children: [
         {
@@ -80,9 +80,9 @@ export default function Device() {
           title: translate('interface'),
           dataIndex: 'networkInterfaceDefault',
         },
-      ]
+      ],
     },
-    { 
+    {
       title: translate('software'),
       children: [
         {
@@ -90,7 +90,7 @@ export default function Device() {
           dataIndex: 'software',
         },
       ],
-      hideInTable: true
+      hideInTable: true,
     },
     {
       title: translate('status'),
@@ -146,8 +146,7 @@ export default function Device() {
     entityDisplayLabels,
   };
 
-  const headerAction = [
-  ];
+  const headerAction = [];
 
   const extra = [
     {
@@ -169,9 +168,17 @@ export function PingDevice({ config, id }) {
     let url = `${config.entity}/ping/${id}`;
     request.get({ entity: url }).then((response) => {
       if (response.result) {
-        setPingServer(<Tag color="green"><CheckCircleOutlined /></Tag>);
+        setPingServer(
+          <Tag color="green">
+            <CheckCircleOutlined />
+          </Tag>
+        );
       } else {
-        setPingServer(<Tag color="red"><ExclamationCircleOutlined /></Tag>);
+        setPingServer(
+          <Tag color="red">
+            <ExclamationCircleOutlined />
+          </Tag>
+        );
       }
     });
   };
@@ -182,7 +189,7 @@ export function PingDevice({ config, id }) {
   return <div>{pingServer}</div>;
 }
 
-export function CheckChange({id}) {
+export function CheckChange({ id }) {
   const translate = useLanguage();
   const { monitorContextAction } = useMonitorContext();
   const { modalChangeInfo } = monitorContextAction;
@@ -193,15 +200,27 @@ export function CheckChange({id}) {
   };
 
   const dispatcher = () => {
-    let url = `device-history/checkChange/${id}`;
+    let url = `device-history/check-change/${id}`;
     request.get({ entity: url }).then((response) => {
       const result = response.result;
       if (result) {
-        setChange(<Tag color="green"><CheckCircleOutlined /></Tag>);
+        setChange(
+          <Tag color="green">
+            <CheckCircleOutlined />
+          </Tag>
+        );
       } else {
-       setChange(<Tag style={{
-          cursor: 'pointer'
-        }} color="red" onClick={showModal}><ExclamationCircleOutlined /></Tag>);
+        setChange(
+          <Tag
+            style={{
+              cursor: 'pointer',
+            }}
+            color="red"
+            onClick={showModal}
+          >
+            <ExclamationCircleOutlined />
+          </Tag>
+        );
       }
     });
   };
@@ -210,7 +229,5 @@ export function CheckChange({id}) {
     dispatcher();
   }, [id]);
 
-  return <div>
-      {change}
-  </div>;
+  return <div>{change}</div>;
 }

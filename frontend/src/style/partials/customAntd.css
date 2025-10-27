@@ -88,7 +88,47 @@ h6 {
 .tabContent :where(.css-dev-only-do-not-override-2i2tap).ant-tabs .ant-tabs-tab + .ant-tabs-tab {
   margin: 0;
 }
-
+.device-right-element {
+  padding-top: 20px;
+}
+.device-right-element .device-right-title {
+  margin: 0px;
+  font-size: 20px;
+}
+.device-right-element .device-factory-tree {
+  margin-top: 12px;
+  margin-right: 10px;
+}
+.device-right-element .device-factory-tree .ant-tree-node-content-wrapper {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.device-right-element .device-factory-tree .ant-tree {
+  padding: 10px;
+  border: solid 1px #303f55;
+}
+.header-menu {
+  display: flex;
+  gap: 15px;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  overflow: hidden;
+  margin: 30px 25px;
+  border: solid 1px #303f55;
+  border-radius: 5px;
+  background-color: #1c2431;
+  height: 75px;
+}
+.header-menu .header-left {
+  display: flex;
+  align-items: center;
+}
+.header-menu .header-right {
+  display: flex;
+  align-items: center;
+  width: 220px;
+  justify-content: space-between;
+}
 @media (max-width: 768px) {
   .tabContent
     :where(.css-dev-only-do-not-override-2i2tap).ant-tabs-right

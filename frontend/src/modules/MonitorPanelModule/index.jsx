@@ -9,8 +9,10 @@ import { monitor } from '@/redux/monitor/actions';
 
 import { useMonitorContext } from '@/context/monitor';
 import ChangeInfoModal from '@/components/MonitorModal/ChangeInfoModal';
+import { Col, Row } from 'antd';
+import RightItem from './RightItem';
 
-export default function MonitorPanel({ config, extra, headerAction, SearchForm }) {
+export default function MonitorPanel({ config, extra, headerAction, SearchForm, RightElement }) {
   const dispatch = useDispatch();
   const { state } = useMonitorContext();
   const { deleteModal } = state;
@@ -29,12 +31,20 @@ export default function MonitorPanel({ config, extra, headerAction, SearchForm }
 
   return (
     <>
-      <DataTable
-        config={config}
-        extra={extra}
-        headerAction={headerAction}
-        SearchForm={SearchForm}
-      />
+      <Row gutter={5}>
+        <Col span={4}>
+          <RightItem config={config} RightElement={RightElement} />
+        </Col>
+        <Col span={20}>
+          <DataTable
+            config={config}
+            extra={extra}
+            headerAction={headerAction}
+            SearchForm={SearchForm}
+          />
+        </Col>
+      </Row>
+
       <Delete config={config} isOpen={deleteModal.isOpen} />
       <ChangeInfoModal config={config} />
     </>

@@ -5,6 +5,7 @@ const cors = require("cors");
 
 const app = express();
 const PORT = 3001;
+const HOST = 'localhost'
 
 // Middleware
 app.use(cors());
@@ -30,7 +31,7 @@ app.post("/upload", upload.single("file"), (req, res) => {
   res.json({
     message: "File uploaded successfully!",
     filename: req.file.originalname,
-    url: `http://localhost:${PORT}/updates/${req.file.originalname}`
+    url: `http://${HOST}:${PORT}/updates/${req.file.originalname}`
   });
 });
 
@@ -39,5 +40,5 @@ app.use("/updates", express.static(path.join(__dirname, "uploads")));
 
 // Start server
 app.listen(PORT, () => {
-  console.log(`Update server running at http://localhost:${PORT}`);
+  console.log(`Update server running at http://${HOST}:${PORT}`);
 });

@@ -11,10 +11,9 @@ export default function DeviceSearchForm() {
   return (
     <>
       <Row gutter={[12, 0]}>
-
         <Col className="gutter-row" span={6}>
           <Form.Item label={translate('ip4')} name="ip4">
-            <Input placeholder={translate('id_address')}/>
+            <Input placeholder={translate('id_address')} />
           </Form.Item>
         </Col>
         <Col className="gutter-row" span={6}>

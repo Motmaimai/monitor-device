@@ -10,9 +10,7 @@ export default function MonitorLayout({ children }) {
       <Content
         className="blackBox shadow layoutPadding"
         style={{
-          margin: '30px auto',
           width: '100%',
-          maxWidth: '1500px',
           minHeight: '600px',
         }}
       >

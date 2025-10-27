@@ -44,8 +44,23 @@ app.use(cors(corsOptions));
 // serves up static files from the public folder. Anything in public/ will just be served up as the file it is
 
 // Takes the raw requests and turns them into usable properties on req.body
+app.use(
+  helmet.contentSecurityPolicy({
+    directives: {
+      defaultSrc: ["'self'"],
+      connectSrc: [
+        "'self'",
+        'http://192.168.160.3:8003', // Cho phép HTTP nội bộ
+        'https://192.168.160.3:8003', // Và cả HTTPS nếu có
+      ],
+      styleSrc: ["'self'", 'https://fonts.googleapis.com', "'unsafe-inline'"],
+      fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+    },
+  })
+);
 
-app.use(helmet());
+// app.use(helmet());
+
 app.use(cookieParser());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));

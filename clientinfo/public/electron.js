@@ -12,7 +12,7 @@ let mainWindow;
 function createWindow() {
   const { width: screenWidth, height: screenHeight } = screen.getPrimaryDisplay().workAreaSize
 
-  const winWidth = 550
+  const winWidth = 500
   const winHeight = 750
 
   mainWindow = new BrowserWindow({
@@ -32,7 +32,7 @@ function createWindow() {
   });
   mainWindow.setIcon(path.join(__dirname, 'logo192.png'));
 
-  splash = new BrowserWindow({ width: 405, height: 305, transparent: true, frame: false, alwaysOnTop: true });
+  splash = new BrowserWindow({ width: 200, height: 200, transparent: true, frame: false, alwaysOnTop: true });
   splash.loadURL(`file://${__dirname}/splash.html`);
   // In production, set the initial browser path to the local bundle generated
   // by the Create React App build process.
@@ -47,7 +47,7 @@ function createWindow() {
   mainWindow.loadURL(appURL);
   mainWindow.setMenu(null)
 
-    // Check updates once the app is ready
+  // Check updates once the app is ready
   autoUpdater.checkForUpdatesAndNotify();
 
   ipcMain.on('async-operation-complete', () => {
@@ -60,6 +60,12 @@ function createWindow() {
       event.preventDefault()
       mainWindow.hide()
   })
+
+  mainWindow.on('blur', () => {
+    setTimeout(() => {
+      if (!mainWindow.isFocused()) mainWindow.hide();
+    }, 200);
+  });
 
   // Tray menu
   const tray = new Tray(path.join(__dirname, 'logo.ico'));

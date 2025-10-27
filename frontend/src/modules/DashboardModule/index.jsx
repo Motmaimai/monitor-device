@@ -32,8 +32,8 @@ export default function DashboardModule() {
   const { result } = useSelector(selectListAllItem);
 
   useEffect(() => {
-    dispatch(monitor.listAll({ entity: 'device' }))
-  },[])
+    dispatch(monitor.listAll({ entity: 'device' }));
+  }, []);
 
   return (
     <>
@@ -53,7 +53,10 @@ export default function DashboardModule() {
                 </Tooltip>,
               ]}
             >
-              <div>{translate('number_device_registered')} : {result?.items.length} {translate('device')}</div>
+              <div>
+                {translate('number_device_registered')} : {result?.items.length}{' '}
+                {translate('device')}
+              </div>
             </Card>
           </div>
           <div className="system-info">

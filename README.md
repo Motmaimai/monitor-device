@@ -29,6 +29,12 @@ Struct project
 		client-monitor
 ```
 
+## Features
+
+- Track hardware and software information on client devices
+- Track hardware and software changes under other machines
+- Check the installed software is in the copyright checklist
+
 # Screenshots
 ## Client info tool
 ![1](./screenshot/1.png)
