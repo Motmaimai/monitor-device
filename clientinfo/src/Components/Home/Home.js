@@ -28,16 +28,16 @@ const Home = () => {
     const [visible, setVisible] = useState(false);
     const [connecting, setConnecting] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isAdmin, setIsAdmin] = useState(false);
     const [html, setHtml] = useState();
     const [type, setType] = useState('success');
     const [message, setMessage] = useState('');
     const [factory, setFactory] = useState();
     const [part, setPart] = useState();
-    const [config, setConfig] = useState();
+    const [config, setConfig] = useState(readConfig());
     const [information, setInformation] = useState({});
     const [form] = Form.useForm();
-    
-    const api_url = config?.server ? config?.server : 'http://100.100.155.248:8000';
+    const [formAdmin] = Form.useForm();
 
     const obj = {
         cpu: '*',
@@ -64,13 +64,13 @@ const Home = () => {
         usb: '*'
     }
 
-    const handleSendInfoSystem = (url, data = null) => {
-        return axios.post(`${api_url}/${url}`, data);
+    const handleGetApi = (url) => {
+        return axios.get(`${config?.server}/${url}`);
     }
-    const handleSendDeviceHistory = (url, data = null) => {
-        return axios.post(`${api_url}/${url}`, data);
+    const handlePostApi = (url, data = null) => {
+        return axios.post(`${config?.server}/${url}`, data);
     }
-
+   
     const onFinish = (values) => {
         writeConfig(values);
 
@@ -81,15 +81,21 @@ const Home = () => {
                 let info = {
                     ...system,
                     program     :   apps,
-                    info        :   values
+                    info        :   {
+                        ...config,
+                        ...values
+                    }
                 }
-                handleSendInfoSystem('api-public/device/create', info).then((response) => {
+                handlePostApi('api-public/device/create', info).then((response) => {
                     if(response.data.success){
                         let history = {
                             ...info,
                             device: response.data.result._id
                         }
-                        handleSendDeviceHistory('api-public/device-history/create', history).then((response) => {
+                        writeConfig({
+                            device: response.data.result._id
+                        });
+                        handlePostApi('api-public/device-history/create', history).then((response) => {
                             setLoading(false);
                             setVisible(true);
                             setType('success');
@@ -116,6 +122,21 @@ const Home = () => {
             setMessage('Unable to access device information')
         });
     };
+
+    const onCheckAdmin = (values) => {
+        handleGetApi('api-public/setting/readBySettingKey/client_password').then((response) => {
+            const result = response.data.result;
+            setIsAdmin(values.password === result.settingValue);
+            if(values.password !== result.settingValue){
+                formAdmin.setFields([
+                {
+                    name: 'password',
+                    errors: ['Password is incorrect, please re-enter.'],
+                }
+            ]);
+            }
+        })
+    }
 
     const onFinishFailed = (errorInfo) => {
         console.log('Failed:', errorInfo);
@@ -183,7 +204,7 @@ const Home = () => {
         setConnecting(true);
         let url_factory = 'api-public/factory/listAll';
         let url_part = 'api-public/part/listAll';
-        axios.get(`${api_url}/${url_factory}`).then((res) => {
+        axios.get(`${config?.server}/${url_factory}`).then((res) => {
             let result = res.data.result;
             setFactory(result.map((x) => {
                 return {
@@ -195,7 +216,7 @@ const Home = () => {
             setLoading(false);
             setConnecting(false);
         });
-        axios.get(`${api_url}/${url_part}`).then((res) => {
+        axios.get(`${config?.server}/${url_part}`).then((res) => {
             let result = res.data.result;
             setPart(result.map((x) => {
                 return {
@@ -236,7 +257,18 @@ const Home = () => {
             }, 3000)
         }
     },[config])
-    
+
+    useEffect(() => {
+        const time = 1000 * 60 * 30;
+        const timerId = setInterval(() => {
+            setIsAdmin(false);
+        }, time);
+
+        return () => {
+            clearInterval(timerId);
+        };
+    }, []);
+
     return (
         <div
             style={{
@@ -372,7 +404,6 @@ const Home = () => {
                         margin: '10px',
                     }}
                 >
-                    
                     <Form
                         layout='vertical'
                         onFinish={onFinish}
@@ -410,7 +441,7 @@ const Home = () => {
                                             optionFilterProp="label"
                                             defaultValue={config?.factory}
                                             filterSort={(optionA, optionB) =>
-                                            (optionA?.label ?? '').toLowerCase().localeCompare((optionB?.label ?? '').toLowerCase())
+                                                (optionA?.label ?? '').toLowerCase().localeCompare((optionB?.label ?? '').toLowerCase())
                                             }
                                             options={factory}
                                         />
@@ -466,6 +497,28 @@ const Home = () => {
 
             <Modal width={800} title="Information" open={isModalOpen} onCancel={cloneModal} okButtonProps={{ style: { display: 'none' } }}>
                 {html}
+            </Modal>
+
+             <Modal
+                title="ADMIN PASSWORD"
+                open={!isAdmin}
+                footer={null}
+                centered
+            >
+                <Form
+                    name="basic"
+                    onFinish={onCheckAdmin}
+                    initialValues={{ remember: true }}
+                    form={formAdmin} 
+                    >
+                    <Form.Item
+                        label="PASSWORD"
+                        name="password"
+                        rules={[{ required: true, message: 'Please input your password!' }]}
+                    >
+                        <Input.Password placeholder='PASSWORD'/>
+                    </Form.Item>
+                </Form>
             </Modal>
         </div>
     )

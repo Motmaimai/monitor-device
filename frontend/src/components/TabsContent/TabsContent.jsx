@@ -15,7 +15,6 @@ const TopCard = ({ pageTitle }) => {
     <div
       className="blackBox shadow"
       style={{
-        color: '#595959',
         fontSize: 13,
         height: '70px',
         minHeight: 'auto',
@@ -23,7 +22,7 @@ const TopCard = ({ pageTitle }) => {
       }}
     >
       <div className="pad20 strong" style={{ textAlign: 'center', justifyContent: 'center' }}>
-        <h2 style={{ color: '#22075e', marginBottom: 0, marginTop: 0 }}>{pageTitle}</h2>
+        <h2 style={{ marginBottom: 0, marginTop: 0 }}>{pageTitle}</h2>
       </div>
     </div>
   );
@@ -70,7 +69,15 @@ export default function TabsContent({ content, pageTitle }) {
 
   return (
     <Row gutter={[24, 24]} className="tabContent">
-      <Tabs tabPosition="right" hideAdd={true} items={items} renderTabBar={renderTabBar} />
+      <Tabs
+        style={{
+          width: '100%',
+        }}
+        tabPosition="right"
+        hideAdd={true}
+        items={items}
+        renderTabBar={renderTabBar}
+      />
     </Row>
   );
 }

@@ -5,10 +5,7 @@ const ping = require('ping');
 const pingDevice = async (req, res) => {
   try {
     // Find document by id
-    const result = await Model.findOne({ _id: req.params.id, removed: false }).populate(
-      'createdBy',
-      'name'
-    );
+    const result = await Model.findOne({ _id: req.params.id, removed: false });
 
     // If no results found, return document not found
     if (!result) {

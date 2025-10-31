@@ -9,16 +9,21 @@ const deviceHistoryController = require('@/controllers/appControllers/deviceHist
 const toolVersionController = require('@/controllers/appControllers/toolVersionController');
 const factoryController = require('@/controllers/appControllers/factoryController');
 const partController = require('@/controllers/appControllers/partController');
+const settingController = require('@/controllers/coreControllers/settingController');
 
 // //_________________________________ API for device history _____________________
 router.route('/device-history/create').post(catchErrors(deviceHistoryController.create));
 // //_________________________________ API for device _____________________
 router.route('/device/create').post(catchErrors(deviceController.create));
+router.route('/device/read/:id').get(catchErrors(deviceController.read));
 // //_________________________________ API for tool version _____________________
 router.route('/tool-version/last-version').get(catchErrors(toolVersionController.lastVersion));
 // //_________________________________ API for factory _____________________
 router.route('/factory/listAll').get(catchErrors(factoryController.listAll));
 // //_________________________________ API for part _____________________
 router.route('/part/listAll').get(catchErrors(partController.listAll));
-
+// //_________________________________ API for setting _____________________
+router
+  .route('/setting/readBySettingKey/:settingKey')
+  .get(catchErrors(settingController.readBySettingKey));
 module.exports = router;

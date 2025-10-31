@@ -1,0 +1,81 @@
+const mongoose = require('mongoose');
+const Model = mongoose.model('Device');
+
+function normalizeAppName(name = '') {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/\s*v?\d+(\.\d+)*$/, '') // bỏ version cuối
+    .replace(/\s+\(.*\)$/, '') // bỏ phần trong ngoặc
+    .replace(/[^a-z0-9\s\-\_\.]/g, ''); // bỏ ký tự lạ
+}
+
+const pipeline = [
+  { $unwind: '$program' },
+  {
+    $project: {
+      deviceId: '$_id',
+      hostname: '$osInfo.hostname',
+      rawName: { $ifNull: ['$program.DisplayName', '$program.appName'] },
+      appIdentifier: '$program.appIdentifier',
+    },
+  },
+];
+
+const softwareDevice = async (req, res) => {
+  try {
+    // Find document by id
+    const rawPrograms = await Model.aggregate(pipeline).exec();
+    // Bước 2: xử lý trùng trong Node.js
+    const uniqueApps = new Map();
+
+    for (const item of rawPrograms) {
+      const rawName = item.rawName || '';
+      const canonicalName = normalizeAppName(rawName);
+      if (!canonicalName) continue;
+
+      if (!uniqueApps.has(canonicalName)) {
+        uniqueApps.set(canonicalName, {
+          name: canonicalName,
+          identifiers: new Set(),
+          samples: new Set(),
+          devices: new Map(), // tránh trùng thiết bị
+        });
+      }
+
+      const entry = uniqueApps.get(canonicalName);
+      if (item.appIdentifier) entry.identifiers.add(item.appIdentifier);
+      if (rawName) entry.samples.add(rawName);
+      if (item.deviceId) {
+        entry.devices.set(String(item.deviceId), {
+          deviceId: String(item.deviceId),
+          hostname: item.hostname || '',
+        });
+      }
+    }
+
+    // Chuyển Set → Array, Map → Array
+    const result = Array.from(uniqueApps.values()).map((app) => ({
+      name: app.name,
+      identifiers: Array.from(app.identifiers),
+      samples: Array.from(app.samples),
+      devices: Array.from(app.devices.values()),
+      count: app.devices.size,
+    }));
+    return res.status(200).json({
+      success: true,
+      result,
+      message: 'Successfully found all documents : ' + req.params.id,
+    });
+  } catch (error) {
+    // Server Error
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: error.message,
+      error: error,
+    });
+  }
+};
+
+module.exports = softwareDevice;

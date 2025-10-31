@@ -7,15 +7,14 @@ const create = async (req, res) => {
     let body = req.body;
     let result;
     // Creating a new document in the collection
-    const device = await Model.findOne({ uuid: body.uuid, removed: false }).populate(
-      'createdBy',
-      'name'
-    );
+    let id = body.info?.device;
+    delete body.info.device;
+    const device = await Model.findOne({ _id: id, removed: false });
     if (!device) {
       result = await new Model(body).save();
     } else {
       result = await Model.findOneAndUpdate(
-        { uuid: body.uuid },
+        { _id: id },
         { $set: body },
         {
           new: true,

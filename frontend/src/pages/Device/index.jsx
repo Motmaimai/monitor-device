@@ -51,10 +51,14 @@ export default function Device() {
           dataIndex: 'networkInterfaces',
           render: (data) => {
             // eslint-disable-next-line no-unused-vars
-            const network = data.find((x) => {
-              return x.default;
-            });
-            return network.ip4;
+            if (data && data.length > 0) {
+              const network = data.find((x) => {
+                return x.default;
+              });
+              return network.ip4;
+            } else {
+              return null;
+            }
           },
         },
         {
@@ -62,10 +66,14 @@ export default function Device() {
           dataIndex: 'networkInterfaces',
           render: (data) => {
             // eslint-disable-next-line no-unused-vars
-            const network = data.find((x) => {
-              return x.default;
-            });
-            return network.mac.toUpperCase();
+            if (data && data.length > 0) {
+              const network = data.find((x) => {
+                return x.default;
+              });
+              return network.mac.toUpperCase();
+            } else {
+              return null;
+            }
           },
         },
         {

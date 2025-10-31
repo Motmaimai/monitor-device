@@ -6,10 +6,7 @@ const ping = require('ping');
 const checkInstalledApps = async (req, res) => {
   try {
     // Find document by id
-    const device = await Model.findOne({ _id: req.params.id, removed: false }).populate(
-      'createdBy',
-      'name'
-    );
+    const device = await Model.findOne({ _id: req.params.id, removed: false });
 
     const softwareCheck = await SoftwareCheck.where('removed', false).populate();
 

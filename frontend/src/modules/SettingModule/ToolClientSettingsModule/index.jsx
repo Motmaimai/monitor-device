@@ -1,17 +1,19 @@
+import { useDispatch, useSelector } from 'react-redux';
 import SetingsSection from '../components/SetingsSection';
 import UpdateSettingModule from '../components/UpdateSettingModule';
-import MoneyFormSettingForm from './SettingsForm';
+import ClientToolSettingForm from './forms/ClientToolSettingForm';
 import useLanguage from '@/locale/useLanguage';
 
-export default function MoneyFormatSettingsModule({ config }) {
+export default function ToolClientSettingsModule({ config }) {
   const translate = useLanguage();
+
   return (
     <UpdateSettingModule config={config}>
       <SetingsSection
-        title={translate('Currency Format')}
-        description={translate('Update Currency format')}
+        title={translate('client-password')}
+        description={translate('client-password')}
       >
-        <MoneyFormSettingForm />
+        <ClientToolSettingForm />
       </SetingsSection>
     </UpdateSettingModule>
   );

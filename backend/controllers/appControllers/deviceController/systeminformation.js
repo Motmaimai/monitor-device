@@ -6,41 +6,39 @@ const axios = require('axios');
 const systeminformationDevice = async (req, res) => {
   try {
     // Find document by id
-    const result = await Model.findOne({ _id: req.params.id, removed: false }).populate(
-      'createdBy',
-      'name'
-    );
-    
+    const result = await Model.findOne({ _id: req.params.id, removed: false }).populate('name');
+
     const network = result.networkInterfaces.find((x) => {
       return x.default;
     });
-    
-    axios.get(`http://${network.ip4}:1234/systeminformation`)
-      .then(async response => {
+
+    axios
+      .get(`http://${network.ip4}:1234/systeminformation`)
+      .then(async (response) => {
         const updated = await Model.findOneAndUpdate(
           { _id: req.params.id },
           { $set: response.data.result },
           {
             new: true,
-            upsert: true
+            upsert: true,
           }
         ).exec();
         const history = updated.toObject();
         delete history._id;
         delete history.created;
         delete history.updated;
-        
+
         history.device = req.params.id;
-        
+
         await new DeviceHistory(history).save();
-        
+
         return res.status(200).json({
           success: true,
           result: response.data.result,
           message: 'Systeminformation device ',
         });
       })
-      .catch(error => {
+      .catch((error) => {
         return res.status(500).json({
           success: false,
           result: null,

@@ -91,6 +91,7 @@ const login = async (req, res) => {
         success: true,
         result: {
           _id: result._id,
+          username: result.username,
           name: result.name,
           surname: result.surname,
           role: result.role,

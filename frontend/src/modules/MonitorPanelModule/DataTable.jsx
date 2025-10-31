@@ -116,8 +116,8 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
     actions.push(
       <Button onClick={handelDataTableLoad} key={`${uniqueId()}`} icon={<RedoOutlined />}>
         {translate('refresh')}
-      </Button>,
-      <AddNewItem config={config} key={`${uniqueId()}`} hasCreate={create} />
+      </Button>
+      // <AddNewItem config={config} key={`${uniqueId()}`} hasCreate={create} />
     );
     return actions;
   };

@@ -1,17 +1,12 @@
 
 import './App.css';
-import { ConfigProvider, Layout, Menu, theme } from 'antd';
-import { useEffect, useState } from 'react';
+import { ConfigProvider, Layout, theme } from 'antd';
+import { useEffect } from 'react';
 import Home from './Components/Home/Home';
 import Config from './Components/Config/Config';
 const { Footer, Sider, Content } = Layout;
 const { ipcRenderer } = window.require('electron');
 function App() {
-  const [selectedMenuItemKey, setSelectedMenuItemKey] = useState('1');
-  const handleMenuChange = (selectedKey) => {
-    setSelectedMenuItemKey(selectedKey);
-  };
-
   useEffect(() => {
     ipcRenderer.send('async-operation-complete');
   }, []);
@@ -70,13 +65,7 @@ function App() {
             overflow: 'initial',
           }}
         ><div >
-            {selectedMenuItemKey === '1' ?
               <Home />
-              :
-              selectedMenuItemKey === '2' ?
-                <Config />
-                :
-                null}
           </div>
         </Content>
         <Footer

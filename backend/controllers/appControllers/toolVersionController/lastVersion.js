@@ -5,7 +5,7 @@ const Model = mongoose.model('ToolVersion');
 const read = async (req, res) => {
   try {
     // Find document by id
-    const result = await Model.findOne({ removed: false }).sort({ createdBy: 'desc' });
+    const result = await Model.findOne({ removed: false }).sort({ created: 'desc' });
     // If no results found, return document not found
     if (!result) {
       return res.status(404).json({

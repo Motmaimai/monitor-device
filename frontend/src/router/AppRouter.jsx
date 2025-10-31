@@ -29,6 +29,7 @@ const DeviceUpdate = lazy(() => import('@/pages/Device/DeviceUpdate'));
 const DeviceMonitor = lazy(() => import('@/pages/Device/DeviceMonitor'));
 const DeviceHistory = lazy(() => import('@/pages/Device/DeviceHistory'));
 
+const SoftwareDevice = lazy(() => import('@/pages/SoftwareDevice'));
 const SoftwareCheck = lazy(() => import('@/pages/SoftwareCheck'));
 const ToolVersion = lazy(() => import('@/pages/ToolVersion'));
 const Factory = lazy(() => import('@/pages/Factory'));
@@ -120,6 +121,11 @@ export default function AppRouter() {
     {
       path: '/device/history/:id',
       element: <DeviceHistory />,
+    },
+    // SOFTWARE DEVICE
+    {
+      path: '/software-device',
+      element: <SoftwareDevice />,
     },
     // SOFTWARE CHECK
     {

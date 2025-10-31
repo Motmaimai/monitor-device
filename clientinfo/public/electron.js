@@ -5,6 +5,7 @@ const AutoLaunch = require('auto-launch');
 const os = require('os');
 const path = require("path");
 const url = require("url");
+const { writeConfig } = require("./helpers");
 
 let mainWindow;
 

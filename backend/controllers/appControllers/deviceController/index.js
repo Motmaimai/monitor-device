@@ -6,6 +6,7 @@ const pingDevice = require('./ping');
 const systeminformationDevice = require('./systeminformation');
 const installedAppsDevice = require('./installedApps');
 const checkInstalledAppsDevice = require('./checkInstalledApps');
+const softwareDeviceDevice = require('./softwareDevice');
 
 methods.systeminformation = systeminformationDevice;
 methods.installedApps = installedAppsDevice;
@@ -13,5 +14,6 @@ methods.checkInstalledApps = checkInstalledAppsDevice;
 methods.ping = pingDevice;
 methods.create = create;
 methods.list = paginatedList;
+methods.softwareDevice = softwareDeviceDevice;
 
 module.exports = methods;

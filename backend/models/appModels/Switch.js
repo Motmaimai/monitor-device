@@ -58,8 +58,6 @@ const switchSchema = new mongoose.Schema({
   version: {
     type: String,
   },
-  createdBy: { type: mongoose.Schema.ObjectId, ref: 'Admin' },
-
   updated: {
     type: Date,
     default: Date.now,

@@ -1,20 +1,12 @@
-import {
-  SettingOutlined,
-  FileTextOutlined,
-  CreditCardOutlined,
-  DollarOutlined,
-  FileImageOutlined,
-} from '@ant-design/icons';
+import { SettingOutlined, FileImageOutlined, MergeCellsOutlined } from '@ant-design/icons';
 
 import TabsContent from '@/components/TabsContent/TabsContent';
 
 import CompanyLogoSettings from './CompanyLogoSettings';
 import GeneralSettings from './GeneralSettings';
-import PaymentSettings from './PaymentSettings';
-import InvoiceSettings from './InvoiceSettings';
-import MoneyFormatSettings from './MoneyFormatSettings';
 
 import useLanguage from '@/locale/useLanguage';
+import ToolClientSettings from './ToolClientSettings';
 
 export default function Settings() {
   const translate = useLanguage();
@@ -30,19 +22,9 @@ export default function Settings() {
       children: <CompanyLogoSettings />,
     },
     {
-      label: translate('Currency Settings'),
-      icon: <DollarOutlined />,
-      children: <MoneyFormatSettings />,
-    },
-    {
-      label: translate('Finance Settings'),
-      icon: <CreditCardOutlined />,
-      children: <PaymentSettings />,
-    },
-    {
-      label: translate('Crm Settings'),
-      icon: <FileTextOutlined />,
-      children: <InvoiceSettings />,
+      label: translate('Client Settings'),
+      icon: <MergeCellsOutlined />,
+      children: <ToolClientSettings />,
     },
   ];
 

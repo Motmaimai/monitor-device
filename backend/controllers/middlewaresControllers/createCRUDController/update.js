@@ -1,5 +1,4 @@
 const update = async (Model, req, res) => {
-  console.log('Check req xx: ', req.body);
   try {
     // Find document by id and updates with the required fields
     const result = await Model.findOneAndUpdate({ _id: req.params.id, removed: false }, req.body, {

@@ -1,4 +1,5 @@
 const express = require('express');
+const multer = require("multer");
 
 const swaggerUi = require('swagger-ui-express');
 const swaggerDocument = require('./swagger.json');
@@ -73,6 +74,9 @@ app.use((req, res, next) => {
   res.locals.currentPath = req.path;
   next();
 });
+// Serve uploaded files (Electron will fetch update files from here)
+app.use("/updates", express.static(path.join(__dirname, "uploads")));
+
 // Site Url
 const sitePath = path.join(__dirname, 'site');
 app.use(express.static(sitePath));

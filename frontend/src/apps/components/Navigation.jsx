@@ -16,6 +16,7 @@ import {
   UserOutlined,
   MenuOutlined,
   WindowsOutlined,
+  ApartmentOutlined,
 } from '@ant-design/icons';
 
 const { Sider } = Layout;
@@ -52,14 +53,14 @@ function Sidebar({ collapsible }) {
     },
     {
       key: 'device',
-      icon: <WindowsOutlined />,
+      icon: <ApartmentOutlined />,
       label: <Link to={'/device'}>{translate('device')}</Link>,
     },
-    // {
-    //   key: 'employee',
-    //   icon: <UserOutlined />,
-    //   label: <Link to={'/employee'}>{translate('employee')}</Link>,
-    // },
+    {
+      key: 'software-device',
+      icon: <WindowsOutlined />,
+      label: <Link to={'/software-device'}>{translate('software-device')}</Link>,
+    },
     {
       key: 'admin',
       icon: <TeamOutlined />,

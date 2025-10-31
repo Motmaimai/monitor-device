@@ -1,18 +1,13 @@
 .icon-card {
   padding: 20px;
 }
-.device-info {
-  width: 30%;
-}
-.system-info {
-  width: 70%;
+.info-device {
   display: flex;
-  flex-wrap: wrap;
-  padding-left: 20px;
-  box-sizing: border-box;
+  vertical-align: 10px;
 }
-.system-info .item {
-  width: 150px;
-  padding: 10px;
-  box-sizing: border-box;
+.info-device .icon-device {
+  width: 40px;
+}
+.info-device .content {
+  margin-left: 10px;
 }

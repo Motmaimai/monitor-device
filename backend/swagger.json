@@ -336,7 +336,6 @@
         "os": { "type": "object" },
         "sku": { "type": "object" },
         "part": { "type": "object" },
-        "createdBy": { "type": "object" },
         "updated": { "type": "string" },
         "created": { "type": "string" }
       },

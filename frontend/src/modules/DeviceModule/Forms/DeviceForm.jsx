@@ -20,17 +20,25 @@ function LoadDeviceForm({ current = null }) {
   return (
     <>
       <Row gutter={[12, 0]}>
-        <Col className="gutter-row" span={12}>
-          <Form.Item
-            label={translate('ip4')}
-            name="ip4"
-            rules={[
-              {
-                required: true,
-              },
-            ]}
-          >
+        <Col className="gutter-row" span={6}>
+          <Form.Item label={translate('username')} name={['info', 'username']}>
             <Input />
+          </Form.Item>
+          <Form.Item label={translate('factory')} name={['info', 'factory']}>
+            <AutoCompleteAsync
+              entity={'factory'}
+              displayLabels={['name']}
+              searchFields={'name'}
+              // onUpdateValue={autoCompleteUpdate}
+            />
+          </Form.Item>
+          <Form.Item label={translate('part')} name={['info', 'part']}>
+            <AutoCompleteAsync
+              entity={'part'}
+              displayLabels={['name']}
+              searchFields={'name'}
+              // onUpdateValue={autoCompleteUpdate}
+            />
           </Form.Item>
         </Col>
       </Row>

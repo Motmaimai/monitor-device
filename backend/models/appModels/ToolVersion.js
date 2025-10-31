@@ -18,7 +18,6 @@ const toolVersionSchema = new mongoose.Schema({
   note: {
     type: String,
   },
-  createdBy: { type: mongoose.Schema.ObjectId, ref: 'Admin' },
   updated: {
     type: Date,
     default: Date.now,
@@ -27,6 +26,7 @@ const toolVersionSchema = new mongoose.Schema({
     type: Date,
     default: Date.now,
   },
+  tran: { type: mongoose.Schema.ObjectId, ref: 'Admin' },
 });
 
 toolVersionSchema.plugin(require('mongoose-autopopulate'));

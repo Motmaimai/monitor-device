@@ -17,6 +17,7 @@
     "electron-updater": "^6.6.2",
     "express": "^5.1.0",
     "get-installed-apps": "^1.1.0",
+    "node-cron": "^4.2.1",
     "ping": "^0.4.4",
     "react": "^18.2.0",
     "react-cookie": "^7.2.0",
@@ -64,7 +65,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "http://100.100.155.248:8000/updates/"
+        "url": "http://192.168.160.3:3001/updates/"
       }
     ]
   },

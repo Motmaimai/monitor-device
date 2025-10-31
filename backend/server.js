@@ -13,7 +13,6 @@ require('dotenv').config({ path: '.env' });
 require('dotenv').config({ path: '.env.local' });
 
 // Connect to our Database and handle any bad connections
-// mongoose.connect(process.env.DATABASE);
 
 mongoose.connect(process.env.DATABASE);
 mongoose.Promise = global.Promise; // Tell Mongoose to use ES6 promises

@@ -102,7 +102,6 @@ const deviceSchema = new mongoose.Schema({
   number_check: {
     type: Number,
   },
-  createdBy: { type: mongoose.Schema.ObjectId, ref: 'Admin' },
   updated: {
     type: Date,
     default: Date.now,

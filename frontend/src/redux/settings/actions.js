@@ -106,7 +106,7 @@ export const settingsAction = {
       });
 
       let data = await request.listAll({ entity });
-
+      console.log('Check data : ', data);
       if (data.success === true) {
         const payload = dispatchSettingsData(data.result);
         window.localStorage.setItem('settings', JSON.stringify(dispatchSettingsData(data.result)));

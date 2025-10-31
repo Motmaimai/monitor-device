@@ -66,7 +66,7 @@ export const monitor = {
         });
       }
     },
-   listAll:
+  listAll:
     ({ entity }) =>
     async (dispatch) => {
       dispatch({

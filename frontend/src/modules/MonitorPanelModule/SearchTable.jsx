@@ -33,6 +33,7 @@ export default function SearchTable({ config, SearchForm }) {
                 <Button
                   onClick={() => {
                     form.resetFields();
+                    onSubmit();
                   }}
                   icon={<ClearOutlined />}
                 >

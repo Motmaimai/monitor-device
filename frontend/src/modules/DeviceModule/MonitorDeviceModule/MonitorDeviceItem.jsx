@@ -6,19 +6,12 @@ import { selectCurrentItem } from '@/redux/monitor/selectors';
 import { useSelector, useDispatch } from 'react-redux';
 
 import useLanguage from '@/locale/useLanguage';
-import { useNavigate } from 'react-router-dom';
 
 import { request } from '@/request';
-import typesDef from '@/utils/typesDef';
-import serviceMessage from '@/utils/serviceMessage';
 import { generate as uniqueId } from 'shortid';
 
 import './style.css';
-import {
-  CheckSquareOutlined,
-  ProductOutlined,
-} from '@ant-design/icons';
-import { monitor } from '@/redux/monitor/actions';
+import { CheckSquareOutlined, ProductOutlined } from '@ant-design/icons';
 import SystemInfo from '@/components/System/SystemInfo';
 
 export default function MonitorDeviceItem({ config, selectedItem }) {
@@ -79,24 +72,24 @@ function ServerItem({ url = 'http://localhost:1234', device = null }) {
     setLoading(true);
     let entity = `device/systeminformation/${device._id}`;
     request.get({ entity: entity }).then((response) => {
-      setSystemInfo(response?.result)
-      setLoading(false)
+      setSystemInfo(response?.result);
+      setLoading(false);
     });
-  }
+  };
 
   const getInstalledApps = () => {
     setLoading(true);
     let entity = `device/installed-apps/${device._id}`;
     request.get({ entity: entity }).then((response) => {
-      setProgram(response?.result)
-      setLoading(false)
+      setProgram(response?.result);
+      setLoading(false);
     });
-  }
+  };
 
   useEffect(() => {
     setSystemInfo(device);
-    setLoading(false)
-  },[device])
+    setLoading(false);
+  }, [device]);
 
   const deviceSystem = () => {
     getSysteminformation();
@@ -112,11 +105,7 @@ function ServerItem({ url = 'http://localhost:1234', device = null }) {
         title={`${translate('ip_address')} : ${loading ? translate('loading') : url}`}
         loading={loading}
         extra={
-          <Action
-            deviceSystem={deviceSystem}
-            deviceProgram={deviceProgram}
-            disabled={false}
-          />
+          <Action deviceSystem={deviceSystem} deviceProgram={deviceProgram} disabled={false} />
         }
       >
         <Row>
@@ -134,29 +123,29 @@ const NetworkInfo = ({ systemInfo }) => {
 
   return (
     <>
-      <Row gutter={5} >
+      <Row gutter={5}>
         <Col span={5}>
-          <Card size='small' title={translate('username')} variant="borderless">
+          <Card size="small" title={translate('username')} variant="borderless">
             {systemInfo?.info.username}
           </Card>
         </Col>
         <Col span={5}>
-          <Card size='small' title={translate('server-connect')} variant="borderless">
+          <Card size="small" title={translate('server-connect')} variant="borderless">
             {systemInfo?.info.server}
           </Card>
         </Col>
         <Col span={5}>
-          <Card size='small' title={translate('factory')} variant="borderless">
+          <Card size="small" title={translate('factory')} variant="borderless">
             {systemInfo?.info.factory.name}
           </Card>
         </Col>
         <Col span={5}>
-          <Card size='small' title={translate('part')} variant="borderless">
+          <Card size="small" title={translate('part')} variant="borderless">
             {systemInfo?.info.part.name}
           </Card>
         </Col>
         <Col span={4}>
-          <Card size='small' title={translate('version')} variant="borderless">
+          <Card size="small" title={translate('version')} variant="borderless">
             {systemInfo?.info.version}
           </Card>
         </Col>

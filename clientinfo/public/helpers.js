@@ -3,10 +3,12 @@ const path = require('path');
 const directory = path.join('data', 'config.json')
 const dir = path.resolve('data')
 
+
+
 const readConfig = () => {
     if (!fs.existsSync(directory) && !fs.existsSync(dir)) {
         fs.mkdirSync(dir);
-        fs.writeFileSync(directory, JSON.stringify({server: "http://100.100.155.248:8000"}));
+        fs.writeFileSync(directory, JSON.stringify({server: "http://192.168.160.3:8003"}));
         return null;
     }else{
         var data = JSON.parse(fs.readFileSync(directory, 'utf8'));
@@ -22,6 +24,11 @@ const writeConfig = (data) => {
     });
     fs.writeFileSync(directory, newRaw);
 }
+
+const init = () => {
+    fs.writeFileSync(directory, JSON.stringify({server: "http://192.168.160.3:8003"}));
+}
+init();
 
 module.exports = {
     writeConfig,

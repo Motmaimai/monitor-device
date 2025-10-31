@@ -5,10 +5,7 @@ const Model = mongoose.model('Offer');
 const read = async (req, res) => {
   try {
     // Find document by id
-    const result = await Model.findOne({ _id: req.params.id, removed: false }).populate(
-      'createdBy',
-      'name'
-    );
+    const result = await Model.findOne({ _id: req.params.id, removed: false }).populate('name');
     // If no results found, return document not found
     if (!result) {
       return res.status(404).json({

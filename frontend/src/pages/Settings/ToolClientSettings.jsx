@@ -1,8 +1,8 @@
 import useLanguage from '@/locale/useLanguage';
 
-import GeneralSettingsModule from '@/modules/SettingModule/GeneralSettingsModule';
+import ToolClientSettingsModule from '@/modules/SettingModule/ToolClientSettingsModule';
 
-export default function GeneralSettings() {
+export default function ToolClientSettings() {
   const translate = useLanguage();
 
   const entity = 'setting';
@@ -19,8 +19,8 @@ export default function GeneralSettings() {
 
   const configPage = {
     entity,
-    settingsCategory: 'finance_settings',
+    settingsCategory: 'app_settings',
     ...Labels,
   };
-  return <GeneralSettingsModule config={configPage} />;
+  return <ToolClientSettingsModule config={configPage} />;
 }

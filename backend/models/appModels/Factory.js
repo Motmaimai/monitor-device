@@ -9,7 +9,6 @@ const factorySchema = new mongoose.Schema({
   name: {
     type: String,
   },
-  createdBy: { type: mongoose.Schema.ObjectId, ref: 'Admin' },
   updated: {
     type: Date,
     default: Date.now,

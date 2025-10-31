@@ -18,35 +18,29 @@ exports.taskTrackingDevice = cron.schedule(
   }
 );
 
-
 const trackingDevice = async () => {
-  const devices = await Device.find({removed: false }).populate(
-    'createdBy',
-    'name'
-  );
-  devices.forEach(device => {
+  const devices = await Device.find({ removed: false }).populate('name');
+  devices.forEach((device) => {
     const network = device.networkInterfaces.find((x) => {
       return x.default;
     });
 
-    axios.get(`http://${network.ip4}:1234/tracking`)
-    .then(async response => {
-      const updateData = response.data.result
+    axios
+      .get(`http://${network.ip4}:1234/tracking`)
+      .then(async (response) => {
+        const updateData = response.data.result;
 
-      const update = await Device.findOneAndUpdate(
-        { _id: new ObjectId(device._id) },
-        { $set: updateData },
-        { new: true, upsert: true }
-      );
-      
-      const history = await new DeviceHistory({
-        ...updateData,
-        device: device._id
-      }).save();
+        const update = await Device.findOneAndUpdate(
+          { _id: new ObjectId(device._id) },
+          { $set: updateData },
+          { new: true, upsert: true }
+        );
 
-    })
-    .catch(error => {
-      
-    });
+        const history = await new DeviceHistory({
+          ...updateData,
+          device: device._id,
+        }).save();
+      })
+      .catch((error) => {});
   });
 };

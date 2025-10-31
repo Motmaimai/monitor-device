@@ -70,6 +70,9 @@ router
 router
   .route('/device/check-installed-apps/:id')
   .get(hasPermission('read'), catchErrors(deviceController.checkInstalledApps));
+router
+  .route('/device/software-device')
+  .get(hasPermission('read'), catchErrors(deviceController.softwareDevice));
 // //_________________________________ API for device history _____________________
 router
   .route('/device-history/create')
