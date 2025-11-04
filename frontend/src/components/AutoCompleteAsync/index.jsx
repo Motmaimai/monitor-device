@@ -36,6 +36,10 @@ export default function AutoCompleteAsync({
     return request.search({ entity, options });
   };
 
+  const asyncList = (options) => {
+    return request.list({ entity, options });
+  };
+
   let { onFetch, result, isSuccess, isLoading } = useOnFetch();
 
   const labels = (optionField) => {
@@ -49,6 +53,12 @@ export default function AutoCompleteAsync({
         fields: searchFields,
       };
       onFetch(() => asyncSearch(options));
+    } else {
+      const options = {
+        items: 100,
+      };
+      isSearching.current = true;
+      onFetch(() => asyncList(options));
     }
 
     return () => {
@@ -63,6 +73,8 @@ export default function AutoCompleteAsync({
       setOptions([]);
       setCurrentValue(undefined);
       setValToSearch(searchText);
+    } else {
+      setValToSearch('');
     }
   };
 
@@ -77,6 +89,7 @@ export default function AutoCompleteAsync({
       }
     }
   }, [isSuccess, result]);
+
   useEffect(() => {
     // this for update Form , it's for setField
     if (value && isUpdating.current) {

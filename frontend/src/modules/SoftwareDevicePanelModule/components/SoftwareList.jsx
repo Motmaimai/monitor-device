@@ -83,8 +83,6 @@ export default function SoftwareList() {
       key: 'icon',
       width: 50,
       render: (_, record) => {
-        console.log(record);
-
         const icon = iconSoftware.find((x) =>
           record.name.includes(x.appName.toLocaleLowerCase())
         )?.icon;

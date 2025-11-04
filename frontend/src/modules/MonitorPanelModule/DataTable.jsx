@@ -25,6 +25,7 @@ import { Excel } from 'antd-table-saveas-excel';
 import SearchTable from './SearchTable';
 import { ProTable } from '@ant-design/pro-components';
 import { request } from '@/request';
+import ExpandedTableRow from './ExpandedTableRow';
 
 function AddNewItem({ config, hasCreate = true }) {
   const navigate = useNavigate();
@@ -274,32 +275,8 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
     const key = record._id;
     const isLoading = loading[key];
     const data = expandedRowData[key];
-    const columns = [
-      {
-        title: translate('display_name'),
-        dataIndex: 'DisplayName',
-        key: 'DisplayName',
-      },
-      {
-        title: translate('install_date'),
-        dataIndex: 'InstallDate',
-        key: 'InstallDate',
-      },
-    ];
 
-    if (isLoading) {
-      return (
-        <div style={{ padding: '16px', textAlign: 'center' }}>
-          <Spin />
-        </div>
-      );
-    }
-
-    if (!data) {
-      return <div>No data found.</div>;
-    }
-
-    return <Table size="small" dataSource={data} columns={columns} />;
+    return <ExpandedTableRow data={data} isLoading={isLoading} />;
   };
 
   const dispatcher = () => {

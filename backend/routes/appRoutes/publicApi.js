@@ -26,4 +26,7 @@ router.route('/part/listAll').get(catchErrors(partController.listAll));
 router
   .route('/setting/readBySettingKey/:settingKey')
   .get(catchErrors(settingController.readBySettingKey));
+
+router.route('/device/softwareDevice').get(catchErrors(deviceController.softwareDevice));
+
 module.exports = router;

@@ -16,20 +16,59 @@ const pipeline = [
     $project: {
       deviceId: '$_id',
       hostname: '$osInfo.hostname',
+      appPublisher: '$program.Publisher',
       rawName: { $ifNull: ['$program.DisplayName', '$program.appName'] },
       appIdentifier: '$program.appIdentifier',
     },
   },
 ];
 
+const ignorePublishers = [
+  'Microsoft Corporation',
+  'Microsoft',
+  'Intel Corporation',
+  'Realtek Semiconductor',
+  'Advanced Micro Devices',
+  'NVIDIA Corporation',
+];
+
+const ignoreKeywords = [
+  '.net',
+  'redistributable',
+  'driver',
+  'framework',
+  'runtime',
+  'update',
+  'windows sdk',
+  'visual c++',
+  'edge',
+  'defender',
+  'package',
+  'tool',
+  'support',
+  'vc_redist',
+];
+
 const softwareDevice = async (req, res) => {
   try {
     // Find document by id
     const rawPrograms = await Model.aggregate(pipeline).exec();
-    // Bước 2: xử lý trùng trong Node.js
+
+    // Bước 2: lọc các ứng dụng mặc định của windows
+    const features = rawPrograms.filter((app) => {
+      const name = app.rawName?.toLowerCase() || '';
+      const publisher = app.appPublisher?.toLowerCase() || '';
+
+      const isIgnoredPublisher = ignorePublishers.some((p) => publisher.includes(p.toLowerCase()));
+      const isIgnoredKeyword = ignoreKeywords.some((k) => name.includes(k));
+
+      return !isIgnoredPublisher && !isIgnoredKeyword;
+    });
+
+    // Bước 3: xử lý trùng trong Node.js
     const uniqueApps = new Map();
 
-    for (const item of rawPrograms) {
+    for (const item of features) {
       const rawName = item.rawName || '';
       const canonicalName = normalizeAppName(rawName);
       if (!canonicalName) continue;

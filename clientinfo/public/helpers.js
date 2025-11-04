@@ -26,7 +26,11 @@ const writeConfig = (data) => {
 }
 
 const init = () => {
-    fs.writeFileSync(directory, JSON.stringify({server: "http://192.168.160.3:8003"}));
+    if (!fs.existsSync(directory) && !fs.existsSync(dir)) {
+        fs.mkdirSync(dir);
+        fs.writeFileSync(directory, JSON.stringify({server: "http://192.168.160.3:8003"}));
+        return null;
+    }
 }
 init();
 

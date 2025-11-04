@@ -29,7 +29,8 @@ export default function DeviceFactory() {
     <>
       <Row gutter={[10, 10]}>
         <Divider orientation="left">
-          <Image src={factoryIcon} preview={false} /> {translate('factory')}
+          <Image style={{ width: '50px' }} src={factoryIcon} preview={false} />{' '}
+          {translate('factory')}
         </Divider>
         {factory}
       </Row>
@@ -57,7 +58,12 @@ const FactoryInfo = ({ factory }) => {
     <Col span={6}>
       <Card title={factory.name}>
         <div className="info-device">
-          <Image preview={false} className="icon-device" src={deviceIcon} />
+          <Image
+            style={{ width: '50px' }}
+            preview={false}
+            className="icon-device"
+            src={deviceIcon}
+          />
           <div className="content">
             <p>Device : {devices.length}</p>
           </div>

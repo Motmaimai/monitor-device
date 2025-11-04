@@ -29,7 +29,7 @@ export default function DevicePart() {
     <>
       <Row gutter={[10, 10]}>
         <Divider orientation="left">
-          <Image src={partIcon} /> {translate('part')}
+          <Image style={{ width: '50px' }} preview={false} src={partIcon} /> {translate('part')}
         </Divider>
         {part}
       </Row>
@@ -55,7 +55,12 @@ const PartInfo = ({ part }) => {
     <Col span={6}>
       <Card title={part.name}>
         <div className="info-device">
-          <Image preview={false} className="icon-device" src={deviceIcon} />
+          <Image
+            style={{ width: '50px' }}
+            preview={false}
+            className="icon-device"
+            src={deviceIcon}
+          />
           <div className="content">
             <p>Device : {devices.length}</p>
           </div>

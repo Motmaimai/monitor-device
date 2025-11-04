@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { request } from '@/request';
 import { generate as uniqueId } from 'shortid';
 import { CheckCircleOutlined, ExclamationCircleOutlined, HistoryOutlined } from '@ant-design/icons';
-import { formatDatetime } from '@/utils/helpers';
+import { formatDatetime, formatGB } from '@/utils/helpers';
 import { useMonitorContext } from '@/context/monitor';
 
 export default function Device() {
@@ -77,6 +77,72 @@ export default function Device() {
           },
         },
         {
+          title: translate('disk'),
+          children: [
+            {
+              title: `${translate('size')} (GB)`,
+              dataIndex: 'diskLayout',
+              render: (data) => {
+                if (Array.isArray(data)) {
+                  let html = '';
+                  data.forEach((element) => {
+                    html += `${formatGB(element.size)} \n`;
+                  });
+                  return html;
+                }
+                return null;
+              },
+            },
+            {
+              title: translate('type'),
+              dataIndex: 'diskLayout',
+              render: (data) => {
+                if (Array.isArray(data)) {
+                  let html = [];
+                  data.forEach((element) => {
+                    html += `${element.type} \n`;
+                  });
+                  return html;
+                }
+                return null;
+              },
+            },
+          ],
+        },
+        {
+          title: translate('memory'),
+          children: [
+            {
+              title: `${translate('size')} (GB)`,
+              dataIndex: 'memLayout',
+              render: (data) => {
+                if (Array.isArray(data)) {
+                  let html = [];
+                  data.forEach((element) => {
+                    html += `${formatGB(element.size)} \n`;
+                  });
+                  return html;
+                }
+                return null;
+              },
+            },
+            {
+              title: translate('type'),
+              dataIndex: 'memLayout',
+              render: (data) => {
+                if (Array.isArray(data)) {
+                  let html = [];
+                  data.forEach((element) => {
+                    html += `${element.type} \n`;
+                  });
+                  return html;
+                }
+                return null;
+              },
+            },
+          ],
+        },
+        {
           title: translate('cpu'),
           dataIndex: ['cpu', 'brand'],
         },
@@ -99,6 +165,11 @@ export default function Device() {
         },
       ],
       hideInTable: true,
+    },
+    {
+      title: translate('windows'),
+      align: 'center',
+      dataIndex: ['osInfo', 'distro'],
     },
     {
       title: translate('status'),

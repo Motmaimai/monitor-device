@@ -2,20 +2,34 @@ import React, { useEffect, useState } from 'react';
 
 import useLanguage from '@/locale/useLanguage';
 import { ProTable } from '@ant-design/pro-components';
+import { Button } from 'antd';
 
 export default function ProgramItem({ siData }) {
   const translate = useLanguage();
   const [dataSource, setDataSource] = useState(null);
   const columns = [
     {
-      title: translate('app_name'),
-      dataIndex: 'appName',
+      title: translate('display_name'),
+      dataIndex: 'DisplayName',
     },
     {
       title: translate('install_date'),
       dataIndex: 'InstallDate',
-    }
+    },
   ];
+
+  const handleSearch = (value) => {
+    if (value) {
+      setDataSource(
+        dataSource.filter((x) => {
+          return x.DisplayName.toLocaleLowerCase().includes(value);
+        })
+      );
+    } else {
+      setDataSource(siData.program);
+    }
+  };
+
   useEffect(() => {
     setDataSource(siData.program);
   }, []);
@@ -23,6 +37,13 @@ export default function ProgramItem({ siData }) {
   return (
     <>
       <ProTable
+        toolbar={{
+          search: {
+            onSearch: (value) => {
+              handleSearch(value);
+            },
+          },
+        }}
         size="small"
         bordered={true}
         columns={columns}
