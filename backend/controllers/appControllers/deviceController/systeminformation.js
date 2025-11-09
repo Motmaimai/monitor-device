@@ -6,7 +6,7 @@ const axios = require('axios');
 const systeminformationDevice = async (req, res) => {
   try {
     // Find document by id
-    const result = await Model.findOne({ _id: req.params.id, removed: false }).populate('name');
+    const result = await Model.findOne({ _id: req.params.id, removed: false }).populate();
 
     const network = result.networkInterfaces.find((x) => {
       return x.default;
