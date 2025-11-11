@@ -33,6 +33,10 @@ export default function Device() {
           title: translate('part'),
           dataIndex: ['info', 'part', 'name'],
         },
+        {
+          title: translate('version'),
+          dataIndex: ['info', 'version'],
+        },
       ],
     },
     {
@@ -172,22 +176,6 @@ export default function Device() {
       dataIndex: ['osInfo', 'distro'],
     },
     {
-      title: translate('status'),
-      key: 'hide',
-      align: 'center',
-      render: (_, record) => {
-        return <PingDevice key={uniqueId()} config={config} id={record._id} />;
-      },
-    },
-    {
-      title: translate('change'),
-      key: 'hide',
-      align: 'center',
-      render: (_, record) => {
-        return <CheckChange key={uniqueId()} config={config} id={record._id} />;
-      },
-    },
-    {
       title: translate('created'),
       dataIndex: 'created',
       render: (text) => {
@@ -201,6 +189,22 @@ export default function Device() {
         return formatDatetime(text);
       },
     },
+    // {
+    //   title: translate('status'),
+    //   key: 'hide',
+    //   align: 'center',
+    //   render: (_, record) => {
+    //     return <PingDevice key={uniqueId()} config={config} id={record._id} />;
+    //   },
+    // },
+    // {
+    //   title: translate('change'),
+    //   key: 'hide',
+    //   align: 'center',
+    //   render: (_, record) => {
+    //     return <CheckChange key={uniqueId()} config={config} id={record._id} />;
+    //   },
+    // },
   ];
 
   const entity = 'device';

@@ -9,18 +9,13 @@ import { ClearOutlined, SearchOutlined } from '@ant-design/icons';
 import { useDispatch } from 'react-redux';
 import { monitor } from '@/redux/monitor/actions';
 
-export default function SearchTable({ config, SearchForm }) {
+export default function SearchTable({ config, SearchForm, onSubmit }) {
   const translate = useLanguage();
   let { entity, UPDATE_ENTITY } = config;
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
 
   const dispatch = useDispatch();
-
-  const onSubmit = (fieldsValue) => {
-    const options = { page: 1, items: 10, ...fieldsValue };
-    dispatch(monitor.list({ entity, options }));
-  };
 
   return (
     <>

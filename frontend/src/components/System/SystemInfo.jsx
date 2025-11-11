@@ -54,18 +54,18 @@ export default function SystemInfo({ systemInfo, position = 'left' }) {
       children: systemInfo != null ? <MemoryInfoItem siData={systemInfo} /> : '',
       icon: <Image preview={false} src={icon_ram} width={30} />,
     },
-    {
-      key: 'graphics',
-      label: translate('graphics'),
-      children: systemInfo != null ? <GraphicsItem siData={systemInfo} /> : '',
-      icon: <Image preview={false} src={icon_gpu} width={30} />,
-    },
-    {
-      key: 'display ',
-      label: translate('display'),
-      children: systemInfo != null ? <DisplayItem siData={systemInfo} /> : '',
-      icon: <Image preview={false} src={icon_display} width={30} />,
-    },
+    // {
+    //   key: 'graphics',
+    //   label: translate('graphics'),
+    //   children: systemInfo != null ? <GraphicsItem siData={systemInfo} /> : '',
+    //   icon: <Image preview={false} src={icon_gpu} width={30} />,
+    // },
+    // {
+    //   key: 'display ',
+    //   label: translate('display'),
+    //   children: systemInfo != null ? <DisplayItem siData={systemInfo} /> : '',
+    //   icon: <Image preview={false} src={icon_display} width={30} />,
+    // },
     {
       key: 'battery ',
       label: translate('battery'),
@@ -96,18 +96,18 @@ export default function SystemInfo({ systemInfo, position = 'left' }) {
       children: systemInfo != null ? <WifiNetworksItem siData={systemInfo} /> : '',
       icon: <Image preview={false} src={icon_wifi} width={30} />,
     },
-    {
-      key: 'audio',
-      label: translate('audio'),
-      children: systemInfo != null ? <AudioItem siData={systemInfo} /> : '',
-      icon: <Image preview={false} src={icon_audio} width={30} />,
-    },
-    {
-      key: 'bluetooth_devices',
-      label: translate('bluetooth_devices'),
-      children: systemInfo != null ? <BluetoothItem siData={systemInfo} /> : '',
-      icon: <Image preview={false} src={icon_bluetooth} width={30} />,
-    },
+    // {
+    //   key: 'audio',
+    //   label: translate('audio'),
+    //   children: systemInfo != null ? <AudioItem siData={systemInfo} /> : '',
+    //   icon: <Image preview={false} src={icon_audio} width={30} />,
+    // },
+    // {
+    //   key: 'bluetooth_devices',
+    //   label: translate('bluetooth_devices'),
+    //   children: systemInfo != null ? <BluetoothItem siData={systemInfo} /> : '',
+    //   icon: <Image preview={false} src={icon_bluetooth} width={30} />,
+    // },
     {
       key: 'printers',
       label: translate('printers'),

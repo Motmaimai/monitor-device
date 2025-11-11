@@ -73,7 +73,6 @@ const Home = () => {
    
     const onFinish = (values) => {
         writeConfig(values);
-
         setLoading(true);
         si.get(obj)
         .then(system => {
@@ -262,7 +261,7 @@ const Home = () => {
         const time = 1000 * 60 * 30;
         const timerId = setInterval(() => {
             setIsAdmin(false);
-            form.resetFields();
+            setConfig(readConfig());
         }, time);
 
         return () => {

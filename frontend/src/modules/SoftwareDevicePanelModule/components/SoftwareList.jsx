@@ -1,19 +1,33 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Image, Input, List, Space, Table } from 'antd';
+import { Button, Card, Col, Form, Image, Input, List, Row, Space } from 'antd';
 import { request } from '@/request';
 import useLanguage from '@/locale/useLanguage';
-import { SearchOutlined } from '@ant-design/icons';
+import {
+  ClearOutlined,
+  DownloadOutlined,
+  FileExcelOutlined,
+  SearchOutlined,
+  WindowsOutlined,
+} from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import iconSoftware from '@/utils/iconSoftware';
 import defaultIcon from '@/style/images/softwareIcons/default.png';
+import { ProTable } from '@ant-design/pro-components';
+import { Excel } from 'antd-table-saveas-excel';
 
 export default function SoftwareList() {
   const translate = useLanguage();
   const [dataSource, setDataSource] = useState();
-  const [searchText, setSearchText] = useState('');
-  const [searchedColumn, setSearchedColumn] = useState('');
+  const [totalSortWare, setTotalSortWare] = useState(0);
+  const [totalDevice, setTotalDevice] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [form] = Form.useForm();
 
   useEffect(() => {
+    getData();
+  }, []);
+
+  const getData = () => {
     request.get({ entity: 'device/software-device' }).then((res) => {
       const data = res.result.map((x, i) => {
         return {
@@ -22,65 +36,46 @@ export default function SoftwareList() {
         };
       });
       setDataSource(data);
+      setLoading(false);
     });
-  }, []);
-
-  const getColumnSearchProps = (dataIndex) => ({
-    filterDropdown: ({ setSelectedKeys, selectedKeys, confirm, clearFilters }) => (
-      <div style={{ padding: 8 }}>
-        <Input
-          id="search-input"
-          placeholder={`${translate('search')} ${dataIndex}`}
-          value={selectedKeys[0]}
-          onChange={(e) => setSelectedKeys(e.target.value ? [e.target.value] : [])}
-          onPressEnter={() => handleSearch(selectedKeys, confirm, dataIndex)}
-          style={{ marginBottom: 8, display: 'block' }}
-        />
-        <Space>
-          <Button
-            type="primary"
-            onClick={() => handleSearch(selectedKeys, confirm, dataIndex)}
-            icon={<SearchOutlined />}
-            size="small"
-            style={{ width: 90 }}
-          >
-            {translate('search')}
-          </Button>
-          <Button onClick={() => handleReset(clearFilters)} size="small" style={{ width: 90 }}>
-            {translate('reset')}
-          </Button>
-        </Space>
-      </div>
-    ),
-    filterIcon: (filtered) => (
-      <SearchOutlined style={{ color: filtered ? '#1890ff' : undefined }} />
-    ),
-    onFilter: (value, record) =>
-      record[dataIndex].toString().toLowerCase().includes(value.toLowerCase()),
-    onFilterDropdownOpenChange: (visible) => {
-      if (visible) {
-        setTimeout(() => document.getElementById('search-input').select(), 100);
-      }
-    },
-    render: (text) => text.toUpperCase(),
-  });
-
-  const handleSearch = (selectedKeys, confirm, dataIndex) => {
-    confirm();
-    setSearchText(selectedKeys[0]);
-    setSearchedColumn(dataIndex);
   };
 
-  const handleReset = (clearFilters) => {
-    clearFilters();
-    setSearchText('');
+  const handelExportExcel = () => {
+    let col = columns.filter(function (element) {
+      return element.key != 'hide' && element.key != 'action';
+    });
+    const excel = new Excel();
+    excel
+      .addSheet(`${'software'}`)
+      .addColumns(col)
+      .addDataSource(dataSource, {
+        str2Percent: true,
+      })
+      .saveAs(`software.xlsx`);
+  };
+  const onSubmit = (fieldsValue) => {
+    if (fieldsValue.name) {
+      let data = dataSource.filter((x) => x.name.includes(fieldsValue.name));
+      setDataSource(data);
+    } else {
+      getData();
+    }
+  };
+
+  const handleChange = (e) => {
+    if (e.target.value) {
+      let data = dataSource.filter((x) => x.name.includes(e.target.value));
+      setDataSource(data);
+    } else {
+      getData();
+    }
   };
 
   const columns = [
     {
       title: translate('icon'),
       dataIndex: 'icon',
-      key: 'icon',
+      key: 'hide',
       width: 50,
       render: (_, record) => {
         const icon = iconSoftware.find((x) =>
@@ -96,7 +91,6 @@ export default function SoftwareList() {
     {
       title: translate('name'),
       dataIndex: 'name',
-      ...getColumnSearchProps('name'),
     },
     {
       title: translate('samples'),
@@ -117,16 +111,68 @@ export default function SoftwareList() {
     },
   ];
 
+  useEffect(() => {
+    if (dataSource) {
+      const totalCount = dataSource.reduce((sum, item) => sum + (item.count || 0), 0);
+      setTotalDevice(totalCount);
+      setTotalSortWare(dataSource.length);
+    }
+  }, [dataSource]);
   return (
     <>
-      <Table
+      <Card title={translate('search')}>
+        <Row gutter={[5, 5]}>
+          <Form style={{ width: '100%' }} form={form} layout="vertical" onFinish={onSubmit}>
+            <Col className="gutter-row" span={6}>
+              <Form.Item label={translate('app_name')} name="name">
+                <Input placeholder={translate('app_name')} onChange={handleChange} />
+              </Form.Item>
+            </Col>
+            <div style={{ textAlign: 'right' }}>
+              <Space size="small">
+                <Button
+                  onClick={() => {
+                    form.resetFields();
+                    onSubmit();
+                  }}
+                  icon={<ClearOutlined />}
+                >
+                  {translate('clear')}
+                </Button>
+                <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
+                  {translate('search')}
+                </Button>
+              </Space>
+            </div>
+          </Form>
+        </Row>
+      </Card>
+      <br />
+      <ProTable
+        loading={loading}
         columns={columns}
+        search={false}
         dataSource={dataSource}
         pagination={{
           defaultPageSize: 20,
           showSizeChanger: true,
           pageSizeOptions: ['20', '50', '100'],
         }}
+        toolBarRender={() => [
+          // eslint-disable-next-line react/jsx-key
+          <Button icon={<DownloadOutlined />}>
+            {translate('number_of_installations_on_device')} - {totalDevice}
+          </Button>,
+          // eslint-disable-next-line react/jsx-key
+          <Button icon={<WindowsOutlined />}>
+            {translate('sort_ware')} - {totalSortWare}
+          </Button>,
+          // eslint-disable-next-line react/jsx-key
+          <Button onClick={handelExportExcel}>
+            <FileExcelOutlined />
+            {translate('export_excel')}
+          </Button>,
+        ]}
         expandable={{
           expandedRowRender: (record) => (
             <>

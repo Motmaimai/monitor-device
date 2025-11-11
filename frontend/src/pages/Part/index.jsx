@@ -17,10 +17,6 @@ export default function Part() {
 
   const dataTableColumns = [
     {
-      title: translate('factory'),
-      dataIndex: ['factory', 'name'],
-    },
-    {
       title: translate('name'),
       dataIndex: 'name',
     },

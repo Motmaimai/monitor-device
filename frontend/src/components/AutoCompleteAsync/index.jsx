@@ -92,13 +92,14 @@ export default function AutoCompleteAsync({
 
   useEffect(() => {
     // this for update Form , it's for setField
-    if (value && isUpdating.current) {
+    if (value) {
       if (!isSearching.current) {
         setOptions([value]);
       }
       setCurrentValue(value[outputValue] || value); // set nested value or value
       onChange(value[outputValue] || value);
-      isUpdating.current = false;
+    } else {
+      setCurrentValue(undefined);
     }
   }, [value]);
 
@@ -115,6 +116,7 @@ export default function AutoCompleteAsync({
       onSearch={onSearch}
       onChange={(newValue) => {
         if (onChange) {
+          // setCurrentValue(newValue);
           if (newValue) onChange(newValue[outputValue] || newValue);
         }
       }}

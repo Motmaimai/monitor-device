@@ -126,27 +126,27 @@ const NetworkInfo = ({ systemInfo }) => {
       <Row gutter={5}>
         <Col span={5}>
           <Card size="small" title={translate('username')} variant="borderless">
-            {systemInfo?.info.username}
+            {systemInfo?.info?.username}
           </Card>
         </Col>
         <Col span={5}>
           <Card size="small" title={translate('server-connect')} variant="borderless">
-            {systemInfo?.info.server}
+            {systemInfo?.info?.server}
           </Card>
         </Col>
         <Col span={5}>
           <Card size="small" title={translate('factory')} variant="borderless">
-            {systemInfo?.info.factory.name}
+            {systemInfo?.info?.factory?.name}
           </Card>
         </Col>
         <Col span={5}>
           <Card size="small" title={translate('part')} variant="borderless">
-            {systemInfo?.info.part.name}
+            {systemInfo?.info?.part?.name}
           </Card>
         </Col>
         <Col span={4}>
           <Card size="small" title={translate('version')} variant="borderless">
-            {systemInfo?.info.version}
+            {systemInfo?.info?.version}
           </Card>
         </Col>
       </Row>

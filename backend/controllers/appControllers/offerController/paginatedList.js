@@ -12,7 +12,7 @@ const paginatedList = async (req, res) => {
       .skip(skip)
       .limit(limit)
       .sort({ created: 'desc' })
-      .populate('name');
+      .populate();
     // Counting the total documents
     const countPromise = Model.countDocuments({ removed: false });
     // Resolving both promises

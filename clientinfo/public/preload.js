@@ -54,16 +54,23 @@ const handlePostApi = (url, data = null) => {
 }
 
 const updateInformation = () => {
-  if (config.device) {
-    handleGetApi(`api-public/device/read/${config.device}`).then((response) => {
-      const info = response.data.result?.info;
-      writeConfig({
-        username:info?.username,
-        factory:info?.factory._id,
-        part:info?.part._id
+  si.networkInterfaces()
+  .then(data => {
+      data.forEach(iface => {
+        if (iface.default) {
+          handleGetApi(`api-public/device/update-info-agent/${iface.mac}`).then((response) => {
+            const info = response.data.result?.info;
+            writeConfig({
+              username:info?.username,
+              factory:info?.factory?._id,
+              part:info?.part?._id
+            });
+          });
+        }
       });
-    });
-  }
+  })
+  .catch(error => console.error(error));
+  
 }
 
 const information = () => {

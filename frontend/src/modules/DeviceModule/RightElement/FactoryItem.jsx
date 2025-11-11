@@ -1,89 +1,66 @@
 import { useState, useEffect, useRef } from 'react';
-import { Form, Input, Row, Col, DatePicker, Collapse, Tree } from 'antd';
+import { Tree } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
-import { useDispatch, useSelector } from 'react-redux';
-import { selectListAllItem } from '@/redux/monitor/selectors';
+import { useDispatch } from 'react-redux';
 import { monitor } from '@/redux/monitor/actions';
-import { request } from '@/request';
+import { CarryOutOutlined } from '@ant-design/icons';
 
-export default function FactoryItem() {
+export default function FactoryItem({ data }) {
   const translate = useLanguage();
   const dispatch = useDispatch();
   const [showIcon, setShowIcon] = useState(false);
-  const { result } = useSelector(selectListAllItem);
   const [treeData, setTreeData] = useState([]);
-
-  const updateTreeData = (list, key, children) =>
-    list.map((node) => {
-      if (node.key === key) {
-        return {
-          ...node,
-          children,
-        };
-      }
-      if (node.children) {
-        return {
-          ...node,
-          children: updateTreeData(node.children, key, children),
-        };
-      }
-      return node;
-    });
-
-  const onLoadData = ({ key, children }) =>
-    new Promise((resolve) => {
-      if (children) {
-        resolve();
-        return;
-      }
-      setTimeout(() => {
-        let url = `part/list/?page=1&items=100&factory=${key}`;
-        request.get({ entity: url }).then((response) => {
-          let items = response.result.map((res) => {
-            return { title: res.name, key: res._id, isLeaf: true, type: 'part' };
-          });
-          setTreeData((origin) => updateTreeData(origin, key, items));
-        });
-
-        resolve();
-      }, 1000);
-    });
 
   const onSelectItem = (key, e) => {
     let type = e.node.type;
+
     let options;
+
     if (type == 'factory') {
       options = { page: 1, items: 10, factory: key };
     } else {
-      options = { page: 1, items: 10, part: key };
+      let array = key[0].split('-');
+      options = { page: 1, items: 10, factory: array[0], part: array[1] };
     }
     dispatch(monitor.list({ entity: 'device', options }));
   };
 
   useEffect(() => {
-    const items = result?.items.map((res) => {
-      return {
-        key: res._id,
-        title: res.name,
-        type: 'factory',
-      };
-    });
-    setTreeData(items);
-  }, [result]);
+    if (Array.isArray(data)) {
+      let array = [];
+      data.forEach((element) => {
+        let item = {
+          title: `${element.factory} - (${element.count})`,
+          key: element.id,
+          type: 'factory',
+          icon: <CarryOutOutlined />,
+          children: [],
+        };
 
-  useEffect(() => {
-    dispatch(monitor.listAll({ entity: 'factory' }));
-  }, []);
+        if (Array.isArray(element.child)) {
+          element.child.forEach((e) => {
+            item.children.push({
+              title: `${e.part} - (${e.count})`,
+              key: `${element.id}-${e.id}`,
+              type: 'part',
+            });
+          });
+        }
+        array.push(item);
+      });
+      setTreeData(array);
+    }
+  }, [data]);
 
   return (
     <div className="device-factory-tree">
       <Tree
-        loadData={onLoadData}
-        showIcon={showIcon}
+        defaultExpandAll
         showLine={true}
-        treeData={treeData}
+        showIcon={showIcon}
         onSelect={onSelectItem}
+        treeData={treeData}
       />
     </div>
   );

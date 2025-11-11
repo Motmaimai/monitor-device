@@ -20,7 +20,7 @@ const contextActions = (dispatch) => {
     },
     modalChangeInfo: {
       open: (data) => {
-        dispatch({ type: actionTypes.OPEN_MODAL_CHANGE_INFO, data});
+        dispatch({ type: actionTypes.OPEN_MODAL_CHANGE_INFO, data });
       },
       close: (action = 'ACTION') => {
         dispatch({ type: actionTypes.CLOSE_MODAL_CHANGE_INFO, action });

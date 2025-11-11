@@ -15,7 +15,8 @@ const paginatedList = async (req, res) => {
       param != 'device' &&
       param != 'factory' &&
       param != 'part' &&
-      param != 'ip4'
+      param != 'ip4' &&
+      param != 'mac'
     ) {
       let value = params[param];
       if (
@@ -65,7 +66,12 @@ const paginatedList = async (req, res) => {
         }
         if (param == 'ip4') {
           search.$and.push({
-            'networkInterfaces.0.ip4': { $regex: new RegExp(value, 'i') },
+            'networkInterfaces.0.ip4': { $regex: new RegExp(value.trim(), 'i') },
+          });
+        }
+        if (param == 'mac') {
+          search.$and.push({
+            'networkInterfaces.0.mac': { $regex: new RegExp(value.toLowerCase().trim(), 'i') },
           });
         }
         if (param == 'device') {

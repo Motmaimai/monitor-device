@@ -1,7 +1,6 @@
 const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
 const SoftwareCheck = mongoose.model('SoftwareCheck');
-const ping = require('ping');
 
 const checkInstalledApps = async (req, res) => {
   try {

@@ -7,20 +7,25 @@ import icon_device from '@/style/images/menuIcons/device.png';
 import { OrderedListOutlined } from '@ant-design/icons';
 import './style.css';
 import { Link, useNavigate } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
-import { monitor } from '@/redux/monitor/actions';
-import { selectListAllItem } from '@/redux/monitor/selectors';
-import DevicePart from './DevicePart';
 import DeviceFactory from './DeviceFactory';
+import { request } from '@/request';
+import FactoryDeviceTable from './FactoryDeviceTable';
 
 export default function DashboardModule() {
   const translate = useLanguage();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const { result } = useSelector(selectListAllItem);
+  const [reportData, setReportData] = useState({});
+
+  const getReportData = async () => {
+    await request.get({ entity: 'device/summary-report' }).then((result) => {
+      if (result.success) {
+        setReportData(result.result);
+      }
+    });
+  };
 
   useEffect(() => {
-    dispatch(monitor.listAll({ entity: 'device' }));
+    getReportData();
   }, []);
 
   return (
@@ -42,16 +47,13 @@ export default function DashboardModule() {
               ]}
             >
               <div>
-                <Link to={'/device'}>
-                  {translate('number_device_registered')} : {result?.items.length}{' '}
-                  {translate('device')}
-                </Link>
+                <Link to={'/device'}>{translate('device_list')}</Link>
               </div>
             </Card>
+            <FactoryDeviceTable data={reportData} />
           </Col>
           <Col span={20}>
-            <DeviceFactory />
-            <DevicePart />
+            <DeviceFactory data={reportData} />
           </Col>
         </Row>
       </Card>

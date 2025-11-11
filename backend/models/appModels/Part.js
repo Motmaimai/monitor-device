@@ -6,12 +6,6 @@ const partSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
-  factory: {
-    type: mongoose.Schema.ObjectId,
-    ref: 'Factory',
-    required: true,
-    autopopulate: true,
-  },
   name: {
     type: String,
   },

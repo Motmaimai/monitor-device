@@ -11,11 +11,13 @@ function normalizeAppName(name = '') {
 }
 
 const pipeline = [
+  { $match: { removed: false } },
   { $unwind: '$program' },
   {
     $project: {
       deviceId: '$_id',
       hostname: '$osInfo.hostname',
+      ip4: '$networkInterfaces.ip4',
       appPublisher: '$program.Publisher',
       rawName: { $ifNull: ['$program.DisplayName', '$program.appName'] },
       appIdentifier: '$program.appIdentifier',
@@ -88,7 +90,7 @@ const softwareDevice = async (req, res) => {
       if (item.deviceId) {
         entry.devices.set(String(item.deviceId), {
           deviceId: String(item.deviceId),
-          hostname: item.hostname || '',
+          hostname: `${item.hostname} - ${item.ip4[0]}` || '',
         });
       }
     }

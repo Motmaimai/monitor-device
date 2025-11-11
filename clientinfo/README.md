@@ -18,7 +18,7 @@
 
 
 
-# SysPeek IT Team Tracking Tool Viewer
+# SysPeek ITTeamTrackingTool Viewer
 
 With SysPeek, users can quickly access vital information about their system, including details about the CPU, memory, storage, operating system, network connections, and more. This user-friendly tool offers a straightforward interface, making it easy for both novice and experienced users.
 

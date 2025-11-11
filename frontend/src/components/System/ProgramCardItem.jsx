@@ -7,9 +7,9 @@ export default function ProgramCardItem({ data }) {
 
   const columns = [
     {
-      title: translate('app_identifier'),
-      dataIndex: 'appIdentifier',
-      key: 'appIdentifier',
+      title: translate('display_name'),
+      dataIndex: 'DisplayName',
+      key: 'DisplayName',
     },
     {
       title: translate('app_version'),
@@ -20,14 +20,14 @@ export default function ProgramCardItem({ data }) {
       title: translate('install_date'),
       dataIndex: 'InstallDate',
       key: 'InstallDate',
-    }
+    },
   ];
 
   return (
     <>
       <Row gutter={5}>
         <Col span={24}>
-          <Table size='small' dataSource={data} columns={columns} />
+          <Table size="small" dataSource={data} columns={columns} />
         </Col>
       </Row>
     </>

@@ -20,6 +20,7 @@ const fileFilter =
       'video/x-msvideo',
       'audio/mpeg',
       'video/webm',
+      'application/x-msdownload',
     ];
 
     let _flag = _fileType.includes(file.mimetype);
@@ -66,6 +67,10 @@ const fileFilter =
         !file.mimetype.startsWith('application/x-zip-compressed') &&
         !file.mimetype.startsWith('application/vnd.rar')
       ) {
+        _flag = false;
+      }
+    } else if (type === 'application/x-msdownload') {
+      if (!file.mimetype.startsWith('application/')) {
         _flag = false;
       }
     }

@@ -11,6 +11,7 @@ import { selectListItems } from '@/redux/monitor/selectors';
 import { monitor } from '@/redux/monitor/actions';
 import { formatDatetime } from '@/utils/helpers';
 import SystemInfo from '@/components/System/SystemInfo';
+import ChangeInfo from '@/components/MonitorModal/ChangeInfo';
 const { RangePicker } = DatePicker;
 
 export default function HistoryDeviceItem({ selectedItem }) {
@@ -53,7 +54,9 @@ export default function HistoryDeviceItem({ selectedItem }) {
   }, [selectedItem]);
 
   useEffect(() => {
-    dispatch(monitor.list({ entity, options }));
+    if (options) {
+      dispatch(monitor.list({ entity, options }));
+    }
   }, [options]);
 
   return (
@@ -107,6 +110,7 @@ export default function HistoryDeviceItem({ selectedItem }) {
           <DetailList selectedItem={historyData} />
         </ProCard>
       </ProCard>
+      <ChangeInfo device={selectedItem._id} />
     </Card>
   );
 }

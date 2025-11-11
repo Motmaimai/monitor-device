@@ -29,6 +29,82 @@ Struct project
 		client-monitor
 ```
 
+## API Client
+
+#### Get ping
+
+```http
+  GET /ping
+```
+## Response Example
+```string
+Hello from your REST API!
+```
+
+#### Get config
+
+```http
+  GET /config
+```
+## Response Example
+```json
+{
+	"server":"http://192.168.160.3:8003",
+	"version":"1.0.4",
+	"username":"Trọng Nhất",
+	"factory":"66e3e4a16b667f0fbea534bf",
+	"part":"66e3e4aa6b667f0fbea534d0",
+	"device":"690190bc41ac4610f49b2898"
+}
+```
+
+#### Get systeminformation
+
+```http
+  GET /systeminformation
+```
+## Response Example
+```json
+{
+  "cpu": "*",
+  "cpuCache": "*",
+  "mem": "*",
+  "memLayout": "*",
+  "graphics": "*",,
+  "battery": "*",
+  "osInfo": "*",
+  "uuid": "*",
+  "versions": "*",
+  "diskLayout": "*",
+  "networkInterfaces": "*",
+  "networkGatewayDefault": "*",
+  "networkInterfaceDefault": "*",
+  "wifiNetworks": "*",
+  "system": "*",
+  "bios": "*",
+  "baseboard": "*",
+  "chassis": "*",
+  "audio": "*",
+  "bluetoothDevices": "*",
+  "printer": "*",
+  "usb": "*"
+}
+```
+
+#### Get installed apps
+
+```http
+  GET /installed-apps
+```
+
+#### Get tracking
+
+```http
+  GET /tracking
+```
+
+Takes two numbers and returns the sum.
+
 ## Features
 
 - Track hardware and software information on client devices

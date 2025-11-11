@@ -1,6 +1,6 @@
 {
   "name": "it-team-tracking-tool",
-  "version": "1.0.0",
+  "version": "1.0.5",
   "author": "IT Team",
   "description": "Program tracking devices",
   "private": true,
@@ -34,12 +34,12 @@
     "eject": "react-scripts eject",
     "electron:start": "concurrently -k \"cross-env BROWSER=none npm start\" \"wait-on http://127.0.0.1:3000 && electron . --force_high_performance_gpu\"",
     "electron:package:mac": "npm run build && electron-builder -m -c.extraMetadata.main=build/electron.js",
-    "electron:package:win": "npm run build && electron-builder -w -c.extraMetadata.main=build/electron.js",
+    "electron:package:win": "npm run build && electron-builder -w --x64 --ia32 -c.extraMetadata.main=build/electron.js",
     "electron:package:linux": "npm run build && electron-builder -l -c.extraMetadata.main=build/electron.js"
   },
   "build": {
     "appId": "com.electron.tracking.tool",
-    "productName": "IT Team Tracking Tool",
+    "productName": "ITTeamTrackingTool",
     "files": [
       "build/**/*",
       "node_modules/**/*"
@@ -51,7 +51,15 @@
       "target": "dmg"
     },
     "win": {
-      "target": "nsis",
+      "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64",
+          "ia32"
+        ]
+      }
+      ],
       "icon": "public/logo192.png"
     },
     "nsis": {
@@ -65,7 +73,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "http://192.168.160.3:3001/updates/"
+        "url": "http://100.100.155.248:8000/updates/"
       }
     ]
   },
@@ -90,9 +98,9 @@
     ]
   },
   "devDependencies": {
-    "concurrently": "^8.2.1",
+    "concurrently": "^8.2.2",
     "cross-env": "^7.0.3",
-    "electron": "^26.2.1",
+    "electron": "^24.8.6",
     "electron-builder": "^24.6.4",
     "electronmon": "^2.0.2",
     "wait-on": "^7.0.1"

@@ -28,7 +28,6 @@ export default function Delete({ config }) {
     }
     if (current) {
       let labels = entityDisplayLabels.map((x) => valueByString(current, x)).join(' ');
-
       setDisplayItem(labels);
     }
   }, [isSuccess, current]);
@@ -37,7 +36,7 @@ export default function Delete({ config }) {
     const id = current._id;
     dispatch(monitor.delete({ entity, id }));
     modal.close();
-    dispatch(monitor.list({ entity }));
+    // dispatch(monitor.list({ entity }));
   };
   const handleCancel = () => {
     if (!isLoading) modal.close();

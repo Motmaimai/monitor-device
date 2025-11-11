@@ -19,7 +19,7 @@ exports.taskTrackingDevice = cron.schedule(
 );
 
 const trackingDevice = async () => {
-  const devices = await Device.find({ removed: false }).populate('name');
+  const devices = await Device.find({ removed: false }).populate();
   devices.forEach((device) => {
     const network = device.networkInterfaces.find((x) => {
       return x.default;

@@ -17,28 +17,18 @@ export default function DeviceSearchForm() {
           </Form.Item>
         </Col>
         <Col className="gutter-row" span={6}>
+          <Form.Item label={translate('mac')} name="mac">
+            <Input placeholder={translate('mac')} />
+          </Form.Item>
+        </Col>
+        <Col className="gutter-row" span={6}>
           <Form.Item label={translate('factory')} name="factory">
-            <AutoCompleteAsync
-              entity={'factory'}
-              displayLabels={['name']}
-              searchFields={'name'}
-              // onUpdateValue={autoCompleteUpdate}
-            />
+            <AutoCompleteAsync entity={'factory'} displayLabels={['name']} searchFields={'name'} />
           </Form.Item>
         </Col>
         <Col className="gutter-row" span={6}>
           <Form.Item label={translate('part')} name="part">
-            <AutoCompleteAsync
-              entity={'part'}
-              displayLabels={['name']}
-              searchFields={'name'}
-              // onUpdateValue={autoCompleteUpdate}
-            />
-          </Form.Item>
-        </Col>
-        <Col className="gutter-row" span={6}>
-          <Form.Item label={translate('date')} name="updated">
-            <RangePicker />
+            <AutoCompleteAsync entity={'part'} displayLabels={['name']} searchFields={'name'} />
           </Form.Item>
         </Col>
       </Row>

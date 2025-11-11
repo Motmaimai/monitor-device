@@ -73,6 +73,9 @@ router
 router
   .route('/device/software-device')
   .get(hasPermission('read'), catchErrors(deviceController.softwareDevice));
+router
+  .route('/device/summary-report')
+  .get(hasPermission('read'), catchErrors(deviceController.summaryReport));
 // //_________________________________ API for device history _____________________
 router
   .route('/device-history/create')

@@ -16,6 +16,8 @@ router.route('/device-history/create').post(catchErrors(deviceHistoryController.
 // //_________________________________ API for device _____________________
 router.route('/device/create').post(catchErrors(deviceController.create));
 router.route('/device/read/:id').get(catchErrors(deviceController.read));
+router.route('/device/update-info-agent/:mac').get(catchErrors(deviceController.updateInfoAgent));
+
 // //_________________________________ API for tool version _____________________
 router.route('/tool-version/last-version').get(catchErrors(toolVersionController.lastVersion));
 // //_________________________________ API for factory _____________________
@@ -27,6 +29,6 @@ router
   .route('/setting/readBySettingKey/:settingKey')
   .get(catchErrors(settingController.readBySettingKey));
 
-router.route('/device/softwareDevice').get(catchErrors(deviceController.softwareDevice));
+router.route('/device/software-device').get(catchErrors(deviceController.softwareDevice));
 
 module.exports = router;

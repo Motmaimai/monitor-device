@@ -27,23 +27,6 @@ import { ProTable } from '@ant-design/pro-components';
 import { request } from '@/request';
 import ExpandedTableRow from './ExpandedTableRow';
 
-function AddNewItem({ config, hasCreate = true }) {
-  const navigate = useNavigate();
-  const { ADD_NEW_ENTITY, entity } = config;
-
-  const handleClick = () => {
-    navigate(`/${entity.toLowerCase()}/create`);
-  };
-
-  if (hasCreate)
-    return (
-      <Button onClick={handleClick} type="primary" icon={<PlusOutlined />}>
-        {ADD_NEW_ENTITY}
-      </Button>
-    );
-  else return null;
-}
-
 export default function DataTable({ config, extra = [], headerAction = [], SearchForm }) {
   const translate = useLanguage();
   let { entity, dataTableColumns, create = true } = config;
@@ -58,7 +41,7 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedRowItems, setSelectedRowItems] = useState([]);
   const [loadProcess, setLoadProcess] = useState(null);
-
+  const [options, setOptions] = useState({});
   const { modal } = monitorContextAction;
 
   const items = [
@@ -118,7 +101,6 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
       <Button onClick={handelDataTableLoad} key={`${uniqueId()}`} icon={<RedoOutlined />}>
         {translate('refresh')}
       </Button>
-      // <AddNewItem config={config} key={`${uniqueId()}`} hasCreate={create} />
     );
     return actions;
   };
@@ -233,8 +215,12 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   const dispatch = useDispatch();
 
   const handelDataTableLoad = (pagination) => {
-    const options = { page: pagination.current || 1, items: pagination.pageSize || 10 };
-    dispatch(monitor.list({ entity, options }));
+    const option = { ...options, page: pagination.current || 1, items: pagination.pageSize || 10 };
+    setOptions(option);
+  };
+
+  const handelSearchForm = (fieldsValue) => {
+    setOptions({ ...options, ...fieldsValue });
   };
 
   const handelSelectedRow = () => {
@@ -284,6 +270,12 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   };
 
   useEffect(() => {
+    if (options) {
+      dispatch(monitor.list({ entity, options }));
+    }
+  }, [options]);
+
+  useEffect(() => {
     const controller = new AbortController();
     dispatcher();
     return () => {
@@ -314,17 +306,29 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
             }
             return null;
           })()}
-          <SearchTable config={config} SearchForm={SearchForm} />
+          <SearchTable config={config} SearchForm={SearchForm} onSubmit={handelSearchForm} />
         </PageHeader>
       </div>
       <ProTable
+        // eslint-disable-next-line react/jsx-key
+        toolBarRender={() => [
+          // eslint-disable-next-line react/jsx-key
+          <Button>
+            {translate('total')} - {pagination.total}
+          </Button>,
+        ]}
         size="small"
         bordered={true}
         rowSelection={rowSelection}
         columns={tableColumns}
         rowKey={(item) => item._id}
         dataSource={dataSource}
-        pagination={pagination}
+        pagination={{
+          pageSize: pagination.items,
+          pageSizeOptions: [20, 50, 100, pagination.total],
+          showSizeChanger: true,
+          total: pagination.total,
+        }}
         loading={listIsLoading}
         onChange={handelDataTableLoad}
         search={false}

@@ -6,10 +6,7 @@ clientinfo/node_modules/
 systemviewer/node_modules/
 electron-update-server/node_modules/
 electron-update-server/uploads/
-tool/node_modules/
 clientinfo/dist/
-tool/dist/
-tool/setup/
 systemviewer/dist/
 *.zip
 .DS_Store

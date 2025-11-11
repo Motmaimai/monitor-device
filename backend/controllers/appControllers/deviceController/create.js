@@ -1,5 +1,4 @@
 const mongoose = require('mongoose');
-
 const Model = mongoose.model('Device');
 
 const create = async (req, res) => {
@@ -7,19 +6,45 @@ const create = async (req, res) => {
     let body = req.body;
     let result;
     // Creating a new document in the collection
-    let id = body.info?.device;
+    const id = body.info?.device;
+    const serial = body.osInfo.serial;
+    const network = body.networkInterfaces.find((x) => {
+      return x.default;
+    });
+    const mac = network.mac;
+
     delete body.info.device;
-    const device = await Model.findOne({ _id: id, removed: false });
-    if (!device) {
-      result = await new Model(body).save();
+    if (id) {
+      let device = await Model.findOne({ _id: id, removed: false });
+      if (!device) {
+        result = await new Model(body).save();
+      } else {
+        result = await Model.findOneAndUpdate(
+          { _id: device._id },
+          { $set: body },
+          {
+            new: true,
+          }
+        ).exec();
+      }
     } else {
-      result = await Model.findOneAndUpdate(
-        { _id: id },
-        { $set: body },
-        {
-          new: true,
-        }
-      ).exec();
+      let device = await Model.findOne({
+        'osInfo.serial': serial,
+        'networkInterfaces.0.mac': mac,
+        removed: false,
+      });
+
+      if (!device) {
+        result = await new Model(body).save();
+      } else {
+        result = await Model.findOneAndUpdate(
+          { _id: device._id },
+          { $set: body },
+          {
+            new: true,
+          }
+        ).exec();
+      }
     }
 
     // Returning successfull response

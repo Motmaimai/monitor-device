@@ -1,74 +1,63 @@
 import React, { useEffect, useState } from 'react';
 import useLanguage from '@/locale/useLanguage';
 import { Card, Col, Divider, Image, Row } from 'antd';
-import { request } from '@/request';
 import deviceIcon from '@/style/images/icons/icons8-device-50.png';
 import factoryIcon from '@/style/images/icons/icons8-factory-40.png';
 
-export default function DeviceFactory() {
+export default function DeviceFactory({ data }) {
   const translate = useLanguage();
   const [factory, setFactory] = useState([]);
 
-  const getPart = () => {
-    request.get({ entity: 'factory/listAll' }).then((res) => {
-      if (res.success) {
-        let html = [];
-        res.result.forEach((element) => {
-          html.push(<FactoryInfo factory={element} />);
-        });
-        setFactory(html);
-      }
-    });
-  };
-
   useEffect(() => {
-    getPart();
-  }, []);
+    if (Array.isArray(data)) {
+      let html = [];
+      data.forEach((element) => {
+        html.push(<FactoryInfo factory={element} />);
+      });
+      setFactory(html);
+    }
+  }, [data]);
 
-  return (
-    <>
-      <Row gutter={[10, 10]}>
-        <Divider orientation="left">
-          <Image style={{ width: '50px' }} src={factoryIcon} preview={false} />{' '}
-          {translate('factory')}
-        </Divider>
-        {factory}
-      </Row>
-    </>
-  );
+  return <>{factory}</>;
 }
 
 const FactoryInfo = ({ factory }) => {
-  const [devices, setDevices] = useState([]);
-  const getDevice = () => {
-    request
-      .get({ entity: `device/filter?filter=info.factory&equal=${factory._id}` })
-      .then((res) => {
-        if (res.success) {
-          setDevices(res.result);
-        }
-      });
-  };
+  const translate = useLanguage();
+  const [part, setPart] = useState([]);
 
   useEffect(() => {
-    getDevice();
+    if (Array.isArray(factory.child)) {
+      let html = [];
+      factory.child.forEach((element) => {
+        html.push(
+          <Col span={3}>
+            <Card title={element.part}>
+              <div className="info-device">
+                <Image
+                  style={{ width: '50px' }}
+                  preview={false}
+                  className="icon-device"
+                  src={deviceIcon}
+                />
+                <div className="content">
+                  <p>Device : {element.count}</p>
+                </div>
+              </div>
+            </Card>
+          </Col>
+        );
+      });
+      setPart(html);
+    }
   }, [factory]);
 
   return (
-    <Col span={6}>
-      <Card title={factory.name}>
-        <div className="info-device">
-          <Image
-            style={{ width: '50px' }}
-            preview={false}
-            className="icon-device"
-            src={deviceIcon}
-          />
-          <div className="content">
-            <p>Device : {devices.length}</p>
-          </div>
-        </div>
-      </Card>
-    </Col>
+    <>
+      <Divider orientation="left">
+        <Image style={{ width: '50px' }} preview={false} src={factoryIcon} />
+        {factory.factory}
+      </Divider>
+      <Row gutter={[5, 5]}>{part}</Row>
+    </>
   );
 };
