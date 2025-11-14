@@ -10,11 +10,10 @@ import { useAppContext } from '@/context/appContext';
 const { Content } = Layout;
 
 const ContentBox = ({ children }) => {
-  const { state: stateCrud, crudContextAction } = useCrudContext();
+  const { state: stateCrud } = useCrudContext();
   const { state: stateApp } = useAppContext();
+  const { theme } = stateApp;
   const { isPanelClose } = stateCrud;
-  // const { isNavMenuClose } = stateApp;
-  const { panel } = crudContextAction;
 
   const [isSidePanelClose, setSidePanel] = useState(isPanelClose);
 
@@ -31,14 +30,9 @@ const ContentBox = ({ children }) => {
     return () => clearTimeout(timer);
   }, [isPanelClose]);
 
-  // useEffect(() => {
-  //   if (!isNavMenuClose) {
-  //     panel.close();
-  //   }
-  // }, [isNavMenuClose]);
   return (
     <Content
-      className="blackBox shadow layoutPadding"
+      className={'shadow layoutPadding  ' + (theme === 'LIGHT' ? 'whileBox' : 'blackBox')}
       style={{
         width: '100%',
         maxWidth: '100%',

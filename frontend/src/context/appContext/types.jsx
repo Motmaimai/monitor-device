@@ -1,3 +1,6 @@
 export const OPEN_NAV_MENU = 'OPEN_NAV_MENU';
 export const CLOSE_NAV_MENU = 'CLOSE_NAV_MENU';
 export const COLLAPSE_NAV_MENU = 'COLLAPSE_NAV_MENU';
+
+export const THEME_DARK = 'THEME_DARK';
+export const THEME_LIGHT = 'THEME_LIGHT';

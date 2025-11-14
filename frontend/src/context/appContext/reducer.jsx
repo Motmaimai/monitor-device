@@ -2,6 +2,7 @@ import * as actionTypes from './types';
 
 export const initialState = {
   isNavMenuClose: true,
+  theme: window.localStorage.getItem('theme') ? window.localStorage.getItem('theme') : 'LIGHT',
 };
 
 export function contextReducer(state, action) {
@@ -17,6 +18,16 @@ export function contextReducer(state, action) {
     case actionTypes.COLLAPSE_NAV_MENU:
       return {
         isNavMenuClose: !state.isNavMenuClose,
+      };
+    case actionTypes.THEME_DARK:
+      window.localStorage.setItem('theme', 'DARK');
+      return {
+        theme: 'DARK',
+      };
+    case actionTypes.THEME_LIGHT:
+      window.localStorage.setItem('theme', 'LIGHT');
+      return {
+        theme: 'LIGHT',
       };
 
     default: {

@@ -13,6 +13,14 @@ const contextActions = (dispatch) => {
         dispatch({ type: actionTypes.COLLAPSE_NAV_MENU });
       },
     },
+    theme: {
+      dark: () => {
+        dispatch({ type: actionTypes.THEME_DARK });
+      },
+      light: () => {
+        dispatch({ type: actionTypes.THEME_LIGHT });
+      },
+    },
   };
 };
 

@@ -51,7 +51,7 @@ export function contextReducer(state, action) {
     case actionTypes.OPEN_MODAL_CHANGE_INFO:
       return {
         ...state,
-        changeInfoModal: { isOpen: true, data: action.data },
+        changeInfoModal: { isOpen: true, action: action },
       };
     case actionTypes.CLOSE_MODAL_CHANGE_INFO:
       return {

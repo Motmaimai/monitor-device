@@ -66,12 +66,24 @@ const paginatedList = async (req, res) => {
         }
         if (param == 'ip4') {
           search.$and.push({
-            'networkInterfaces.0.ip4': { $regex: new RegExp(value.trim(), 'i') },
+            networkInterfaces: {
+              $elemMatch: {
+                ip4: { $regex: new RegExp(value.trim(), 'i') },
+                default: true,
+              },
+            },
+            // 'networkInterfaces.0.ip4': { $regex: new RegExp(value.trim(), 'i') },
           });
         }
         if (param == 'mac') {
           search.$and.push({
-            'networkInterfaces.0.mac': { $regex: new RegExp(value.toLowerCase().trim(), 'i') },
+            networkInterfaces: {
+              $elemMatch: {
+                mac: { $regex: new RegExp(value.toLowerCase().trim(), 'i') },
+                default: true,
+              },
+            },
+            // 'networkInterfaces.0.mac': { $regex: new RegExp(value.toLowerCase().trim(), 'i') },
           });
         }
         if (param == 'device') {

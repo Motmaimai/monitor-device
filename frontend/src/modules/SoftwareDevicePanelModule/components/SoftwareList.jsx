@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Button, Card, Col, Form, Image, Input, List, Row, Space } from 'antd';
 import { request } from '@/request';
 import useLanguage from '@/locale/useLanguage';
+import { generate as uniqueId } from 'shortid';
 import {
   ClearOutlined,
   DownloadOutlined,
@@ -99,7 +100,11 @@ export default function SoftwareList() {
       render: (record) => {
         let html = [];
         record.forEach((element) => {
-          html.push(<p style={{ margin: '0px' }}>{element}</p>);
+          html.push(
+            <p key={`${uniqueId()}`} style={{ margin: '0px' }}>
+              {element}
+            </p>
+          );
         });
         return <>{html}</>;
       },

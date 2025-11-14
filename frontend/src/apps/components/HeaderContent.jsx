@@ -15,14 +15,26 @@ import { BASE_URL } from '@/config/serverApiConfig';
 
 import useLanguage from '@/locale/useLanguage';
 import SelectLanguage from '@/components/SelectLanguage';
+import { useAppContext } from '@/context/appContext';
 
 export default function HeaderContent() {
   const currentAdmin = useSelector(selectCurrentAdmin);
+  const { appContextAction, state: stateApp } = useAppContext();
+  const { theme } = appContextAction;
+  const { theme: themeState } = stateApp;
   const { Header } = Layout;
 
   const translate = useLanguage();
 
   const [hasPhotoprofile, setHasPhotoprofile] = useState(false);
+
+  const handleSwitchTheme = (checked) => {
+    if (checked) {
+      theme.light();
+    } else {
+      theme.dark();
+    }
+  };
 
   useEffect(() => {
     async function fetchData() {
@@ -102,7 +114,8 @@ export default function HeaderContent() {
         <Switch
           checkedChildren={translate('light')}
           unCheckedChildren={translate('dark')}
-          defaultChecked
+          defaultChecked={themeState === 'LIGHT'}
+          onChange={handleSwitchTheme}
         />
       </div>
 

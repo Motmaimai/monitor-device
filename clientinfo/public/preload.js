@@ -108,6 +108,7 @@ const taskAutoUpdate = cron.schedule('0,30 * * * *', () => {
 app.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);
   information();
+  updateInformation();
   taskAutoUpdate.start();
 });
 

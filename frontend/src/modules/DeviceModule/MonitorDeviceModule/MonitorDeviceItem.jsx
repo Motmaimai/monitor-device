@@ -64,7 +64,6 @@ function ServerItem({ url = 'http://localhost:1234', device = null }) {
 
   const [message, setMessage] = useState('');
 
-  const [program, setProgram] = useState([]);
   const [systemInfo, setSystemInfo] = useState();
   const [loading, setLoading] = useState(true);
 
@@ -81,14 +80,32 @@ function ServerItem({ url = 'http://localhost:1234', device = null }) {
     setLoading(true);
     let entity = `device/installed-apps/${device._id}`;
     request.get({ entity: entity }).then((response) => {
-      setProgram(response?.result);
+      setSystemInfo({ ...systemInfo, program: response?.result });
       setLoading(false);
     });
+  };
+
+  const checkActive = () => {
+    setMessage(translate('connecting_device'));
+    let entity = `device/check-online/${device._id}`;
+    request
+      .get({ entity: entity })
+      .then((response) => {
+        if (response.result?.active) {
+          setMessage(translate('device_active'));
+        } else {
+          setMessage(translate('device_not_active'));
+        }
+      })
+      .catch(() => {
+        setMessage(translate('device_not_active'));
+      });
   };
 
   useEffect(() => {
     setSystemInfo(device);
     setLoading(false);
+    checkActive();
   }, [device]);
 
   const deviceSystem = () => {
@@ -102,7 +119,7 @@ function ServerItem({ url = 'http://localhost:1234', device = null }) {
   return (
     <div>
       <Card
-        title={`${translate('ip_address')} : ${loading ? translate('loading') : url}`}
+        title={`${translate('ip_address')} : ${loading ? translate('loading') : url} - ${message}`}
         loading={loading}
         extra={
           <Action deviceSystem={deviceSystem} deviceProgram={deviceProgram} disabled={false} />

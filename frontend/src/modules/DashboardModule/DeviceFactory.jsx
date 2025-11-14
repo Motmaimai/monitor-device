@@ -3,6 +3,7 @@ import useLanguage from '@/locale/useLanguage';
 import { Card, Col, Divider, Image, Row } from 'antd';
 import deviceIcon from '@/style/images/icons/icons8-device-50.png';
 import factoryIcon from '@/style/images/icons/icons8-factory-40.png';
+import { generate as uniqueId } from 'shortid';
 
 export default function DeviceFactory({ data }) {
   const translate = useLanguage();
@@ -12,7 +13,7 @@ export default function DeviceFactory({ data }) {
     if (Array.isArray(data)) {
       let html = [];
       data.forEach((element) => {
-        html.push(<FactoryInfo factory={element} />);
+        html.push(<FactoryInfo factory={element} key={`${uniqueId()}`} />);
       });
       setFactory(html);
     }
@@ -30,17 +31,17 @@ const FactoryInfo = ({ factory }) => {
       let html = [];
       factory.child.forEach((element) => {
         html.push(
-          <Col span={3}>
+          <Col span={3} key={`${uniqueId()}`}>
             <Card title={element.part}>
-              <div className="info-device">
+              <div className="info-device" key={`${uniqueId()}`}>
                 <Image
                   style={{ width: '50px' }}
                   preview={false}
                   className="icon-device"
                   src={deviceIcon}
                 />
-                <div className="content">
-                  <p>Device : {element.count}</p>
+                <div className="content" key={`${uniqueId()}`}>
+                  <p key={`${uniqueId()}`}>Device : {element.count}</p>
                 </div>
               </div>
             </Card>

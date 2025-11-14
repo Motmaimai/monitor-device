@@ -172,6 +172,7 @@ export default function DataTable({ config, extra = [] }) {
         ></PageHeader>
       </div>
       <Table
+        key={`${uniqueId()}`}
         columns={tableColumns}
         rowKey={(item) => item._id}
         dataSource={dataSource}

@@ -1,9 +1,15 @@
+import { useAppContext } from '@/context/appContext';
 import { Tabs, Row, Col } from 'antd';
 
 const SettingsLayout = ({ children }) => {
+  const { state: stateApp } = useAppContext();
+  const { theme } = stateApp;
   return (
     <Col className="gutter-row" order={0}>
-      <div className="blackBox shadow" style={{ minHeight: '480px' }}>
+      <div
+        className={'shadow  ' + (theme === 'LIGHT' ? 'whileBox' : 'blackBox')}
+        style={{ minHeight: '480px' }}
+      >
         <div className="pad40">{children}</div>
       </div>
     </Col>
@@ -11,9 +17,11 @@ const SettingsLayout = ({ children }) => {
 };
 
 const TopCard = ({ pageTitle }) => {
+  const { state: stateApp } = useAppContext();
+  const { theme } = stateApp;
   return (
     <div
-      className="blackBox shadow"
+      className={'shadow  ' + (theme === 'LIGHT' ? 'whileBox' : 'blackBox')}
       style={{
         fontSize: 13,
         height: '70px',
@@ -29,6 +37,8 @@ const TopCard = ({ pageTitle }) => {
 };
 
 const RightMenu = ({ children, pageTitle }) => {
+  const { state: stateApp } = useAppContext();
+  const { theme } = stateApp;
   return (
     <Col
       className="gutter-row"
@@ -39,7 +49,7 @@ const RightMenu = ({ children, pageTitle }) => {
       order={1}
     >
       <TopCard pageTitle={pageTitle} />
-      <div className="blackBox shadow">
+      <div className={'shadow  ' + (theme === 'LIGHT' ? 'whileBox' : 'blackBox')}>
         <div className="pad25" style={{ width: '100%', paddingBottom: 0 }}>
           {children}
         </div>

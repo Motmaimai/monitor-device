@@ -21,7 +21,7 @@ export default function ProgramItem({ siData }) {
   const handleSearch = (value) => {
     if (value) {
       setDataSource(
-        dataSource.filter((x) => {
+        siData.program.filter((x) => {
           return x.DisplayName.toLocaleLowerCase().includes(value);
         })
       );

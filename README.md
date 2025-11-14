@@ -3,6 +3,10 @@
 
 Is a project to monitor device and system viewer
 
+## System Analysis
+
+[Documentation](./docs/system_analysis.pptx)
+
 ## Development
 
 Run the project on the development environment

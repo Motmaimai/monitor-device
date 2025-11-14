@@ -1,11 +1,16 @@
-import { Col, Collapse, Modal, Row, Tag } from 'antd';
+import { Tag } from 'antd';
 
 import DeviceDataTableModule from '@/modules/DeviceModule/DeviceDataTableModule';
 import useLanguage from '@/locale/useLanguage';
 import { useEffect, useState } from 'react';
 import { request } from '@/request';
 import { generate as uniqueId } from 'shortid';
-import { CheckCircleOutlined, ExclamationCircleOutlined, HistoryOutlined } from '@ant-design/icons';
+import {
+  CheckCircleOutlined,
+  ExclamationCircleOutlined,
+  HistoryOutlined,
+  SwapOutlined,
+} from '@ant-design/icons';
 import { formatDatetime, formatGB } from '@/utils/helpers';
 import { useMonitorContext } from '@/context/monitor';
 
@@ -59,7 +64,7 @@ export default function Device() {
               const network = data.find((x) => {
                 return x.default;
               });
-              return network.ip4;
+              return network?.ip4;
             } else {
               return null;
             }
@@ -74,7 +79,7 @@ export default function Device() {
               const network = data.find((x) => {
                 return x.default;
               });
-              return network.mac.toUpperCase();
+              return network?.mac?.toUpperCase();
             } else {
               return null;
             }
@@ -229,7 +234,13 @@ export default function Device() {
     entityDisplayLabels,
   };
 
-  const headerAction = [];
+  const headerAction = [
+    {
+      label: translate('device_change'),
+      key: 'device_change',
+      icon: <SwapOutlined />,
+    },
+  ];
 
   const extra = [
     {
@@ -248,9 +259,9 @@ export function PingDevice({ config, id }) {
   const [pingServer, setPingServer] = useState(null);
 
   const dispatcher = () => {
-    let url = `${config.entity}/ping/${id}`;
+    let url = `${config.entity}/check-online/${id}`;
     request.get({ entity: url }).then((response) => {
-      if (response.result) {
+      if (response.result?.active) {
         setPingServer(
           <Tag color="green">
             <CheckCircleOutlined />

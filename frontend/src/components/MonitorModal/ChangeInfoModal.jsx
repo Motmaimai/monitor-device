@@ -1,156 +1,142 @@
 import { useEffect, useState } from 'react';
-import { Col, Collapse, Modal, Row } from 'antd';
+import { Modal, Row, Tag } from 'antd';
 
-import { useDispatch, useSelector } from 'react-redux';
-import { monitor } from '@/redux/monitor/actions';
-import { useMonitorContext } from '@/context/monitor';
-import { selectDeletedItem } from '@/redux/monitor/selectors';
-import { generate as uniqueId } from 'shortid';
 import useLanguage from '@/locale/useLanguage';
-import { request } from '@/request';
-import InfoCardItem from '../System/InfoCardItem';
-import CpuCardItem from '../System/CpuCardItem';
-import MemoryCardItem from '../System/MemoryCardItem';
-import { SwapOutlined } from '@ant-design/icons';
+import { ProTable } from '@ant-design/pro-components';
+import { CheckCircleOutlined, CloseCircleOutlined, ExportOutlined } from '@ant-design/icons';
+import { Link } from 'react-router-dom';
+import { useMonitorContext } from '@/context/monitor';
 import { formatDatetime } from '@/utils/helpers';
-import ProgramCardItem from '../System/ProgramCardItem';
 
-export default function ChangeInfoModal({ config }) {
+export default function ChangeInfoModal() {
   const translate = useLanguage();
-  let { entity, modalTitle = translate('change_info_modal') } = config;
-  const dispatch = useDispatch();
-  const { current, isLoading, isSuccess } = useSelector(selectDeletedItem);
   const { state, monitorContextAction } = useMonitorContext();
-  const { changeInfoModal: modalState } = state;
-  const { modalChangeInfo: modalAction } = monitorContextAction;
-  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [dataSource, setDatasource] = useState([]);
+  const { changeInfoModal } = state;
+  const { modalChangeInfo } = monitorContextAction;
 
   useEffect(() => {
-    if (isSuccess) {
-      modalAction.close();
-      dispatch(monitor.list({ entity }));
+    if (changeInfoModal.action?.data) {
+      setDatasource(changeInfoModal.action?.data);
+      setLoading(false);
     }
-  }, [isSuccess]);
+  }, [changeInfoModal]);
 
   const handleOk = () => {
-    modalAction.close(modalAction.action);
+    modalChangeInfo.close();
   };
-
   const handleCancel = () => {
-    if (!isLoading) modalAction.close();
+    modalChangeInfo.close();
   };
 
-  useEffect(() => {
-    if (modalState.data != undefined) {
-      let url = `device-history/check-change-detail/${modalState.data}`;
-      request.get({ entity: url }).then((response) => {
-        const result = response.result;
-        let items = [];
-        result.forEach((element, index) => {
-          let key = Object.keys(element.diff);
-          let itemsNest = [];
-          key.forEach((k, i) => {
-            itemsNest.push({
-              key: `${k}-${i}-${uniqueId()}`,
-              label: `${k}`,
-              children: (
-                <>
-                  <OldNewHtml type={k} data={element.diff[k]} />
-                </>
-              ),
-            });
-          });
-
-          items.push({
-            key: index,
-            label: `${formatDatetime(element.after)} - ${formatDatetime(element.before)}`,
-            children: (
-              <Collapse
-                style={{
-                  background: 'none',
-                }}
-                bordered={false}
-                items={itemsNest}
-              />
-            ),
-          });
-        });
-        setItems(items);
-      });
-    }
-  }, [modalState]);
+  const columns = [
+    {
+      title: translate('username'),
+      width: 80,
+      dataIndex: 'username',
+    },
+    {
+      title: translate('ip4'),
+      width: 80,
+      dataIndex: 'ip4',
+    },
+    {
+      title: translate('macs'),
+      width: 80,
+      dataIndex: 'macs',
+    },
+    {
+      title: translate('firstCreated'),
+      width: 100,
+      dataIndex: 'firstCreated',
+      render: (text) => {
+        return formatDatetime(text);
+      },
+    },
+    {
+      title: translate('lastCreated'),
+      width: 100,
+      dataIndex: 'lastCreated',
+      render: (text) => {
+        return formatDatetime(text);
+      },
+    },
+    {
+      title: translate('hardwareChanged'),
+      dataIndex: 'hardwareChanged',
+      align: 'center',
+      width: 50,
+      render: (text) => {
+        return text ? (
+          <Tag color="red">
+            <CloseCircleOutlined />
+          </Tag>
+        ) : (
+          <Tag color="green">
+            <CheckCircleOutlined />
+          </Tag>
+        );
+      },
+    },
+    {
+      title: translate('softwareChanged'),
+      dataIndex: 'softwareChanged',
+      align: 'center',
+      width: 50,
+      render: (text) => {
+        return text ? (
+          <Tag color="red">
+            <CloseCircleOutlined />
+          </Tag>
+        ) : (
+          <Tag color="green">
+            <CheckCircleOutlined />
+          </Tag>
+        );
+      },
+    },
+    {
+      title: translate('action'),
+      width: 80,
+      align: 'center',
+      dataIndex: 'action',
+      render: (_, record) => {
+        return (
+          <Link to={`/device/history/${record.deviceId}`} target="_blank">
+            {translate('go_to_history')} <ExportOutlined />
+          </Link>
+        );
+      },
+    },
+  ];
 
   return (
     <Modal
       width={1000}
-      title={modalTitle}
-      open={modalState.isOpen}
+      title={translate('change_info_device_10_day')}
+      open={changeInfoModal.isOpen}
       onOk={handleOk}
       onCancel={handleCancel}
-      confirmLoading={isLoading}
     >
-      <Collapse
-        style={{
-          background: 'none',
-        }}
-        bordered={false}
-        items={items}
-      />
-    </Modal>
-  );
-}
-
-function OldNewHtml({ type, data }) {
-  const translate = useLanguage();
-  const [oldHtml, setOldHtml] = useState([]);
-  const [newHtml, setNewHtml] = useState([]);
-
-  useEffect(() => {
-    if (type == 'info') {
-      setOldHtml(<InfoCardItem data={data.old} />);
-      setNewHtml(<InfoCardItem data={data.new} />);
-    }
-    if (type == 'cpu') {
-      setOldHtml(<CpuCardItem data={data.old} />);
-      setNewHtml(<CpuCardItem data={data.new} />);
-    }
-    if (type == 'mem') {
-      setOldHtml(<MemoryCardItem data={data.old} />);
-      setNewHtml(<MemoryCardItem data={data.new} />);
-    }
-    if (type == 'program') {
-      setOldHtml(<ProgramCardItem data={data.old} />);
-      setNewHtml(<ProgramCardItem data={data.new} />);
-    }
-  }, [type, data]);
-
-  return (
-    <Row gutter={5}>
-      <Col span={11}>
-        <h3>{translate('old')}</h3>
-        {oldHtml}
-      </Col>
-      <Col
-        span={2}
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-        }}
-      >
-        <SwapOutlined
+      <Row gutter={[5, 5]}>
+        <ProTable
           style={{
             width: '100%',
-            fontSize: '30px',
-            display: 'block',
-            margin: '0 auto',
           }}
+          loading={loading}
+          dataSource={dataSource}
+          rowKey="key"
+          pagination={{
+            showQuickJumper: true,
+          }}
+          columns={columns}
+          search={false}
+          dateFormatter="string"
+          headerTitle={translate('list_device_change')}
+          toolBarRender={() => []}
         />
-      </Col>
-      <Col span={11}>
-        <h3>{translate('new')}</h3>
-        {newHtml}
-      </Col>
-    </Row>
+      </Row>
+    </Modal>
   );
 }

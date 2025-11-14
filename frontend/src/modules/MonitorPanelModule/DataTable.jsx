@@ -40,9 +40,10 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
 
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedRowItems, setSelectedRowItems] = useState([]);
+  const [buttonActionLoading, setButtonActionLoading] = useState(new Map());
   const [loadProcess, setLoadProcess] = useState(null);
   const [options, setOptions] = useState({});
-  const { modal } = monitorContextAction;
+  const { modal, modalChangeInfo } = monitorContextAction;
 
   const items = [
     {
@@ -87,6 +88,7 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
     buttons.forEach((element) => {
       actions.push(
         <Button
+          loading={buttonActionLoading.get(element.key)}
           onClick={() => {
             handleButtonAction(element.key);
           }}
@@ -106,9 +108,24 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   };
 
   const handleButtonAction = (key) => {
+    let map = new Map();
+    map.set(key, true);
+    setButtonActionLoading(map);
     switch (key) {
       case 'export_excel':
-        handelExportExcel();
+        handelExportExcel().then(() => {
+          buttonActionLoading.delete(key);
+          setButtonActionLoading(buttonActionLoading);
+        });
+        break;
+      case 'device_change':
+        request.get({ entity: '/device-history/scan-change' }).then((result) => {
+          if (result.success) {
+            modalChangeInfo.open(result.result);
+            buttonActionLoading.delete(key);
+            setButtonActionLoading(buttonActionLoading);
+          }
+        });
         break;
     }
   };
@@ -143,28 +160,23 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
     modal.open();
   };
 
-  const handelExportExcel = () => {
-    let columns = tableColumns.filter(function (element) {
-      return element.key != 'hide' && element.key != 'action';
-    });
-    const data = dataSource.map((value) => {
-      let software = '';
-      value.program.forEach((element) => {
-        software += `${element.appName} \n`;
+  const handelExportExcel = async () => {
+    await request
+      .list({ entity: entity, options: { ...options, items: pagination.total } })
+      .then((result) => {
+        let data = result.result;
+        let columns = tableColumns.filter(function (element) {
+          return element.key != 'hide' && element.key != 'action';
+        });
+        const excel = new Excel();
+        excel
+          .addSheet(`${entity}`)
+          .addColumns(columns)
+          .addDataSource(data, {
+            str2Percent: true,
+          })
+          .saveAs(`${entity}.xlsx`);
       });
-      return {
-        ...value,
-        software: software,
-      };
-    });
-    const excel = new Excel();
-    excel
-      .addSheet(`${entity}`)
-      .addColumns(columns)
-      .addDataSource(data, {
-        str2Percent: true,
-      })
-      .saveAs(`${entity}.xlsx`);
   };
 
   dataTableColumns = [
@@ -310,6 +322,7 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
         </PageHeader>
       </div>
       <ProTable
+        key={`${uniqueId()}`}
         // eslint-disable-next-line react/jsx-key
         toolBarRender={() => [
           // eslint-disable-next-line react/jsx-key
@@ -324,10 +337,9 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
         rowKey={(item) => item._id}
         dataSource={dataSource}
         pagination={{
-          pageSize: pagination.items,
+          ...pagination,
           pageSizeOptions: [20, 50, 100, pagination.total],
           showSizeChanger: true,
-          total: pagination.total,
         }}
         loading={listIsLoading}
         onChange={handelDataTableLoad}

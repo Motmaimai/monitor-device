@@ -76,6 +76,9 @@ router
 router
   .route('/device/summary-report')
   .get(hasPermission('read'), catchErrors(deviceController.summaryReport));
+router
+  .route('/device/check-online/:id')
+  .get(hasPermission('read'), catchErrors(deviceController.checkOnline));
 // //_________________________________ API for device history _____________________
 router
   .route('/device-history/create')
@@ -107,6 +110,9 @@ router
 router
   .route('/device-history/check-change-detail/:deviceId')
   .get(hasPermission('read'), catchErrors(deviceHistoryController.checkChangeDetail));
+router
+  .route('/device-history/scan-change')
+  .get(hasPermission('read'), catchErrors(deviceHistoryController.scanChange));
 // //_________________________________ API for software check _____________________
 router
   .route('/software-check/create')

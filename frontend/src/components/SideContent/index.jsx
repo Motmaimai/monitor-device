@@ -9,7 +9,6 @@ import logo3 from '@/style/images/logo3.png';
 import logo4 from '@/style/images/logo4.png';
 import logo5 from '@/style/images/logo5.png';
 
-import download_file from '@/style/images/logo5.png';
 import useLanguage from '@/locale/useLanguage';
 import axios from 'axios';
 import { BASE_URL } from '@/config/serverApiConfig';

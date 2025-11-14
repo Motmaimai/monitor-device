@@ -5,9 +5,12 @@ const _ = require('lodash');
 const checkChangeDevice = async (req, res) => {
   try {
     // Find document by id
-    const deviceHistory = await Model.find({ device: req.params.deviceId, removed: false })
-      .limit(10)
-      .sort({ updated: 'desc' })
+    const deviceHistory = await Model.find({
+      device: req.params.deviceId,
+      removed: false,
+      created: { $gte: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000) },
+    })
+      .sort({ created: -1 })
       .populate();
     let diff = true;
     deviceHistory.forEach((device, index) => {

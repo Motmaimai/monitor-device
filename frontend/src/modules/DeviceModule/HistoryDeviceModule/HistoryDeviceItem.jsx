@@ -11,7 +11,7 @@ import { selectListItems } from '@/redux/monitor/selectors';
 import { monitor } from '@/redux/monitor/actions';
 import { formatDatetime } from '@/utils/helpers';
 import SystemInfo from '@/components/System/SystemInfo';
-import ChangeInfo from '@/components/MonitorModal/ChangeInfo';
+import ChangeInfo from '@/components/System/ChangeInfo';
 const { RangePicker } = DatePicker;
 
 export default function HistoryDeviceItem({ selectedItem }) {
@@ -110,6 +110,9 @@ export default function HistoryDeviceItem({ selectedItem }) {
           <DetailList selectedItem={historyData} />
         </ProCard>
       </ProCard>
+      <Divider orientation="left" plain>
+        {translate('change_info')}
+      </Divider>
       <ChangeInfo device={selectedItem._id} />
     </Card>
   );

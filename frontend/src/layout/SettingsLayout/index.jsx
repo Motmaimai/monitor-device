@@ -2,13 +2,16 @@ import React from 'react';
 
 import { Layout } from 'antd';
 import { Divider, Row, Col } from 'antd';
+import { useAppContext } from '@/context/appContext';
 
 const { Content } = Layout;
 
 const TopCard = ({ title, cardContent }) => {
+  const { state: stateApp } = useAppContext();
+  const { theme } = stateApp;
   return (
     <div
-      className="blackBox shadow"
+      className={'shadow   ' + (theme === 'LIGHT' ? 'whileBox' : 'blackBox')}
       style={{
         color: '#595959',
         fontSize: 13,
@@ -34,6 +37,9 @@ export default function SettingsLayout({
   topCardContent,
   bottomCardContent,
 }) {
+  const { state: stateApp } = useAppContext();
+  const { theme } = stateApp;
+
   return (
     <Layout className="site-layout">
       <Content
@@ -52,7 +58,10 @@ export default function SettingsLayout({
             md={{ span: 17 }}
             lg={{ span: 18 }}
           >
-            <div className="blackBox shadow" style={{ minHeight: '480px' }}>
+            <div
+              className={'shadow   ' + (theme === 'LIGHT' ? 'whileBox' : 'blackBox')}
+              style={{ minHeight: '480px' }}
+            >
               <Row className="pad40" gutter={[0, 0]}>
                 <Col span={24}>{children}</Col>
               </Row>
@@ -66,7 +75,10 @@ export default function SettingsLayout({
             lg={{ span: 6 }}
           >
             <TopCard title={topCardTitle} cardContent={topCardContent} />
-            <div className="blackBox shadow" style={{ minHeight: '280px' }}>
+            <div
+              className={'shadow   ' + (theme === 'LIGHT' ? 'whileBox' : 'blackBox')}
+              style={{ minHeight: '280px' }}
+            >
               <Row gutter={[0, 0]}>{bottomCardContent}</Row>
             </div>
           </Col>

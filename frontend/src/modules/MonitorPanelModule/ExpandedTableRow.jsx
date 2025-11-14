@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 
 import useLanguage from '@/locale/useLanguage';
-
+import { generate as uniqueId } from 'shortid';
 import { ProTable } from '@ant-design/pro-components';
 import { Spin } from 'antd';
 
@@ -29,7 +29,7 @@ export default function ExpandedTableRow({ data, isLoading }) {
 
   if (isLoading) {
     return (
-      <div style={{ padding: '16px', textAlign: 'center' }}>
+      <div style={{ padding: '16px', textAlign: 'center' }} key={`${uniqueId()}`}>
         <Spin />
       </div>
     );
@@ -43,7 +43,7 @@ export default function ExpandedTableRow({ data, isLoading }) {
     if (value) {
       setDataSource(
         dataSource.filter((x) => {
-          return x.DisplayName.toLocaleLowerCase().includes(value);
+          return x.DisplayName.toLocaleLowerCase().includes(value.toLocaleLowerCase());
         })
       );
     } else {
@@ -53,6 +53,7 @@ export default function ExpandedTableRow({ data, isLoading }) {
 
   return (
     <ProTable
+      key={`${uniqueId()}`}
       toolbar={{
         search: {
           onSearch: (value) => {

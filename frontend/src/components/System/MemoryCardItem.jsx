@@ -8,7 +8,7 @@ export default function MemoryCardItem({ data }) {
 
   useEffect(() => {
     console.log('data : ', data);
-  },[data])
+  }, [data]);
 
   return (
     <>
@@ -17,12 +17,6 @@ export default function MemoryCardItem({ data }) {
           <div>
             <p>{translate('total')}</p>
             <p>{formatSizeUnits(data?.total)}</p>
-          </div>
-        </Col>
-        <Col span={12}>
-          <div>
-            <p>{translate('used')}</p>
-            <p>{formatSizeUnits(data?.used)}</p>
           </div>
         </Col>
       </Row>

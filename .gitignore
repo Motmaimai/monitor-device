@@ -2,11 +2,13 @@ backend/node_modules/
 backend/site/
 backend/uploads/
 frontend/node_modules/
-clientinfo/node_modules/
 systemviewer/node_modules/
 electron-update-server/node_modules/
 electron-update-server/uploads/
 clientinfo/dist/
+clientinfo/node_modules/
+clientinfo_w7/dist/
+clientinfo_w7/node_modules/
 systemviewer/dist/
 *.zip
 .DS_Store

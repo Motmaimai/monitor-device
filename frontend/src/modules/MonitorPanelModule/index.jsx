@@ -44,9 +44,8 @@ export default function MonitorPanel({ config, extra, headerAction, SearchForm, 
           />
         </Col>
       </Row>
-
+      <ChangeInfoModal />
       <Delete config={config} isOpen={deleteModal.isOpen} />
-      <ChangeInfoModal config={config} />
     </>
   );
 }

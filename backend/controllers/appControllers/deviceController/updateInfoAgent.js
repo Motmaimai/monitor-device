@@ -3,9 +3,15 @@ const Model = mongoose.model('Device');
 
 const updateInfoAgent = async (req, res) => {
   try {
+    let mac = req.params.mac;
     // Find document by id
     const result = await Model.findOne({
-      'networkInterfaces.0.mac': req.params.mac,
+      networkInterfaces: {
+        $elemMatch: {
+          mac: mac,
+          default: true,
+        },
+      },
       removed: false,
     });
 

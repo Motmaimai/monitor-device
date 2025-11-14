@@ -4,12 +4,15 @@ import { Col, Collapse, Row } from 'antd';
 import { generate as uniqueId } from 'shortid';
 import useLanguage from '@/locale/useLanguage';
 import { request } from '@/request';
-import InfoCardItem from '../System/InfoCardItem';
-import CpuCardItem from '../System/CpuCardItem';
-import MemoryCardItem from '../System/MemoryCardItem';
+import InfoCardItem from './InfoCardItem';
+import CpuCardItem from './CpuCardItem';
+import MemoryCardItem from './MemoryCardItem';
 import { SwapOutlined } from '@ant-design/icons';
 import { formatDatetime } from '@/utils/helpers';
-import ProgramCardItem from '../System/ProgramCardItem';
+import ProgramCardItem from './ProgramCardItem';
+import OsInfoCardItem from './OsInfoCardItem';
+import DiskLayoutCardItem from './DiskLayoutCardItem';
+import NetworkInterfacesCardItem from './NetworkInterfacesCardItem';
 
 export default function ChangeInfo({ device }) {
   const translate = useLanguage();
@@ -38,7 +41,7 @@ export default function ChangeInfo({ device }) {
 
           items.push({
             key: index,
-            label: `${formatDatetime(element.after)} - ${formatDatetime(element.before)}`,
+            label: `${formatDatetime(element.first)} - ${formatDatetime(element.last)}`,
             children: (
               <Collapse
                 style={{
@@ -87,6 +90,18 @@ function OldNewHtml({ type, data }) {
     if (type == 'program') {
       setOldHtml(<ProgramCardItem data={data.old} />);
       setNewHtml(<ProgramCardItem data={data.new} />);
+    }
+    if (type == 'osInfo') {
+      setOldHtml(<OsInfoCardItem data={data.old} />);
+      setNewHtml(<OsInfoCardItem data={data.new} />);
+    }
+    if (type == 'diskLayout') {
+      setOldHtml(<DiskLayoutCardItem data={data.old} />);
+      setNewHtml(<DiskLayoutCardItem data={data.new} />);
+    }
+    if (type == 'networkInterfaces') {
+      setOldHtml(<NetworkInterfacesCardItem data={data.old} />);
+      setNewHtml(<NetworkInterfacesCardItem data={data.new} />);
     }
   }, [type, data]);
 
