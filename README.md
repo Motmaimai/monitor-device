@@ -100,11 +100,68 @@ Hello from your REST API!
 ```http
   GET /installed-apps
 ```
+## Response Example
+```json
+[
+  {
+    "appIdentifier": "{771FD6B0-FA20-440A-A002-3B3BAC16DC50}_is1",
+    "DisplayName": "Microsoft Visual Studio Code (User)",
+    "appName": "Microsoft Visual Studio Code (User)",
+    "DisplayIcon": "D:\\software\\Microsoft VS Code\\Code.exe",
+    "UninstallString": "D:\\software\\Microsoft VS Code\\unins000.exe",
+    "QuietUninstallString": "D:\\software\\Microsoft VS Code\\unins000.exe",
+    "DisplayVersion": "1.80.0",
+    "appVersion": "1.80.0",
+    "Publisher": "Microsoft Corporation",
+    "appPublisher": "Microsoft Corporation",
+    "URLInfoAbout": "https://code.visualstudio.com/",
+    "HelpLink": "https://code.visualstudio.com/",
+    "URLUpdateInfo": "https://code.visualstudio.com/",
+    "NoModify": "0x1",
+    "NoRepair": "0x1",
+    "InstallDate": "20230709",
+    "appInstallDate": "20230709",
+    "MajorVersion": "0x1",
+    "MinorVersion": "0x50",
+    "VersionMajor": "0x1",
+    "VersionMinor": "0x50",
+    "EstimatedSize": "0x55f14"
+  }
+]
+```
 
 #### Get tracking
 
 ```http
   GET /tracking
+```
+## Response Example
+```json
+{
+  "cpu": "*",
+  "cpuCache": "*",
+  "mem": "*",
+  "memLayout": "*",
+  "graphics": "*",,
+  "battery": "*",
+  "osInfo": "*",
+  "uuid": "*",
+  "versions": "*",
+  "diskLayout": "*",
+  "networkInterfaces": "*",
+  "networkGatewayDefault": "*",
+  "networkInterfaceDefault": "*",
+  "wifiNetworks": "*",
+  "system": "*",
+  "bios": "*",
+  "baseboard": "*",
+  "chassis": "*",
+  "audio": "*",
+  "bluetoothDevices": "*",
+  "printer": "*",
+  "usb": "*",
+  "program": "*"
+}
 ```
 
 Takes two numbers and returns the sum.
