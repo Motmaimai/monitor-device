@@ -17,3 +17,4 @@ notes.md
 .env.local
 
 *.pdf
+clientinfo/package-lock.json

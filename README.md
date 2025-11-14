@@ -10,7 +10,11 @@ Is a project to monitor device and system viewer
 ## Development
 
 Run the project on the development environment
-- Nodejs Version 20
+- Nodejs Version 20.9.0
+
+```bash
+npm i --force
+```
 
 ```bash
 	cd backend
