@@ -1,5 +1,5 @@
 
-# Monitor Server - UPS 
+# Monitor devices 
 
 Is a project to monitor device and system viewer
 
