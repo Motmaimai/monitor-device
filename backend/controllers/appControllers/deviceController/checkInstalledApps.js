@@ -1,26 +1,11 @@
 const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
-const SoftwareCheck = mongoose.model('SoftwareCheck');
 
 const checkInstalledApps = async (req, res) => {
   try {
     // Find document by id
     const device = await Model.findOne({ _id: req.params.id, removed: false });
-
-    const softwareCheck = await SoftwareCheck.where('removed', false).populate();
-
-    const program = device.program;
-
-    const result = program.filter(
-      (a) =>
-        !softwareCheck.some(
-          (b) =>
-            a.appIdentifier.toLowerCase().includes(b.identify.toLowerCase()) ||
-            a.appName.toLowerCase().includes(b.identify.toLowerCase()) ||
-            a.DisplayName.toLowerCase().includes(b.identify.toLowerCase())
-        )
-    );
-
+    const result = device.program;
     // If no results found, return document not found
     if (!result) {
       return res.status(200).json({

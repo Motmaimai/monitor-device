@@ -1,1 +1,0 @@
-import{aA as e,b as s,ao as r,aD as n}from"./index-2fb178d2.js";import{$ as i,a0 as c}from"./IdurarOs-90047b18.js";const m=()=>{const o=i(),a=e();function t(){o(c())}return s.useEffect(()=>{t(),window.localStorage.removeItem("isLoggedIn"),window.localStorage.removeItem("auth"),a("/login")},[]),r.jsx(n,{})};export{m as default};

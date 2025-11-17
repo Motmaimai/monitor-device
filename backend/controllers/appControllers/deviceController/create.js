@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
+const SoftwareCheck = mongoose.model('SoftwareCheck');
 
 const parseData = (data, key = null) => {
   let array = JSON.parse(data);
@@ -249,6 +250,9 @@ const createW7 = async (req, res) => {
 
 const createW10 = async (req, res) => {
   try {
+    const listCheck = await SoftwareCheck.find({ removed: false, is_check: true });
+    const identifyList = listCheck.map((i) => i.identify);
+
     let body = req.body;
     let result;
     // Creating a new document in the collection
@@ -258,7 +262,14 @@ const createW10 = async (req, res) => {
       return x.default;
     });
     const mac = network.mac;
-
+    const program = body.program;
+    const violatedSoftwares = program.filter(
+      (p) => identifyList.includes(p.appName) || identifyList.includes(p.DisplayName)
+    );
+    if (violatedSoftwares.length > 0) {
+      body.softwareInfringement = true;
+    }
+    body.isOnline = true;
     delete body.info.device;
     if (id) {
       let device = await Model.findOne({ _id: id, removed: false });

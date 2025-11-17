@@ -6,7 +6,10 @@ import { useEffect, useState } from 'react';
 import { request } from '@/request';
 import { generate as uniqueId } from 'shortid';
 import {
+  ApiOutlined,
   CheckCircleOutlined,
+  CloseCircleOutlined,
+  DisconnectOutlined,
   ExclamationCircleOutlined,
   HistoryOutlined,
   SwapOutlined,
@@ -181,6 +184,41 @@ export default function Device() {
       dataIndex: ['osInfo', 'distro'],
     },
     {
+      title: translate('online'),
+      align: 'center',
+      dataIndex: 'isOnline',
+      key: 'hide',
+      render: (text) => {
+        return text == true ? (
+          <Tag color="green">
+            <ApiOutlined />
+          </Tag>
+        ) : (
+          <Tag color="red">
+            <DisconnectOutlined />
+          </Tag>
+        );
+      },
+    },
+    {
+      title: translate('violate'),
+      align: 'center',
+      dataIndex: 'softwareInfringement',
+      key: 'hide',
+      render: (text) => {
+        return text == false ? (
+          <Tag color="green">
+            <CheckCircleOutlined />
+          </Tag>
+        ) : (
+          <Tag color="red">
+            <CloseCircleOutlined />
+          </Tag>
+        );
+      },
+    },
+
+    {
       title: translate('created'),
       dataIndex: 'created',
       render: (text) => {
@@ -276,6 +314,7 @@ export function PingDevice({ config, id }) {
       }
     });
   };
+
   useEffect(() => {
     dispatcher();
   }, [id]);

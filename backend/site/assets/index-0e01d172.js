@@ -1,1 +1,0 @@
-import{ao as o}from"./index-012a8880.js";import{M as r}from"./index-b0e7ceaa.js";import{Z as a}from"./IdurarOs-91ab3017.js";const{Content:i}=a;function m({children:t}){return o.jsx(r,{children:o.jsx(i,{className:"blackBox shadow layoutPadding",style:{width:"100%",minHeight:"600px"},children:t})})}export{m as M};

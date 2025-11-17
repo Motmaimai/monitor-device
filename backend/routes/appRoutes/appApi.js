@@ -79,6 +79,9 @@ router
 router
   .route('/device/check-online/:id')
   .get(hasPermission('read'), catchErrors(deviceController.checkOnline));
+router
+  .route('/device/summary-count')
+  .get(hasPermission('read'), catchErrors(deviceController.summaryCount));
 // //_________________________________ API for device history _____________________
 router
   .route('/device-history/create')

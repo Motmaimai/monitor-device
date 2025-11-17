@@ -10,6 +10,8 @@ const softwareDeviceDevice = require('./softwareDevice');
 const updateInfoAgentDevice = require('./updateInfoAgent');
 const summaryReportDevice = require('./summaryReport');
 const checkOnlineDevice = require('./checkOnline');
+const checkInstalledSoftware = require('./checkInstalledSoftware');
+const summaryCount = require('./summaryCount');
 
 methods.systeminformation = systeminformationDevice;
 methods.installedApps = installedAppsDevice;
@@ -21,5 +23,7 @@ methods.softwareDevice = softwareDeviceDevice;
 methods.updateInfoAgent = updateInfoAgentDevice;
 methods.summaryReport = summaryReportDevice;
 methods.checkOnline = checkOnlineDevice;
+methods.checkInstalledSoftware = checkInstalledSoftware;
+methods.summaryCount = summaryCount;
 
 module.exports = methods;

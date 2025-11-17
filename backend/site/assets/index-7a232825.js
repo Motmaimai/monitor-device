@@ -1,1 +1,0 @@
-import{ao as n,bv as s}from"./index-012a8880.js";import{Q as r}from"./IdurarOs-91ab3017.js";function p({isLoading:i,children:o}){const t=n.jsx(r,{style:{fontSize:24},spin:!0});return n.jsx(s,{indicator:t,spinning:i,children:o})}export{p as L};

@@ -6,6 +6,14 @@ const deviceSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  isOnline: {
+    type: Boolean,
+    default: false,
+  },
+  softwareInfringement: {
+    type: Boolean,
+    default: false,
+  },
   info: {
     username: {
       type: String,
@@ -112,13 +120,13 @@ const deviceSchema = new mongoose.Schema({
   },
 });
 
-deviceSchema.pre('save', function(next) {
+deviceSchema.pre('save', function (next) {
   this.updated = new Date();
   this.created = new Date();
   next();
 });
 
-deviceSchema.pre('findOneAndUpdate', function(next) {
+deviceSchema.pre('findOneAndUpdate', function (next) {
   this.set({ updated: new Date() });
   next();
 });

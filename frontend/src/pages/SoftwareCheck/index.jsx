@@ -19,6 +19,13 @@ export default function SoftwareCheck() {
       title: translate('identify'),
       dataIndex: 'identify',
     },
+    {
+      title: translate('is_check'),
+      dataIndex: 'is_check',
+      render: (text) => {
+        return text ? translate('is_check') : translate('not_check');
+      },
+    },
   ];
 
   const readColumns = [

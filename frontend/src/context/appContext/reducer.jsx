@@ -2,7 +2,7 @@ import * as actionTypes from './types';
 
 export const initialState = {
   isNavMenuClose: true,
-  theme: window.localStorage.getItem('theme') ? window.localStorage.getItem('theme') : 'LIGHT',
+  theme: window.localStorage.getItem('theme') ? window.localStorage.getItem('theme') : 'DARK',
 };
 
 export function contextReducer(state, action) {

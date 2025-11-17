@@ -40,6 +40,7 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
 
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedRowItems, setSelectedRowItems] = useState([]);
+  const [summaryCount, setSummaryCount] = useState({});
   const [buttonActionLoading, setButtonActionLoading] = useState(new Map());
   const [loadProcess, setLoadProcess] = useState(null);
   const [options, setOptions] = useState({});
@@ -277,7 +278,14 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
     return <ExpandedTableRow data={data} isLoading={isLoading} />;
   };
 
+  const getSummaryCount = () => {
+    request.get({ entity: '/device/summary-count' }).then((result) => {
+      setSummaryCount(result.result);
+    });
+  };
+
   const dispatcher = () => {
+    getSummaryCount();
     dispatch(monitor.list({ entity }));
   };
 
@@ -325,6 +333,14 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
         key={`${uniqueId()}`}
         // eslint-disable-next-line react/jsx-key
         toolBarRender={() => [
+          // eslint-disable-next-line react/jsx-key
+          <Button>
+            {translate('online')} - {summaryCount.online}
+          </Button>,
+          // eslint-disable-next-line react/jsx-key
+          <Button>
+            {translate('infringement')} - {summaryCount.infringement}
+          </Button>,
           // eslint-disable-next-line react/jsx-key
           <Button>
             {translate('total')} - {pagination.total}

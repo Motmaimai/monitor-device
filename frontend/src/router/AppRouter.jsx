@@ -34,6 +34,7 @@ const SoftwareCheck = lazy(() => import('@/pages/SoftwareCheck'));
 const ToolVersion = lazy(() => import('@/pages/ToolVersion'));
 const Factory = lazy(() => import('@/pages/Factory'));
 const Part = lazy(() => import('@/pages/Part'));
+
 export default function AppRouter() {
   let element = useRoutes([
     {
