@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Form, Input, Row, Col, DatePicker } from 'antd';
+import { Form, Input, Row, Col, DatePicker, Switch } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
 import AutoCompleteAsync from '@/components/AutoCompleteAsync';
@@ -29,6 +29,16 @@ export default function DeviceSearchForm() {
         <Col className="gutter-row" span={6}>
           <Form.Item label={translate('part')} name="part">
             <AutoCompleteAsync entity={'part'} displayLabels={['name']} searchFields={'name'} />
+          </Form.Item>
+        </Col>
+        <Col className="gutter-row" span={6}>
+          <Form.Item label={translate('is_online')} name="isOnline">
+            <Switch defaultChecked={false} />
+          </Form.Item>
+        </Col>
+        <Col className="gutter-row" span={6}>
+          <Form.Item label={translate('software_infringement')} name="softwareInfringement">
+            <Switch defaultChecked={false} />
           </Form.Item>
         </Col>
       </Row>

@@ -10,6 +10,7 @@ import axios from 'axios';
 import { BASE_URL } from '@/config/serverApiConfig';
 import logoIcon from '@/style/images/logo.png';
 import doc from '@/style/docs/setup.pdf';
+import { Link } from 'react-router-dom';
 
 const { Header, Content, Footer } = Layout;
 const { Title, Paragraph, Text } = Typography;
@@ -26,6 +27,7 @@ const HomePage = () => {
   useEffect(() => {
     getLastVersion();
   }, []);
+
   const handleDownloadWin64 = () => {
     // TODO: Thay đường dẫn này bằng link thực tế file cài đặt của bạn
     window.location.href = BASE_URL + tool?.file;
@@ -60,8 +62,9 @@ const HomePage = () => {
               <Tag color="processing" style={{ borderRadius: 999 }}>
                 Windows 10 / 11
               </Tag>
-              <Button type="text">Tính năng</Button>
-              <Button type="text">Yêu cầu hệ thống</Button>
+              <Button type="text">
+                <Link to={'/login'}>Đăng nhập</Link>
+              </Button>
               <Button type="primary" icon={<DownloadOutlined />} onClick={handleDownloadWin64}>
                 Tải ngay
               </Button>

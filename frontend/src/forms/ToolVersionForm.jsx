@@ -48,7 +48,7 @@ export default function ToolVersionForm() {
         valuePropName="fileList"
         getValueFromEvent={(e) => e.fileList}
       >
-        <Upload>
+        <Upload action={null} beforeUpload={() => false}>
           <Button icon={<UploadOutlined />}>{translate('click_to_upload')}</Button>
         </Upload>
       </Form.Item>

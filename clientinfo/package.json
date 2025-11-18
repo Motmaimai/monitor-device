@@ -18,6 +18,7 @@
     "express": "^5.1.0",
     "get-installed-apps": "^1.1.0",
     "node-cron": "^4.2.1",
+    "node-notifier": "^10.0.1",
     "ping": "^0.4.4",
     "react": "^18.2.0",
     "react-cookie": "^7.2.0",
@@ -52,13 +53,13 @@
     },
     "win": {
       "target": [
-      {
-        "target": "nsis",
-        "arch": [
-          "x64",
-          "ia32"
-        ]
-      }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "ia32"
+          ]
+        }
       ],
       "icon": "public/logo192.png"
     },

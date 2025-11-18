@@ -36,7 +36,7 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
 
   const { pagination, items: dataSource } = listResult;
 
-  const { monitorContextAction } = useMonitorContext();
+  const { state, monitorContextAction } = useMonitorContext();
 
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedRowItems, setSelectedRowItems] = useState([]);
@@ -44,7 +44,8 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   const [buttonActionLoading, setButtonActionLoading] = useState(new Map());
   const [loadProcess, setLoadProcess] = useState(null);
   const [options, setOptions] = useState({});
-  const { modal, modalChangeInfo } = monitorContextAction;
+  const { modal, modalChangeInfo, optionSearch } = monitorContextAction;
+  const { searchOption } = state;
 
   const items = [
     {
@@ -232,10 +233,6 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
     setOptions(option);
   };
 
-  const handelSearchForm = (fieldsValue) => {
-    setOptions({ ...options, ...fieldsValue });
-  };
-
   const handelSelectedRow = () => {
     console.log(selectedRowKeys);
   };
@@ -296,6 +293,12 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   }, [options]);
 
   useEffect(() => {
+    if (searchOption.data) {
+      setOptions({ ...searchOption.data });
+    }
+  }, [searchOption]);
+
+  useEffect(() => {
     const controller = new AbortController();
     dispatcher();
     return () => {
@@ -326,7 +329,7 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
             }
             return null;
           })()}
-          <SearchTable config={config} SearchForm={SearchForm} onSubmit={handelSearchForm} />
+          <SearchTable config={config} SearchForm={SearchForm} />
         </PageHeader>
       </div>
       <ProTable

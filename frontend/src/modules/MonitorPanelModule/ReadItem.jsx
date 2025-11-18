@@ -26,6 +26,10 @@ export default function ReadItem({ config, ReadView }) {
 
   const { result: currentResult, isSuccess, isLoading = true } = useSelector(selectReadItem);
 
+  const goBack = () => {
+    navigate(-1); // quay lại 1 trang
+  };
+
   useLayoutEffect(() => {
     dispatch(monitor.read({ entity: config.entity, id }));
   }, [id]);
@@ -33,20 +37,12 @@ export default function ReadItem({ config, ReadView }) {
   return (
     <>
       <PageHeader
-        onBack={() => {
-          navigate(`/${entity.toLowerCase()}`);
-        }}
+        onBack={goBack}
         title={`${ENTITY_NAME}`}
         ghost={false}
         // subTitle="This is cuurent erp page"
         extra={[
-          <Button
-            key={`${uniqueId()}`}
-            onClick={() => {
-              navigate(`/${entity.toLowerCase()}`);
-            }}
-            icon={<CloseCircleOutlined />}
-          >
+          <Button key={`${uniqueId()}`} onClick={goBack} icon={<CloseCircleOutlined />}>
             {translate('Close')}
           </Button>,
           <Button

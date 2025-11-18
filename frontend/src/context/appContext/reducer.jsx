@@ -9,24 +9,29 @@ export function contextReducer(state, action) {
   switch (action.type) {
     case actionTypes.OPEN_NAV_MENU:
       return {
+        ...state,
         isNavMenuClose: false,
       };
     case actionTypes.CLOSE_NAV_MENU:
       return {
+        ...state,
         isNavMenuClose: true,
       };
     case actionTypes.COLLAPSE_NAV_MENU:
       return {
+        ...state,
         isNavMenuClose: !state.isNavMenuClose,
       };
     case actionTypes.THEME_DARK:
       window.localStorage.setItem('theme', 'DARK');
       return {
+        ...state,
         theme: 'DARK',
       };
     case actionTypes.THEME_LIGHT:
       window.localStorage.setItem('theme', 'LIGHT');
       return {
+        ...state,
         theme: 'LIGHT',
       };
 

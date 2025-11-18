@@ -17,7 +17,10 @@ import {
   MenuOutlined,
   WindowsOutlined,
   ApartmentOutlined,
+  OrderedListOutlined,
 } from '@ant-design/icons';
+import { useSelector } from 'react-redux';
+import { selectAuth } from '@/redux/auth/selectors';
 
 const { Sider } = Layout;
 
@@ -35,6 +38,7 @@ export default function Navigation() {
 function Sidebar({ collapsible }) {
   let location = useLocation();
 
+  const { current } = useSelector(selectAuth);
   const { state: stateApp, appContextAction } = useAppContext();
   const { isNavMenuClose } = stateApp;
   const { navMenu } = appContextAction;
@@ -45,7 +49,15 @@ function Sidebar({ collapsible }) {
   const translate = useLanguage();
   const navigate = useNavigate();
 
-  const items = [
+  const trackerItems = [
+    {
+      key: 'dashboard',
+      icon: <OrderedListOutlined />,
+      label: <Link to={'/tracking'}>{translate('tracking')}</Link>,
+    },
+  ];
+
+  const adminItems = [
     {
       key: 'dashboard',
       icon: <DashboardOutlined />,
@@ -71,18 +83,6 @@ function Sidebar({ collapsible }) {
       key: 'settings',
       icon: <SettingOutlined />,
       children: [
-        // {
-        //   key: 'generalSettings',
-        //   label: <Link to={'/settings'}>{translate('general_settings')}</Link>,
-        // },
-        // {
-        //   key: 'emailTemplates',
-        //   label: <Link to={'/email'}>{translate('email_templates')}</Link>,
-        // },
-        // {
-        //   key: 'advancedSettings',
-        //   label: <Link to={'/settings/advanced'}>{translate('advanced_settings')}</Link>,
-        // },
         {
           key: 'softwareCheck',
           label: <Link to={'/software-check'}>{translate('software_check')}</Link>,
@@ -151,7 +151,11 @@ function Sidebar({ collapsible }) {
           />
         )}
       </div>
-      <Menu items={items} mode="inline" theme={'light'} />
+      <Menu
+        items={current.role === 'tracker' ? trackerItems : adminItems}
+        mode="inline"
+        theme={'light'}
+      />
     </Sider>
   );
 }

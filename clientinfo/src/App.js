@@ -5,11 +5,11 @@ import { useEffect } from 'react';
 import Home from './Components/Home/Home';
 import Config from './Components/Config/Config';
 const { Footer, Sider, Content } = Layout;
-const { ipcRenderer } = window.require('electron');
+// const { ipcRenderer } = window.require('electron');
 function App() {
-  useEffect(() => {
-    ipcRenderer.send('async-operation-complete');
-  }, []);
+  // useEffect(() => {
+  //   ipcRenderer.send('async-operation-complete');
+  // }, []);
 
   return (
     <Layout

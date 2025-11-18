@@ -3,10 +3,13 @@ import { Tree } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
 import { useDispatch } from 'react-redux';
-import { monitor } from '@/redux/monitor/actions';
 import { CarryOutOutlined } from '@ant-design/icons';
+import { useMonitorContext } from '@/context/monitor';
 
 export default function FactoryItem({ data }) {
+  const { monitorContextAction } = useMonitorContext();
+  const { optionSearch } = monitorContextAction;
+
   const translate = useLanguage();
   const dispatch = useDispatch();
   const [showIcon, setShowIcon] = useState(false);
@@ -16,14 +19,13 @@ export default function FactoryItem({ data }) {
     let type = e.node.type;
 
     let options;
-
     if (type == 'factory') {
-      options = { page: 1, items: 10, factory: key };
+      options = { page: 1, items: 10, factory: key[0] };
     } else {
       let array = key[0].split('-');
       options = { page: 1, items: 10, factory: array[0], part: array[1] };
     }
-    dispatch(monitor.list({ entity: 'device', options }));
+    optionSearch.set(options);
   };
 
   useEffect(() => {

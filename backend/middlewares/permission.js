@@ -6,6 +6,7 @@ const roles = {
   staff: ['create', 'read', 'update', 'download', 'upload'],
   createOnly: ['create', 'read', 'download', 'upload'],
   readOnly: ['read', 'download'],
+  tracker: ['read'],
 };
 exports.roles = roles;
 exports.hasPermission = (permissionName = 'all') => {

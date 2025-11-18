@@ -75,6 +75,11 @@ export default function UpdateItem({ config, UpdateForm }) {
 
     dispatch(monitor.update({ entity, id, jsonData: fieldsValue }));
   };
+
+  const goBack = () => {
+    navigate(-1); // quay lại 1 trang
+  };
+
   useEffect(() => {
     if (isSuccess) {
       form.resetFields();
@@ -106,20 +111,12 @@ export default function UpdateItem({ config, UpdateForm }) {
   return (
     <>
       <PageHeader
-        onBack={() => {
-          navigate(`/${entity.toLowerCase()}`);
-        }}
+        onBack={goBack}
         title={UPDATE_ENTITY}
         ghost={false}
         // tags={StatusTag(form.getFieldValue().status)}
         extra={[
-          <Button
-            key={`${uniqueId()}`}
-            onClick={() => {
-              navigate(`/${entity.toLowerCase()}`);
-            }}
-            icon={<CloseCircleOutlined />}
-          >
+          <Button key={`${uniqueId()}`} onClick={goBack} icon={<CloseCircleOutlined />}>
             {translate('Cancel')}
           </Button>,
           <SaveForm config={config} form={form} key={`${uniqueId()}`} />,

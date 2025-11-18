@@ -1,27 +1,27 @@
 import React, { useEffect, useState } from 'react'
 import { Alert, Button, Card, Col, Divider, FloatButton, Form, Input, Modal, Result, Row, Select } from 'antd';
 import axios from 'axios';
-import SystemInfo from '../SystemInfo/SystemInfo';
-import Battery from '../Battery/Battery';
-import Bluetooth from '../Bluetooth/Bluetooth';
-import NetworkInterfaces from '../NetworkInterfaces/NetworkInterfaces';
-import CPU from '../CPU/CPU';
-import Display from '../Display/Display';
-import Graphics from '../Graphics/Graphics';
-import StorageDevices from '../StorageDevices/StorageDevices';
-import Printers from '../Printers/Printers';
-import MemoryInfo from '../MemoryInfo/MemoryInfo';
-import USB from '../USB/USB';
-import WifiNetworks from '../WifiNetworks/WifiNetworks';
-import OS from '../OS/OS';
-import Config from '../Config/Config';
-import { readConfig, writeConfig } from '../../utils/helpers';
+// import SystemInfo from '../SystemInfo/SystemInfo';
+// import Battery from '../Battery/Battery';
+// import Bluetooth from '../Bluetooth/Bluetooth';
+// import NetworkInterfaces from '../NetworkInterfaces/NetworkInterfaces';
+// import CPU from '../CPU/CPU';
+// import Display from '../Display/Display';
+// import Graphics from '../Graphics/Graphics';
+// import StorageDevices from '../StorageDevices/StorageDevices';
+// import Printers from '../Printers/Printers';
+// import MemoryInfo from '../MemoryInfo/MemoryInfo';
+// import USB from '../USB/USB';
+// import WifiNetworks from '../WifiNetworks/WifiNetworks';
+// import OS from '../OS/OS';
+// import Config from '../Config/Config';
+// import { readConfig, writeConfig } from '../../utils/helpers';
 import { CloudUploadOutlined, SettingOutlined } from '@ant-design/icons';
 const pjson = require('../../../package.json');
-const si = window.require('systeminformation');
+// const si = window.require('systeminformation');
 
-const { getInstalledApps } = window.require('get-installed-apps');
-const { ipcRenderer } = window.require('electron');
+// const { getInstalledApps } = window.require('get-installed-apps');
+// const { ipcRenderer } = window.require('electron');
 
 const Home = () => {
     const [loading, setLoading] = useState(false);
@@ -34,7 +34,7 @@ const Home = () => {
     const [message, setMessage] = useState('');
     const [factory, setFactory] = useState();
     const [part, setPart] = useState();
-    const [config, setConfig] = useState(readConfig());
+    const [config, setConfig] = useState();
     const [information, setInformation] = useState({});
     const [form] = Form.useForm();
     const [formAdmin] = Form.useForm();
@@ -72,54 +72,54 @@ const Home = () => {
     }
    
     const onFinish = (values) => {
-        writeConfig(values);
+        // writeConfig(values);
         setLoading(true);
-        si.get(obj)
-        .then(system => {
-            getInstalledApps().then(apps => {
-                let info = {
-                    ...system,
-                    program     :   apps,
-                    info        :   {
-                        ...config,
-                        ...values
-                    }
-                }
-                handlePostApi('api-public/device/create', info).then((response) => {
-                    if(response.data.success){
-                        let history = {
-                            ...info,
-                            device: response.data.result._id
-                        }
-                        writeConfig({
-                            device: response.data.result._id
-                        });
-                        handlePostApi('api-public/device-history/create', history).then((response) => {
-                            setLoading(false);
-                            setVisible(true);
-                            setType('success');
-                            setMessage('Data download successful')
-                        }).catch((error) => {
-                            setLoading(false);
-                            setVisible(true);
-                            setType('error');
-                            setMessage('Data download failed')
-                        });
-                    }
-                }).catch((error) => {
-                    setLoading(false);
-                    setVisible(true);
-                    setType('error');
-                    setMessage('Data download failed')
-                });
-            })
+        // si.get(obj)
+        // .then(system => {
+        //     getInstalledApps().then(apps => {
+        //         let info = {
+        //             ...system,
+        //             program     :   apps,
+        //             info        :   {
+        //                 ...config,
+        //                 ...values
+        //             }
+        //         }
+        //         handlePostApi('api-public/device/create', info).then((response) => {
+        //             if(response.data.success){
+        //                 let history = {
+        //                     ...info,
+        //                     device: response.data.result._id
+        //                 }
+        //                 // writeConfig({
+        //                 //     device: response.data.result._id
+        //                 // });
+        //                 handlePostApi('api-public/device-history/create', history).then((response) => {
+        //                     setLoading(false);
+        //                     setVisible(true);
+        //                     setType('success');
+        //                     setMessage('Data download successful')
+        //                 }).catch((error) => {
+        //                     setLoading(false);
+        //                     setVisible(true);
+        //                     setType('error');
+        //                     setMessage('Data download failed')
+        //                 });
+        //             }
+        //         }).catch((error) => {
+        //             setLoading(false);
+        //             setVisible(true);
+        //             setType('error');
+        //             setMessage('Data download failed')
+        //         });
+        //     })
             
-        }).catch((error) => {
-            setLoading(false);
-            setVisible(true);
-            setType('error');
-            setMessage('Unable to access device information')
-        });
+        // }).catch((error) => {
+        //     setLoading(false);
+        //     setVisible(true);
+        //     setType('error');
+        //     setMessage('Unable to access device information')
+        // });
     };
 
     const onCheckAdmin = (values) => {
@@ -142,56 +142,56 @@ const Home = () => {
     };  
 
     const openModal = (key) =>{
-        setIsModalOpen(true);
-        switch (key) {
-            case 'audio':
-                setHtml(<SystemInfo />);
-                break;
-            case 'battery':
-                setHtml(<Battery />);
-                break;
-            case 'bluetooth':
-                setHtml(<Bluetooth />);
-                break;
-            case 'computer-networks':
-                setHtml(<NetworkInterfaces />);
-                break;
-            case 'cpu':
-                setHtml(<CPU />);
-                break;
-            case 'display':
-                setHtml(<Display />);
-                break;
-            case 'gpu':
-                setHtml(<Graphics />);
-                break;
-            case 'hdd':
-                setHtml(<StorageDevices />);
-                break;
-            case 'printer':
-                setHtml(<Printers />);
-                break;
-            case 'ram':
-                setHtml(<MemoryInfo />);
-                break;
-            case 'system-info':
-                setHtml(<SystemInfo />);
-                break;
-            case 'usb':
-                setHtml(<USB />);
-                break;
-            case 'wifi':
-                setHtml(<WifiNetworks />);
-                break;
-            case 'windows':
-                setHtml(<OS />);
-                break;
-            case 'config':
-                setHtml(<Config />);
-                break;
-            default:
-                break;
-        }
+        // setIsModalOpen(true);
+        // switch (key) {
+        //     case 'audio':
+        //         setHtml(<SystemInfo />);
+        //         break;
+        //     case 'battery':
+        //         setHtml(<Battery />);
+        //         break;
+        //     case 'bluetooth':
+        //         setHtml(<Bluetooth />);
+        //         break;
+        //     case 'computer-networks':
+        //         setHtml(<NetworkInterfaces />);
+        //         break;
+        //     case 'cpu':
+        //         setHtml(<CPU />);
+        //         break;
+        //     case 'display':
+        //         setHtml(<Display />);
+        //         break;
+        //     case 'gpu':
+        //         setHtml(<Graphics />);
+        //         break;
+        //     case 'hdd':
+        //         setHtml(<StorageDevices />);
+        //         break;
+        //     case 'printer':
+        //         setHtml(<Printers />);
+        //         break;
+        //     case 'ram':
+        //         setHtml(<MemoryInfo />);
+        //         break;
+        //     case 'system-info':
+        //         setHtml(<SystemInfo />);
+        //         break;
+        //     case 'usb':
+        //         setHtml(<USB />);
+        //         break;
+        //     case 'wifi':
+        //         setHtml(<WifiNetworks />);
+        //         break;
+        //     case 'windows':
+        //         setHtml(<OS />);
+        //         break;
+        //     case 'config':
+        //         setHtml(<Config />);
+        //         break;
+        //     default:
+        //         break;
+        // }
         
     }
 
@@ -231,8 +231,8 @@ const Home = () => {
 
     const getInformation = async () => {
         try {
-            const result = await ipcRenderer.invoke('information-computer');
-            setInformation(result)
+            // const result = await ipcRenderer.invoke('information-computer');
+            // setInformation(result)
         } catch (err) {
             console.error('Error:', err);
         }
@@ -240,11 +240,11 @@ const Home = () => {
 
     useEffect(() => {
         getInformation();
-        setConfig(readConfig());
+        // setConfig(readConfig());
         getData();
-        writeConfig({
-            version : pjson.version
-        });
+        // writeConfig({
+        //     version : pjson.version
+        // });
     },[])
 
     useEffect(() => {
@@ -261,12 +261,21 @@ const Home = () => {
         const time = 1000 * 60 * 30;
         const timerId = setInterval(() => {
             setIsAdmin(false);
-            setConfig(readConfig());
+            // setConfig(readConfig());
         }, time);
 
         return () => {
             clearInterval(timerId);
         };
+    }, []);
+
+    useEffect(() => {
+        window.clientAPI.versions().then(version => {
+            console.log("Version:", version);
+        });
+         window.clientAPI.requestConfig().then(config => {
+            console.log("CONFIG:", config);
+        });
     }, []);
 
     return (

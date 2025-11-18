@@ -24,7 +24,8 @@ export default function AppSettingForm() {
         getValueFromEvent={(e) => e.fileList}
       >
         <Upload
-          beforeUpload={beforeUpload}
+          action={null}
+          beforeUpload={() => false}
           listType="picture"
           accept="image/png, image/jpeg ,image/svg+xml"
           maxCount={1}

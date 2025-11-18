@@ -30,6 +30,26 @@ const adminSchema = new Schema({
     type: String,
     trim: true,
   },
+  access: [
+    {
+      ip4: {
+        type: String,
+        required: false,
+      },
+    },
+  ],
+  option: [
+    {
+      key: {
+        type: String,
+        required: false,
+      },
+      value: {
+        type: String,
+        required: false,
+      },
+    },
+  ],
   created: {
     type: Date,
     default: Date.now,
@@ -37,7 +57,7 @@ const adminSchema = new Schema({
   role: {
     type: String,
     default: 'staff',
-    enum: ['admin', 'staffAdmin', 'staff', 'createOnly', 'readOnly'],
+    enum: ['admin', 'staffAdmin', 'staff', 'createOnly', 'readOnly', 'tracker'],
   },
   isLoggedIn: { type: Number },
   loggedSessions: {

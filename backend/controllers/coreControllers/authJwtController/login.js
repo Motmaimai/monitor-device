@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const Joi = require('joi');
-const { stubFalse } = require('lodash');
+const { stubFalse, forEach } = require('lodash');
 const url = require('url');
 
 const mongoose = require('mongoose');
@@ -44,7 +44,18 @@ const login = async (req, res) => {
     }
 
     const admin = await Admin.findOne({ username: username, removed: false });
-
+    if (admin.role === 'tracker') {
+      const ip = req.ip.replace('::ffff:', '');
+      const access = admin.access;
+      const check = access.find((x) => x.ip4 === ip);
+      if (!check) {
+        return res.status(403).json({
+          success: false,
+          result: null,
+          message: `IP Address ${ip} not access !`,
+        });
+      }
+    }
     if (!admin)
       return res.status(404).json({
         success: false,
@@ -98,6 +109,7 @@ const login = async (req, res) => {
           email: result.email,
           photo: result.photo,
           isLoggedIn: result.isLoggedIn > 0 ? true : false,
+          option: result.option,
           token,
         },
         message: 'Successfully login admin',

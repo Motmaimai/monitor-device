@@ -1,5 +1,5 @@
-import { Form, Input, Select } from 'antd';
-import { UploadOutlined } from '@ant-design/icons';
+import { Divider, Form, Input, Select, Space } from 'antd';
+import { MinusCircleOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons';
 import { message, Upload, Button } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
@@ -96,15 +96,71 @@ export default function AdminForm({ isUpdateForm = false }) {
           <Select.Option value="staff">{translate('staff_cru')}</Select.Option>
           <Select.Option value="createOnly">{translate('create_and_read_only')}</Select.Option>
           <Select.Option value="readOnly">{translate('read_only')}</Select.Option>
+          <Select.Option value="tracker">{translate('tracker')}</Select.Option>
         </Select>
       </Form.Item>
+      <Divider orientation="left">{translate('ip_access')}</Divider>
+      <Form.List name="access">
+        {(fields, { add, remove }) => (
+          <>
+            {fields.map(({ key, name, ...restField }) => (
+              <Space key={key} style={{ display: 'flex', marginBottom: 8 }} align="baseline">
+                <Form.Item
+                  {...restField}
+                  name={[name, 'ip4']}
+                  rules={[{ required: true, message: 'Missing Ip Address' }]}
+                >
+                  <Input placeholder="Ip Address" />
+                </Form.Item>
+                <MinusCircleOutlined onClick={() => remove(name)} />
+              </Space>
+            ))}
+            <Form.Item>
+              <Button type="dashed" onClick={() => add()} block icon={<PlusOutlined />}>
+                Add field
+              </Button>
+            </Form.Item>
+          </>
+        )}
+      </Form.List>
+      <Divider orientation="left">{translate('option')}</Divider>
+      <Form.List name="option">
+        {(fields, { add, remove }) => (
+          <>
+            {fields.map(({ key, name, ...restField }) => (
+              <Space key={key} style={{ display: 'flex', marginBottom: 8 }} align="baseline">
+                <Form.Item
+                  {...restField}
+                  name={[name, 'key']}
+                  rules={[{ required: true, message: 'Missing Key' }]}
+                >
+                  <Input placeholder="Key" />
+                </Form.Item>
+                <Form.Item
+                  {...restField}
+                  name={[name, 'value']}
+                  rules={[{ required: true, message: 'Missing Value' }]}
+                >
+                  <Input placeholder="Value" />
+                </Form.Item>
+                <MinusCircleOutlined onClick={() => remove(name)} />
+              </Space>
+            ))}
+            <Form.Item>
+              <Button type="dashed" onClick={() => add()} block icon={<PlusOutlined />}>
+                Add field
+              </Button>
+            </Form.Item>
+          </>
+        )}
+      </Form.List>
       <Form.Item
         name="file"
         label={translate('Photo')}
         valuePropName="fileList"
         getValueFromEvent={(e) => e.fileList}
       >
-        <Upload beforeUpload={beforeUpload}>
+        <Upload action={null} beforeUpload={() => false}>
           <Button icon={<UploadOutlined />}>{translate('click_to_upload')}</Button>
         </Upload>
       </Form.Item>

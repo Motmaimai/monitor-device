@@ -49,7 +49,6 @@ const singleStorageUpload = ({
   let filterType = fileFilter(fileType);
 
   const multerStorage = multer({ storage: diskStorage, fileFilter: filterType }).single('file');
-
   return multerStorage;
 };
 

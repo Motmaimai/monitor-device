@@ -1,6 +1,7 @@
 import * as actionTypes from './types';
 
 export const initialState = {
+  searchOption: {},
   create: {
     isOpen: false,
   },
@@ -57,6 +58,11 @@ export function contextReducer(state, action) {
       return {
         ...state,
         changeInfoModal: { isOpen: false, action: action },
+      };
+    case actionTypes.SEARCH_OPTION:
+      return {
+        ...state,
+        searchOption: action,
       };
     case actionTypes.OPEN_PANEL:
       return {

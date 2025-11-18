@@ -5,6 +5,7 @@ const { autoUpdater } = require("electron-updater");
 const os = require('os');
 const path = require("path");
 const { exec } = require("child_process");
+const { readConfig, writeConfig } = require("./config");
 
 let mainWindow;
 
@@ -46,8 +47,8 @@ function createWindow() {
     // communicate between node-land and browser-land.
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
-      nodeIntegration: true,
-      contextIsolation: false,
+      nodeIntegration: false,
+      contextIsolation: true,
     },
     show: false,
     frame: false,
@@ -65,14 +66,6 @@ function createWindow() {
     mainWindow.loadURL(indexPath);
   }
 
-  // const appURL = app.isPackaged
-  //   ? url.format({
-  //       pathname: path.join(__dirname, "index.html"),
-  //       protocol: "file:",
-  //       slashes: true,
-  //     })
-  //   : "http://localhost:3000";
-  // mainWindow.loadURL(appURL);
   mainWindow.setMenu(null)
 
   // Check updates once the app is ready
@@ -127,12 +120,29 @@ function createWindow() {
     }; 
   });
 
+  ipcMain.handle("get-config", () => {
+    return readConfig();
+  });
+
+  ipcMain.handle("set-config", (e, newData) => {
+    return writeConfig(newData);
+  });
+
   checkForUpdatesSilent();
   // Automatically open Chrome's DevTools in development mode.
   if (!app.isPackaged) {
     mainWindow.webContents.openDevTools();
   }
+  // Messages
+  mainWindow.webContents.on("did-finish-load", () => {
+    mainWindow.webContents.send("main-event", {
+      text: "Hello từ main process!"
+    });
+  });
 }
+
+// Load background REST server
+require("./background");
 
 function checkForUpdatesSilent() {
   // Không hiển thị log hay popup

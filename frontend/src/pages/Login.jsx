@@ -32,7 +32,9 @@ const LoginPage = () => {
   };
 
   useEffect(() => {
-    if (isSuccess) navigate('/');
+    if (isSuccess) {
+      navigate('/');
+    }
   }, [isSuccess]);
   return (
     <>
