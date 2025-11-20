@@ -32,6 +32,20 @@ export default function ToolVersionForm() {
         <Input />
       </Form.Item>
       <Form.Item
+        label={translate('windows')}
+        name="windows"
+        rules={[
+          {
+            required: true,
+          },
+        ]}
+      >
+        <Select>
+          <Select.Option value="windows10">{translate('windows10')}</Select.Option>
+          <Select.Option value="windows7">{translate('windows7')}</Select.Option>
+        </Select>
+      </Form.Item>
+      <Form.Item
         name="note"
         label={translate('note')}
         rules={[

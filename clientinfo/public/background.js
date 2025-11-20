@@ -4,14 +4,13 @@ const cron = require('node-cron');
 const {
   getInstalledApps
 } = require('get-installed-apps');
-const {
-  readConfig, 
-  writeConfig
-} = require('./helpers')
+const { readConfig, writeConfig, init } = require('./config');
+
 const config = readConfig();
 const {
   app,
 } = require('./api');
+
 const port = 1234;
 
 const obj = {
@@ -64,7 +63,6 @@ const updateInformation = () => {
       });
   })
   .catch(error => console.error(error));
-  
 }
 
 const information = () => {
@@ -100,8 +98,9 @@ const taskAutoUpdate = cron.schedule('0,30 * * * *', () => {
 });
 
 app.listen(port, () => {
-  console.log(`Server running at http://localhost:${port}`);
-  information();
+  init();
   updateInformation();
+  information();
   taskAutoUpdate.start();
+  console.log(`Server running at http://localhost:${port}`);
 });

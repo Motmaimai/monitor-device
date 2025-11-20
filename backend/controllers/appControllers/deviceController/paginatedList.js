@@ -74,7 +74,6 @@ const paginatedList = async (req, res) => {
                 default: true,
               },
             },
-            // 'networkInterfaces.0.ip4': { $regex: new RegExp(value.trim(), 'i') },
           });
         }
         if (param == 'mac') {
@@ -85,7 +84,6 @@ const paginatedList = async (req, res) => {
                 default: true,
               },
             },
-            // 'networkInterfaces.0.mac': { $regex: new RegExp(value.toLowerCase().trim(), 'i') },
           });
         }
         if (param == 'softwareInfringement') {

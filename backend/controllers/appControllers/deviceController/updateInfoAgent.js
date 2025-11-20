@@ -20,14 +20,14 @@ const updateInfoAgent = async (req, res) => {
       return res.status(404).json({
         success: false,
         result: null,
-        message: 'No document found by this id: ' + req.params.id,
+        message: 'No document found by this mac: ' + req.params.mac,
       });
     } else {
       // Return success resposne
       return res.status(200).json({
         success: true,
         result,
-        message: 'we found this document by this id: ' + req.params.id,
+        message: 'we found this document by this mac: ' + req.params.mac,
       });
     }
   } catch (error) {

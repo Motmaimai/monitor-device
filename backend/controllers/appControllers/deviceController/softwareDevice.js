@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
+const ObjectID = require('mongodb').ObjectId;
 
 function normalizeAppName(name = '') {
   return name
@@ -10,24 +11,9 @@ function normalizeAppName(name = '') {
     .replace(/[^a-z0-9\s\-\_\.]/g, ''); // bỏ ký tự lạ
 }
 
-const pipeline = [
-  { $match: { removed: false } },
-  { $unwind: '$program' },
-  {
-    $project: {
-      deviceId: '$_id',
-      hostname: '$osInfo.hostname',
-      ip4: '$networkInterfaces.ip4',
-      appPublisher: '$program.Publisher',
-      rawName: { $ifNull: ['$program.DisplayName', '$program.appName'] },
-      appIdentifier: '$program.appIdentifier',
-    },
-  },
-];
-
 const ignorePublishers = [
-  'Microsoft Corporation',
-  'Microsoft',
+  // 'Microsoft Corporation',
+  // 'Microsoft',
   'Intel Corporation',
   'Realtek Semiconductor',
   'Advanced Micro Devices',
@@ -46,13 +32,47 @@ const ignoreKeywords = [
   'edge',
   'defender',
   'package',
-  'tool',
+  // 'tool',
   'support',
   'vc_redist',
+  'ni ',
 ];
 
 const softwareDevice = async (req, res) => {
   try {
+    const { factory, part } = req.query;
+    let factoryFilter = {};
+    let partFilter = {};
+
+    if (factory && ObjectID.isValid(factory)) {
+      factoryFilter = { 'info.factory': new ObjectID(factory) };
+    }
+
+    if (part && ObjectID.isValid(part)) {
+      partFilter = { 'info.part': new ObjectID(part) };
+    }
+
+    const pipeline = [
+      {
+        $match: {
+          removed: false,
+          ...factoryFilter,
+          ...partFilter,
+        },
+      },
+      { $unwind: '$program' },
+      {
+        $project: {
+          deviceId: '$_id',
+          hostname: '$osInfo.hostname',
+          ip4: '$networkInterfaces.ip4',
+          appPublisher: '$program.Publisher',
+          rawName: { $ifNull: ['$program.DisplayName', '$program.appName'] },
+          appIdentifier: '$program.appIdentifier',
+        },
+      },
+    ];
+
     // Find document by id
     const rawPrograms = await Model.aggregate(pipeline).exec();
 
@@ -78,6 +98,7 @@ const softwareDevice = async (req, res) => {
       if (!uniqueApps.has(canonicalName)) {
         uniqueApps.set(canonicalName, {
           name: canonicalName,
+          publisher: item.appPublisher,
           identifiers: new Set(),
           samples: new Set(),
           devices: new Map(), // tránh trùng thiết bị
@@ -98,6 +119,7 @@ const softwareDevice = async (req, res) => {
     // Chuyển Set → Array, Map → Array
     const result = Array.from(uniqueApps.values()).map((app) => ({
       name: app.name,
+      publisher: app.publisher,
       identifiers: Array.from(app.identifiers),
       samples: Array.from(app.samples),
       devices: Array.from(app.devices.values()),
@@ -106,7 +128,7 @@ const softwareDevice = async (req, res) => {
     return res.status(200).json({
       success: true,
       result,
-      message: 'Successfully found all documents : ' + req.params.id,
+      message: 'Successfully found all documents ',
     });
   } catch (error) {
     // Server Error

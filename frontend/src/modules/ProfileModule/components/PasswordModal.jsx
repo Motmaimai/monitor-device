@@ -1,16 +1,18 @@
 import { useProfileContext } from '@/context/profileContext';
 import useOnFetch from '@/hooks/useOnFetch';
 import { request } from '@/request';
-import { Button, Form, Input, Modal } from 'antd';
+import { Form, Input, Modal } from 'antd';
 import { useEffect } from 'react';
 import useLanguage from '@/locale/useLanguage';
+import { useSelector } from 'react-redux';
+import { selectCurrentAdmin } from '@/redux/auth/selectors';
 
 const PasswordModal = ({ config }) => {
   const translate = useLanguage();
-
+  const currentAdmin = useSelector(selectCurrentAdmin);
   const { state, profileContextAction } = useProfileContext();
-  const { modal, updatePanel } = profileContextAction;
-  const { update, read, passwordModal } = state;
+  const { modal } = profileContextAction;
+  const { passwordModal } = state;
   const modalTitle = translate('Update Password');
 
   const [passForm] = Form.useForm();
@@ -24,7 +26,7 @@ const PasswordModal = ({ config }) => {
   }, [isSuccess]);
 
   const handelSubmit = (fieldsValue) => {
-    const entity = 'admin/password-update/' + config.id;
+    const entity = 'admin/password-update/' + currentAdmin._id;
     const updateFn = () => {
       return request.patch({ entity, jsonData: fieldsValue });
     };

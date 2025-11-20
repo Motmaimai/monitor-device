@@ -1,29 +1,26 @@
 import { Button, Card, Col, Form, Input, Layout, Row, Select, Table, Typography } from 'antd';
 import {
-  MonitorOutlined,
-  DownloadOutlined,
   ReloadOutlined,
   SearchOutlined,
   LaptopOutlined,
   GlobalOutlined,
+  ExceptionOutlined,
 } from '@ant-design/icons';
 import { useEffect, useState } from 'react';
-import axios from 'axios';
-import { BASE_URL } from '@/config/serverApiConfig';
-import { formatDatetime, formatGB } from '@/utils/helpers';
+import { formatDatetime } from '@/utils/helpers';
 import useLanguage from '@/locale/useLanguage';
 import { request } from '@/request';
 import { useSelector } from 'react-redux';
 import { selectAuth } from '@/redux/auth/selectors';
+import { Excel } from 'antd-table-saveas-excel';
 
 const { Content } = Layout;
-const { Title, Paragraph } = Typography;
+const { Title } = Typography;
 
 export default function TrackingPage() {
   const { current } = useSelector(selectAuth);
   const [form] = Form.useForm();
   const translate = useLanguage();
-  const [tool, setTool] = useState(null);
   const [dataSource, setDataSource] = useState([]);
   const [factory, setFactory] = useState([]);
   const [part, setPart] = useState([]);
@@ -37,11 +34,6 @@ export default function TrackingPage() {
     });
   };
 
-  const handleDownloadWin64 = () => {
-    // TODO: Thay đường dẫn này bằng link thực tế file cài đặt của bạn
-    window.location.href = BASE_URL + tool?.file;
-  };
-
   const getPart = () => {
     request.get({ entity: 'part/listAll' }).then((result) => {
       setPart(result.result);
@@ -51,12 +43,6 @@ export default function TrackingPage() {
   const getFactory = () => {
     request.get({ entity: 'factory/listAll' }).then((result) => {
       setFactory(result.result);
-    });
-  };
-
-  const getLastVersion = () => {
-    axios.get(BASE_URL + 'api-public/tool-version/last-version').then(({ data }) => {
-      setTool(data.result);
     });
   };
 
@@ -74,6 +60,21 @@ export default function TrackingPage() {
   const handelDataTableLoad = (pagination) => {
     const option = { ...options, page: pagination.current || 1, items: pagination.pageSize || 10 };
     setOptions(option);
+  };
+
+  const handelExportExcel = async () => {
+    request
+      .get({ entity: 'device/list', options: { ...options, items: pagination?.count || 10 } })
+      .then((result) => {
+        const excel = new Excel();
+        excel
+          .addSheet(`tracking`)
+          .addColumns(columns)
+          .addDataSource(result.result, {
+            str2Percent: true,
+          })
+          .saveAs(`tracking.xlsx`);
+      });
   };
 
   useEffect(() => {
@@ -95,7 +96,6 @@ export default function TrackingPage() {
   useEffect(() => {
     getPart();
     getFactory();
-    getLastVersion();
   }, []);
 
   const columns = [
@@ -194,69 +194,8 @@ export default function TrackingPage() {
 
   return (
     <Layout style={{ background: '#0d1117', minHeight: '100vh' }}>
-      {/* ---------------- HERO INTRO SECTION ---------------- */}
-      {/* <section
-        style={{
-          padding: '80px 0',
-          background: '#0d1117',
-        }}
-      >
-        <Content style={{ maxWidth: 1200, margin: '0 auto', padding: '0 20px' }}>
-          <Row gutter={40} align="middle">
-            <Col xs={24} md={12}>
-              <Title
-                level={2}
-                style={{
-                  color: 'white',
-                  fontWeight: 700,
-                  marginBottom: 20,
-                }}
-              >
-                Giải pháp giám sát thiết bị toàn diện dành cho doanh nghiệp
-              </Title>
-
-              <Paragraph style={{ color: '#c9d1d9', fontSize: 16 }}>
-                Ứng dụng giúp bạn kiểm soát toàn bộ thiết bị trong hệ thống: theo dõi Online/Offline
-                real-time, cảnh báo phần mềm vi phạm, cảnh báo thay đổi phần cứng, xuất báo cáo
-                nhanh chóng.
-              </Paragraph>
-
-              <Button
-                type="primary"
-                size="large"
-                icon={<DownloadOutlined />}
-                style={{
-                  background: '#F97316',
-                  borderRadius: 8,
-                  marginTop: 15,
-                }}
-                onClick={handleDownloadWin64}
-              >
-                Tải xuống ứng dụng Windows 64bit
-              </Button>
-            </Col>
-
-            <Col xs={24} md={12}>
-              <MonitorOutlined
-                style={{
-                  fontSize: 160,
-                  color: '#F97316',
-                  display: 'block',
-                  margin: '0 auto',
-                }}
-              />
-            </Col>
-          </Row>
-        </Content>
-      </section> */}
-
       {/* ---------------- DEVICE TABLE SECTION ---------------- */}
-      <section
-        style={{
-          background: '#161b22',
-          padding: '60px 0',
-        }}
-      >
+      <section>
         <Content style={{ maxWidth: 1300, margin: '0 auto', padding: '0 20px' }}>
           <Title level={3} style={{ color: '#fff', marginBottom: 30 }}>
             Danh sách thiết bị đã được cài đặt
@@ -266,7 +205,6 @@ export default function TrackingPage() {
               marginBottom: 25,
               borderRadius: 12,
               border: '1px solid #e5e7eb',
-              boxShadow: '0 4px 18px rgba(0,0,0,0.05)',
             }}
           >
             <div
@@ -349,6 +287,17 @@ export default function TrackingPage() {
                 <Col xs={24} md={10} style={{ textAlign: 'right' }}>
                   <Button
                     size="large"
+                    icon={<ExceptionOutlined />}
+                    style={{
+                      marginRight: 10,
+                      borderRadius: 8,
+                    }}
+                    onClick={handelExportExcel}
+                  >
+                    Export Excel
+                  </Button>
+                  <Button
+                    size="large"
                     icon={<ReloadOutlined />}
                     style={{
                       marginRight: 10,
@@ -378,8 +327,6 @@ export default function TrackingPage() {
           </Card>
           <Card
             style={{
-              background: '#1f2937',
-              border: '1px solid #30363d',
               borderRadius: 10,
             }}
           >

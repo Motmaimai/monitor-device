@@ -1,0 +1,358 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<asmv1:assembly xsi:schemaLocation="urn:schemas-microsoft-com:asm.v1 assembly.adaptive.xsd" manifestVersion="1.0" xmlns:asmv1="urn:schemas-microsoft-com:asm.v1" xmlns="urn:schemas-microsoft-com:asm.v2" xmlns:asmv2="urn:schemas-microsoft-com:asm.v2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:co.v1="urn:schemas-microsoft-com:clickonce.v1" xmlns:asmv3="urn:schemas-microsoft-com:asm.v3" xmlns:dsig="http://www.w3.org/2000/09/xmldsig#" xmlns:co.v2="urn:schemas-microsoft-com:clickonce.v2">
+  <asmv1:assemblyIdentity name="McTrackingEquipment.exe" version="100.0.0.0" publicKeyToken="2a2dd6ab18b4ac0d" language="neutral" processorArchitecture="msil" type="win32" />
+  <description asmv2:iconFile="logo.ico" xmlns="urn:schemas-microsoft-com:asm.v1" />
+  <application />
+  <entryPoint>
+    <assemblyIdentity name="McTrackingEquipment" version="100.0.0.0" language="neutral" processorArchitecture="msil" />
+    <commandLine file="McTrackingEquipment.exe" parameters="" />
+  </entryPoint>
+  <trustInfo>
+    <security>
+      <applicationRequestMinimum>
+        <PermissionSet Unrestricted="true" ID="Custom" SameSite="site" />
+        <defaultAssemblyRequest permissionSetReference="Custom" />
+      </applicationRequestMinimum>
+      <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
+        <!--
+          UAC Manifest Options
+          If you want to change the Windows User Account Control level replace the
+          requestedExecutionLevel node with one of the following.
+
+        <requestedExecutionLevel  level="asInvoker" uiAccess="false" />
+        <requestedExecutionLevel  level="requireAdministrator" uiAccess="false" />
+        <requestedExecutionLevel  level="highestAvailable" uiAccess="false" />
+
+         If you want to utilize File and Registry Virtualization for backward
+         compatibility then delete the requestedExecutionLevel node.
+    -->
+        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+  <dependency>
+    <dependentOS>
+      <osVersionInfo>
+        <os majorVersion="5" minorVersion="1" buildNumber="2600" servicePackMajor="0" />
+      </osVersionInfo>
+    </dependentOS>
+  </dependency>
+  <dependency>
+    <dependentAssembly dependencyType="preRequisite" allowDelayedBinding="true">
+      <assemblyIdentity name="Microsoft.Windows.CommonLanguageRuntime" version="2.0.50727.0" />
+    </dependentAssembly>
+  </dependency>
+  <dependency>
+    <dependentAssembly dependencyType="preRequisite" allowDelayedBinding="true">
+      <assemblyIdentity name="System.Core" version="3.5.0.0" publicKeyToken="b77a5c561934e089" language="neutral" processorArchitecture="msil" />
+    </dependentAssembly>
+  </dependency>
+  <dependency>
+    <dependentAssembly dependencyType="preRequisite" allowDelayedBinding="true">
+      <assemblyIdentity name="WindowsBase" version="3.0.0.0" publicKeyToken="31bf3856ad364e35" language="neutral" processorArchitecture="msil" />
+    </dependentAssembly>
+  </dependency>
+  <dependency>
+    <dependentAssembly dependencyType="install" allowDelayedBinding="true" codebase="McTrackingEquipment.exe" size="274896">
+      <assemblyIdentity name="McTrackingEquipment" version="100.0.0.0" language="neutral" processorArchitecture="msil" />
+      <hash>
+        <dsig:Transforms>
+          <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+        </dsig:Transforms>
+        <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+        <dsig:DigestValue>3pMZl355X2o6LPER8L+++5IVSj0=</dsig:DigestValue>
+      </hash>
+    </dependentAssembly>
+  </dependency>
+  <dependency>
+    <dependentAssembly dependencyType="install" allowDelayedBinding="true" codebase="Newtonsoft.Json.dll" size="524200">
+      <assemblyIdentity name="Newtonsoft.Json" version="13.0.0.0" publicKeyToken="30AD4FE6B2A6AEED" language="neutral" processorArchitecture="msil" />
+      <hash>
+        <dsig:Transforms>
+          <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+        </dsig:Transforms>
+        <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+        <dsig:DigestValue>IT4bF3kTITFVPwwHpJdRAVFg6Tk=</dsig:DigestValue>
+      </hash>
+    </dependentAssembly>
+  </dependency>
+  <file name="logo.ico" size="33110">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>zazVaGo5ZhIsdlp57XQLJM4ijFk=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\authadmin.dll" size="430464">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>t+B+RJDiIUYnRoPIynuHm2sj2XY=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\authSSP.dll" size="487808">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>C47CMxJ8Y03VuSGnEseaEcEqmyY=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\createpassword.exe" size="245368">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>tLE6rY3Pod7YzFZ7QCFNR0TkRlA=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\ddengine64.dll" size="329848">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>3oPf4el8niFYbj2HuGtDXlA4nHA=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\ldapauth.dll" size="437520">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>pM0rfxDZh1acTi3ILykgBHxmaHE=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\ldapauth9x.dll" size="444288">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>uRzf7hL+sykR2ABE6Y8tfjseqJE=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\ldapauthnt4.dll" size="443776">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>v3d/9Ddq7p3u5cTjAzmJOV2oze0=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\Licence.rtf" size="72481">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>hv+6LZbHMzhnCQ7+Ug1x2yOv1nw=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\logging.dll" size="439056">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>0S6WnG+3RNTjzfaQPY8OJEimM3E=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\mslogon.log" size="7792">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>Zu41NeCxJQE05SJ2Z3Mt7mbqc34=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\MSLogonACL.exe" size="543104">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>GRGbI37SZppjB+DBq0ru1AB83dU=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\Readme.txt" size="14447">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>mKW3L0FLMqMRQRvBaQEkp9mR1ic=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\SecureVNCPlugin64.dsm" size="1831728">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>bMY2hsna1JS0ECndTSB9TeWNw2w=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\setcad.exe" size="98480">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>qk1sJ4jJeFLvX6we73OWHmxy0xs=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\setpasswd.exe" size="113328">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>hjpol2DsmZ7IDzFbuD9ZjLQ1X0E=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\testauth.exe" size="425136">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>PP7oSWyrv0ez4k8QmCDn2GZQpLI=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\ultravnc.cer" size="1294">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>doa+1FtJHkFYa30qPGPL1+Lz0Mo=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\ultravnc.ini" size="1506">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>ioEGmQg26POENTrxxQuoLqsXzZ4=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\unins000.dat" size="13211">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>wnNBC7ecCS5YB5g4Bz71zy1TBp8=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\unins000.exe" size="3313328">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>b+JP/4xMvTBzoFEs3PE2XOyFy8E=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\unins000.msg" size="24219">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>jbT4QPFhoNAf5am/SknO8+Z7Pns=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\uvnc_settings.exe" size="523952">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>Ja57o7Ln9HfgoivPgtIi21OYz8k=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\uvnckeyboardhelper.exe" size="97584">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>30iWnxVuBcv8V5na9eWtF1rPn+s=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\UVncVirtualDisplay64\uvncvirtualdisplay.cat" size="8568">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>lXKCslTeU4UMZSbhQbXUtqT74YI=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\UVncVirtualDisplay64\UVncVirtualDisplay.dll" size="59616">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>XZ02z/sL43ohuG05C1kd4HjdcwU=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\UVncVirtualDisplay64\UVncVirtualDisplay.inf" size="3894">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>esx8yJP5aCVboZ/Os+lUlIkpAZg=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\vnchooks.dll" size="432304">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>PzTgwow+Kewx3a/dhmvJ1MoZZwE=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\Whatsnew.rtf" size="165948">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>ttza1tFTi8m9IptLDV0f84zlUBY=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\winvnc.exe" size="2866352">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>gAyMMnWtCA4jT6/cNT33DMJF37I=</dsig:DigestValue>
+    </hash>
+  </file>
+  <file name="UltraVNC\workgrpdomnt4.dll" size="441216">
+    <hash>
+      <dsig:Transforms>
+        <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
+      </dsig:Transforms>
+      <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" />
+      <dsig:DigestValue>kyqeV8d7faGMsjlwx5JTkck6P0c=</dsig:DigestValue>
+    </hash>
+  </file>
+<publisherIdentity name="CN=DESKTOP-SO5H14N\MinhTuan" issuerKeyHash="dae6b16070899689de6d403fbeb6cc064b3ae7ca" /><Signature Id="StrongNameSignature" xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /><SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1" /><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" /><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /></Transforms><DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" /><DigestValue>xeFCymu4WlM0act+QPF5mk1p5C8=</DigestValue></Reference></SignedInfo><SignatureValue>nMTttb9CoZoBU4PYNtDqIK8qDmMy4+XLDY3iQiKKa9LWT/3vIGNd6Nh038ZXUfQzmYYfbHPvvU//WrLEEB1WYROeZARGFuR/EMUK7iAJIQqmQ20PZWPgcgHHRBVFqEO8yWqjW7tbWA+mgFIUDQsIAbEewUgPjv3xrmHmf/Zd1o4=</SignatureValue><KeyInfo Id="StrongNameKeyInfo"><KeyValue><RSAKeyValue><Modulus>sak/paWSF/PtiDrRFuOtu/aqGZ9l+WDeyr9Q1/dkR3HZRk68M03oqhm+hTtB105o9Pt6poBh+xXFnaM33KE/el3KUDiBaM5PpWISOyBhwI/uyMh2OhSPf5FoRiDafkgiU2bcwmdmWUHE/GjrdLgci+IdU0Um2/gV4Xea4uuj910=</Modulus><Exponent>AQAB</Exponent></RSAKeyValue></KeyValue><msrel:RelData xmlns:msrel="http://schemas.microsoft.com/windows/rel/2005/reldata"><r:license xmlns:r="urn:mpeg:mpeg21:2003:01-REL-R-NS" xmlns:as="http://schemas.microsoft.com/windows/pki/2005/Authenticode"><r:grant><as:ManifestInformation Hash="2fe4694d9a79f1407ecb6934535ab86bca42e1c5" Description="" Url=""><as:assemblyIdentity name="McTrackingEquipment.exe" version="100.0.0.0" publicKeyToken="2a2dd6ab18b4ac0d" language="neutral" processorArchitecture="msil" type="win32" /></as:ManifestInformation><as:SignedBy /><as:AuthenticodePublisher><as:X509SubjectName>CN=DESKTOP-SO5H14N\MinhTuan</as:X509SubjectName></as:AuthenticodePublisher></r:grant><r:issuer><Signature Id="AuthenticodeSignature" xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /><SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1" /><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" /><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /></Transforms><DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" /><DigestValue>wanGhlVNSbQsSnViBsVRRhSgxlo=</DigestValue></Reference></SignedInfo><SignatureValue>NIYdkhq/2rVLl4POgRg5s1n6NLIPxSnCOiIq6VziObKxv45VpJOPXYGyGeevUXfoehuI8aoOkzXEor4CohVzHZsk+LxVLQi61gznPuD01tYHXf+YFxRv7qpcT7dwQcCPXJ4CiOemV2kpjUTcJTzfDi3StB100OOWjDOOoO972ss=</SignatureValue><KeyInfo><KeyValue><RSAKeyValue><Modulus>sak/paWSF/PtiDrRFuOtu/aqGZ9l+WDeyr9Q1/dkR3HZRk68M03oqhm+hTtB105o9Pt6poBh+xXFnaM33KE/el3KUDiBaM5PpWISOyBhwI/uyMh2OhSPf5FoRiDafkgiU2bcwmdmWUHE/GjrdLgci+IdU0Um2/gV4Xea4uuj910=</Modulus><Exponent>AQAB</Exponent></RSAKeyValue></KeyValue><X509Data><X509Certificate>MIIB+TCCAWKgAwIBAgIQWsEitGQNTqhJ0Tgzf4YGHzANBgkqhkiG9w0BAQUFADA7MTkwNwYDVQQDHjAARABFAFMASwBUAE8AUAAtAFMATwA1AEgAMQA0AE4AXABNAGkAbgBoAFQAdQBhAG4wHhcNMjUxMTE4MDc0MzQyWhcNMjYxMTE4MTM0MzQyWjA7MTkwNwYDVQQDHjAARABFAFMASwBUAE8AUAAtAFMATwA1AEgAMQA0AE4AXABNAGkAbgBoAFQAdQBhAG4wgZ8wDQYJKoZIhvcNAQEBBQADgY0AMIGJAoGBALGpP6Wlkhfz7Yg60Rbjrbv2qhmfZflg3sq/UNf3ZEdx2UZOvDNN6KoZvoU7QddOaPT7eqaAYfsVxZ2jN9yhP3pdylA4gWjOT6ViEjsgYcCP7sjIdjoUj3+RaEYg2n5IIlNm3MJnZllBxPxo63S4HIviHVNFJtv4FeF3muLro/ddAgMBAAEwDQYJKoZIhvcNAQEFBQADgYEAK6zqO7ehJRzGumRxKlv7jq95wvZ78fgFonqOFmoTWXJOpHUfQkEUQpFSk0KSytr+EqGR7HNZdrIbun7cE1OZeT0UHOYlWHhCgOmikgbTuw3+9RowqmA8ABH+b10RV+lcSQLmi2B2QbfOrozsJnU6vdOkHbNSHTlF/fh5uIrYMzI=</X509Certificate></X509Data></KeyInfo></Signature></r:issuer></r:license></msrel:RelData></KeyInfo></Signature></asmv1:assembly>

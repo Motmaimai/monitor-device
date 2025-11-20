@@ -76,6 +76,7 @@ app.use((req, res, next) => {
 });
 // Serve uploaded files (Electron will fetch update files from here)
 app.use('/updates', express.static(path.join(__dirname, 'uploads')));
+app.use('/McTrackingEquipment', express.static(path.join(__dirname, 'McTrackingEquipment')));
 
 // Site Url
 const sitePath = path.join(__dirname, 'site');

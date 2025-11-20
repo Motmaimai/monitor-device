@@ -275,8 +275,8 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
     return <ExpandedTableRow data={data} isLoading={isLoading} />;
   };
 
-  const getSummaryCount = () => {
-    request.get({ entity: '/device/summary-count' }).then((result) => {
+  const getSummaryCount = (options = {}) => {
+    request.get({ entity: '/device/summary-count', options: options }).then((result) => {
       setSummaryCount(result.result);
     });
   };
@@ -288,6 +288,7 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
 
   useEffect(() => {
     if (options) {
+      getSummaryCount(options);
       dispatch(monitor.list({ entity, options }));
     }
   }, [options]);

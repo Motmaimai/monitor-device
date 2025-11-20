@@ -1,37 +1,29 @@
 import React, { useEffect, useState } from 'react'
 import { Alert, Button, Card, Col, Divider, FloatButton, Form, Input, Modal, Result, Row, Select } from 'antd';
-import axios from 'axios';
-// import SystemInfo from '../SystemInfo/SystemInfo';
-// import Battery from '../Battery/Battery';
-// import Bluetooth from '../Bluetooth/Bluetooth';
-// import NetworkInterfaces from '../NetworkInterfaces/NetworkInterfaces';
-// import CPU from '../CPU/CPU';
-// import Display from '../Display/Display';
-// import Graphics from '../Graphics/Graphics';
-// import StorageDevices from '../StorageDevices/StorageDevices';
-// import Printers from '../Printers/Printers';
-// import MemoryInfo from '../MemoryInfo/MemoryInfo';
-// import USB from '../USB/USB';
-// import WifiNetworks from '../WifiNetworks/WifiNetworks';
-// import OS from '../OS/OS';
-// import Config from '../Config/Config';
-// import { readConfig, writeConfig } from '../../utils/helpers';
+import SystemInfo from '../SystemInfo/SystemInfo';
+import Battery from '../Battery/Battery';
+import Bluetooth from '../Bluetooth/Bluetooth';
+import NetworkInterfaces from '../NetworkInterfaces/NetworkInterfaces';
+import CPU from '../CPU/CPU';
+import Display from '../Display/Display';
+import Graphics from '../Graphics/Graphics';
+import StorageDevices from '../StorageDevices/StorageDevices';
+import Printers from '../Printers/Printers';
+import MemoryInfo from '../MemoryInfo/MemoryInfo';
+import USB from '../USB/USB';
+import WifiNetworks from '../WifiNetworks/WifiNetworks';
+import OS from '../OS/OS';
+import Config from '../Config/Config';
 import { CloudUploadOutlined, SettingOutlined } from '@ant-design/icons';
+import request from '../../utils/request';
 const pjson = require('../../../package.json');
-// const si = window.require('systeminformation');
-
-// const { getInstalledApps } = window.require('get-installed-apps');
-// const { ipcRenderer } = window.require('electron');
 
 const Home = () => {
     const [loading, setLoading] = useState(false);
-    const [visible, setVisible] = useState(false);
     const [connecting, setConnecting] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isAdmin, setIsAdmin] = useState(false);
     const [html, setHtml] = useState();
-    const [type, setType] = useState('success');
-    const [message, setMessage] = useState('');
     const [factory, setFactory] = useState();
     const [part, setPart] = useState();
     const [config, setConfig] = useState();
@@ -63,78 +55,28 @@ const Home = () => {
         printer: '*',
         usb: '*'
     }
-
-    const handleGetApi = (url) => {
-        return axios.get(`${config?.server}/${url}`);
-    }
-    const handlePostApi = (url, data = null) => {
-        return axios.post(`${config?.server}/${url}`, data);
-    }
    
     const onFinish = (values) => {
-        // writeConfig(values);
         setLoading(true);
-        // si.get(obj)
-        // .then(system => {
-        //     getInstalledApps().then(apps => {
-        //         let info = {
-        //             ...system,
-        //             program     :   apps,
-        //             info        :   {
-        //                 ...config,
-        //                 ...values
-        //             }
-        //         }
-        //         handlePostApi('api-public/device/create', info).then((response) => {
-        //             if(response.data.success){
-        //                 let history = {
-        //                     ...info,
-        //                     device: response.data.result._id
-        //                 }
-        //                 // writeConfig({
-        //                 //     device: response.data.result._id
-        //                 // });
-        //                 handlePostApi('api-public/device-history/create', history).then((response) => {
-        //                     setLoading(false);
-        //                     setVisible(true);
-        //                     setType('success');
-        //                     setMessage('Data download successful')
-        //                 }).catch((error) => {
-        //                     setLoading(false);
-        //                     setVisible(true);
-        //                     setType('error');
-        //                     setMessage('Data download failed')
-        //                 });
-        //             }
-        //         }).catch((error) => {
-        //             setLoading(false);
-        //             setVisible(true);
-        //             setType('error');
-        //             setMessage('Data download failed')
-        //         });
-        //     })
-            
-        // }).catch((error) => {
-        //     setLoading(false);
-        //     setVisible(true);
-        //     setType('error');
-        //     setMessage('Unable to access device information')
-        // });
+        request.post({entity: 'information', jsonData: values}).then((result)=>{
+            setLoading(false);
+        })
     };
 
     const onCheckAdmin = (values) => {
-        handleGetApi('api-public/setting/readBySettingKey/client_password').then((response) => {
-            const result = response.data.result;
-            setIsAdmin(values.password === result.settingValue);
-            if(values.password !== result.settingValue){
+        request.get({entity: 'client-password', isUrl: true}).then((result)=>{
+            const data = result.result;
+            if(values.password !== data.settingValue){
                 formAdmin.setFields([
-                {
-                    name: 'password',
-                    errors: ['Password is incorrect, please re-enter.'],
-                }
-            ]);
+                    {
+                        name: 'password',
+                        errors: ['Password is incorrect, please re-enter.']
+                    }
+                ]);
+            }else{
+                setIsAdmin(true);
             }
-        })
+        });
     }
 
     const onFinishFailed = (errorInfo) => {
@@ -142,56 +84,56 @@ const Home = () => {
     };  
 
     const openModal = (key) =>{
-        // setIsModalOpen(true);
-        // switch (key) {
-        //     case 'audio':
-        //         setHtml(<SystemInfo />);
-        //         break;
-        //     case 'battery':
-        //         setHtml(<Battery />);
-        //         break;
-        //     case 'bluetooth':
-        //         setHtml(<Bluetooth />);
-        //         break;
-        //     case 'computer-networks':
-        //         setHtml(<NetworkInterfaces />);
-        //         break;
-        //     case 'cpu':
-        //         setHtml(<CPU />);
-        //         break;
-        //     case 'display':
-        //         setHtml(<Display />);
-        //         break;
-        //     case 'gpu':
-        //         setHtml(<Graphics />);
-        //         break;
-        //     case 'hdd':
-        //         setHtml(<StorageDevices />);
-        //         break;
-        //     case 'printer':
-        //         setHtml(<Printers />);
-        //         break;
-        //     case 'ram':
-        //         setHtml(<MemoryInfo />);
-        //         break;
-        //     case 'system-info':
-        //         setHtml(<SystemInfo />);
-        //         break;
-        //     case 'usb':
-        //         setHtml(<USB />);
-        //         break;
-        //     case 'wifi':
-        //         setHtml(<WifiNetworks />);
-        //         break;
-        //     case 'windows':
-        //         setHtml(<OS />);
-        //         break;
-        //     case 'config':
-        //         setHtml(<Config />);
-        //         break;
-        //     default:
-        //         break;
-        // }
+        setIsModalOpen(true);
+        switch (key) {
+            case 'audio':
+                setHtml(<SystemInfo />);
+                break;
+            case 'battery':
+                setHtml(<Battery />);
+                break;
+            case 'bluetooth':
+                setHtml(<Bluetooth />);
+                break;
+            case 'computer-networks':
+                setHtml(<NetworkInterfaces />);
+                break;
+            case 'cpu':
+                setHtml(<CPU />);
+                break;
+            case 'display':
+                setHtml(<Display />);
+                break;
+            case 'gpu':
+                setHtml(<Graphics />);
+                break;
+            case 'hdd':
+                setHtml(<StorageDevices />);
+                break;
+            case 'printer':
+                setHtml(<Printers />);
+                break;
+            case 'ram':
+                setHtml(<MemoryInfo />);
+                break;
+            case 'system-info':
+                setHtml(<SystemInfo />);
+                break;
+            case 'usb':
+                setHtml(<USB />);
+                break;
+            case 'wifi':
+                setHtml(<WifiNetworks />);
+                break;
+            case 'windows':
+                setHtml(<OS />);
+                break;
+            case 'config':
+                setHtml(<Config />);
+                break;
+            default:
+                break;
+        }
         
     }
 
@@ -199,52 +141,38 @@ const Home = () => {
         setIsModalOpen(false);
     }
 
-    const getData = () => {
+    const getData = async () => {
         setConnecting(true);
-        let url_factory = 'api-public/factory/listAll';
-        let url_part = 'api-public/part/listAll';
-        axios.get(`${config?.server}/${url_factory}`).then((res) => {
-            let result = res.data.result;
-            setFactory(result.map((x) => {
+        await request.get({entity: 'factory', isUrl : true}).then((result)=>{
+            const data = result.result;
+            setFactory(data.map((x) => {
                 return {
                     value: x._id,
                     label: x.name
                 }
             }))
-        }).catch((error) => {
-            setLoading(false);
-            setConnecting(false);
         });
-        axios.get(`${config?.server}/${url_part}`).then((res) => {
-            let result = res.data.result;
-            setPart(result.map((x) => {
+        request.get({entity: 'part',  isUrl : true}).then((result)=>{
+            const data = result.result;
+            setPart(data.map((x) => {
                 return {
                     value: x._id,
-                    label: x.name,
+                    label: x.name
                 }
             }))
-        }).catch((error) => {
-            setLoading(false);
-            setConnecting(false);
         });
     }
 
     const getInformation = async () => {
-        try {
-            // const result = await ipcRenderer.invoke('information-computer');
-            // setInformation(result)
-        } catch (err) {
-            console.error('Error:', err);
-        }
+        window.clientAPI.informationComputer().then(result => {
+            setInformation(result)
+        });
+        
     }
 
     useEffect(() => {
         getInformation();
-        // setConfig(readConfig());
         getData();
-        // writeConfig({
-        //     version : pjson.version
-        // });
     },[])
 
     useEffect(() => {
@@ -270,11 +198,8 @@ const Home = () => {
     }, []);
 
     useEffect(() => {
-        window.clientAPI.versions().then(version => {
-            console.log("Version:", version);
-        });
-         window.clientAPI.requestConfig().then(config => {
-            console.log("CONFIG:", config);
+        window.clientAPI.requestConfig().then(config => {
+            setConfig(config);
         });
     }, []);
 
@@ -495,9 +420,6 @@ const Home = () => {
                             </Col>
                         </Row>
                     </Form>
-                {visible && (
-                    <Alert message={message} type={type} />
-                )}
                 </Card>
             )}
             <FloatButton icon={<SettingOutlined />} onClick={() => {

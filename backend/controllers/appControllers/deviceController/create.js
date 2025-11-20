@@ -101,6 +101,7 @@ const createW7 = async (req, res) => {
 
     let result;
     let data = {
+      location: req.body.location,
       info: {},
       cpu: {},
       cpuCache: {},

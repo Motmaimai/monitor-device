@@ -5,6 +5,7 @@ const update = async (req, res) => {
   try {
     let updates = {
       role: req.body.role,
+      username: req.body.username,
       email: req.body.email,
       name: req.body.name,
       surname: req.body.surname,
@@ -34,6 +35,7 @@ const update = async (req, res) => {
       result: {
         _id: result._id,
         enabled: result.enabled,
+        username: result.username,
         email: result.email,
         name: result.name,
         surname: result.surname,

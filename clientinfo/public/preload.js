@@ -11,10 +11,8 @@ const {
 process.once("loaded", () => {
   contextBridge.exposeInMainWorld("versions", process.versions);
   contextBridge.exposeInMainWorld("clientAPI", {
-    versions: () =>  () => {
-      return process.versions;
-    },
     requestConfig: () => ipcRenderer.invoke("get-config"),
+    informationComputer: () => ipcRenderer.invoke("information-computer"),
     updateConfig: (data) => ipcRenderer.invoke("set-config", data),
   });
 });

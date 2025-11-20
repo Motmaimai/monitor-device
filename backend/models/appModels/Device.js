@@ -6,6 +6,10 @@ const deviceSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  location: {
+    type: String,
+    default: 'electron',
+  },
   isOnline: {
     type: Boolean,
     default: false,

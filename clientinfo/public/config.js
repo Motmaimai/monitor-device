@@ -1,6 +1,7 @@
 const { app } = require("electron");
 const fs = require("fs");
 const path = require("path");
+const pjson = require('../package.json');
 
 function getConfigPath() {
   const folder = app.getPath("userData");
@@ -17,7 +18,15 @@ function readConfig() {
 
 function writeConfig(data) {
   const configFile = getConfigPath();
-  fs.writeFileSync(configFile, JSON.stringify(data, null, 2));
+  const old = readConfig();
+  fs.writeFileSync(configFile, JSON.stringify({...old, ...data}, null, 2));
 }
 
-module.exports = { readConfig, writeConfig };
+function init() {
+  writeConfig({
+    server: 'http://100.100.155.248:8000',
+    version: pjson.version
+  })
+}
+
+module.exports = { readConfig, writeConfig, init };

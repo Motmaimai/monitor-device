@@ -3,17 +3,10 @@ const { getInstalledApps } = require('get-installed-apps');
 const express = require('express');
 const cors = require('cors');
 const app = express();
-const { readConfig } = require('./helpers')
 const notifier = require("node-notifier");
 const path = require("path");
-
-const corsOptions = {
-  origin: 'http://localhost', // Replace with your frontend URL
-  methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-  credentials: true, // If you need to send cookies with CORS requests
-  optionsSuccessStatus: 204 // Some legacy browsers (IE11, various SmartTVs) choke on 200
-};
-
+const axios = require('axios');
+const { writeConfig, readConfig } = require('./config');
 
 app.use(cors());
 
@@ -52,6 +45,16 @@ const showWinNotification = (message) => {
     timeout: 5,
   });
 }
+const handleGetApi = (url) => {
+    const config = readConfig();
+    return axios.get(`${config?.server}/${url}`);
+}
+
+const handlePostApi = (url, data = null) => {
+    const config = readConfig();
+    return axios.post(`${config?.server}/${url}`, data);
+}
+
 // Middleware to parse JSON request bodies
 app.use(express.json());
 
@@ -66,6 +69,100 @@ app.get('/config', (req, res) => {
         result : config
     });
 })
+
+app.get('/client-password', async (req, res) => {
+    const url = 'api-public/setting/readBySettingKey/client_password';
+    handleGetApi(url).then((response) => {
+        const result = response.data.result;
+        res.status(200).json({
+            result : result,
+            success: true,
+            message: 'Required client password success !',
+        });
+    })
+});
+
+app.post('/information', (req, res) => {
+    const config = readConfig();
+    let info = {
+        ...config,
+        ...req.body
+    }
+    writeConfig(info);
+    si.get(obj)
+    .then(system => {
+        getInstalledApps().then(apps => {
+        let device = {
+            ...system,
+            program: apps,
+            info: info
+        }
+     
+        handlePostApi('api-public/device/create', device).then((response) => {
+            if (response.data.success) {
+                let history = {
+                ...device,
+                device: response.data.result._id
+                }
+                writeConfig({
+                    device: response.data.result._id
+                });
+                
+                handlePostApi('api-public/device-history/create', history).then((response) => {
+                    res.status(200).json({
+                        result : 'Update information success !!',
+                        success: true,
+                        message: 'Update information success !!',
+                    });
+                }).catch((error) => {
+                    res.status(500).json({
+                        result : 'Update information fail !!',
+                        success: false,
+                        message: 'Update information fail !!',
+                    });
+                });
+                
+            }
+        }).catch((error) => {
+            res.status(200).json({
+                result : 'Update information fail !!',
+                success: false,
+                message: 'Update information fail !!',
+            });
+        });
+    })
+    })
+});
+
+app.get('/factory', (req, res) => {
+    handleGetApi('api-public/factory/listAll').then((response) => {
+        const result = response.data.result;
+        res.status(200).json({
+            result : result,
+            success: true,
+            message: 'Required factory info success !',
+        });
+    })
+});
+
+app.get('/part', (req, res) => {
+    handleGetApi('api-public/part/listAll').then((response) => {
+        const result = response.data.result;
+         res.status(200).json({
+            result : result
+        });
+    })
+});
+
+app.post('/system', (req, res) => {
+    const obj = req.body;
+    si.get(obj)
+    .then(system => {
+        res.status(200).json({
+            result : system
+        });
+    })
+});
 
 app.get('/systeminformation', (req, res) => {
     si.get(obj)

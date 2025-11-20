@@ -39,6 +39,7 @@ export default function UpdatePassword({ config }) {
   const showCurrentRecord = () => {
     readBox.open();
   };
+
   useEffect(() => {
     if (isSuccess) {
       form.resetFields();
@@ -64,7 +65,7 @@ export default function UpdatePassword({ config }) {
             rules={[
               {
                 required: true,
-                len: 8,
+                min: 8,
               },
             ]}
           >

@@ -18,6 +18,11 @@ const toolVersionSchema = new mongoose.Schema({
   note: {
     type: String,
   },
+  windows: {
+    type: String,
+    default: 'windows10',
+    enum: ['windows7', 'windows10'],
+  },
   updated: {
     type: Date,
     default: Date.now,

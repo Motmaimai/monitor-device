@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react'
 import { Alert, Button, Card, Form, Input } from 'antd';
-import { readConfig, writeConfig } from '../../utils/helpers';
 import { SettingOutlined } from '@ant-design/icons';
 const Config = () => {
     const [loading, setLoading] = useState(false);
@@ -12,7 +11,7 @@ const Config = () => {
     const api_url = config?.server ? config?.server : 'http://100.100.155.248:8000';
 
     const onFinish = (values) => {
-        writeConfig(values);
+        window.clientAPI.updateConfig(values);
     };
 
     const onFinishFailed = (errorInfo) => {
@@ -20,7 +19,9 @@ const Config = () => {
     };  
 
     useEffect(() => {
-        setConfig(readConfig());
+        window.clientAPI.requestConfig().then(config => {
+            setConfig(config);
+        });
     },[])
 
     useEffect(() => {
