@@ -3,10 +3,24 @@ import { Form, Input, Row, Col, DatePicker, Switch } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
 import AutoCompleteAsync from '@/components/AutoCompleteAsync';
+import { useSelector } from 'react-redux';
+import { selectAuth } from '@/redux/auth/selectors';
 const { RangePicker } = DatePicker;
 
 export default function DeviceSearchForm() {
+  const { current: authCurrent } = useSelector(selectAuth);
+  const [disableFactory, setDisableFactory] = useState(false);
+  const [disablePart, setDisablePart] = useState(false);
   const translate = useLanguage();
+
+  useEffect(() => {
+    if (authCurrent.option) {
+      authCurrent.option.forEach((element) => {
+        if (element.key === 'part') setDisablePart(true);
+        if (element.key === 'factory') setDisableFactory(true);
+      });
+    }
+  }, [authCurrent]);
 
   return (
     <>
@@ -23,12 +37,22 @@ export default function DeviceSearchForm() {
         </Col>
         <Col className="gutter-row" span={6}>
           <Form.Item label={translate('factory')} name="factory">
-            <AutoCompleteAsync entity={'factory'} displayLabels={['name']} searchFields={'name'} />
+            <AutoCompleteAsync
+              disabled={disableFactory}
+              entity={'factory'}
+              displayLabels={['name']}
+              searchFields={'name'}
+            />
           </Form.Item>
         </Col>
         <Col className="gutter-row" span={6}>
           <Form.Item label={translate('part')} name="part">
-            <AutoCompleteAsync entity={'part'} displayLabels={['name']} searchFields={'name'} />
+            <AutoCompleteAsync
+              disabled={disablePart}
+              entity={'part'}
+              displayLabels={['name']}
+              searchFields={'name'}
+            />
           </Form.Item>
         </Col>
         <Col className="gutter-row" span={6}>

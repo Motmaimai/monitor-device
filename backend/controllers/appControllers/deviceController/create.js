@@ -388,6 +388,7 @@ const createW10 = async (req, res) => {
     let result;
     // Creating a new document in the collection
     const id = body.info?.device;
+    delete body.info.device;
     const serial = body.osInfo?.serial;
     const network = body.networkInterfaces.find((x) => {
       return x.default;
@@ -405,7 +406,7 @@ const createW10 = async (req, res) => {
       body.softwareInfringement = true;
     }
     body.isOnline = true;
-    delete body.info.device;
+
     if (id) {
       let device = await Model.findOne({ _id: id, removed: false });
       if (!device) {

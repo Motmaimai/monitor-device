@@ -31,6 +31,21 @@ const deviceHistorySchema = new mongoose.Schema({
       trim: true,
     },
   },
+  windowsKey: {
+    type: Object,
+  },
+  office: [
+    {
+      productName: {
+        type: String,
+        trim: true,
+      },
+      last5Key: {
+        type: String,
+        trim: true,
+      },
+    },
+  ],
   cpu: {
     type: Object,
   },
@@ -110,13 +125,13 @@ const deviceHistorySchema = new mongoose.Schema({
   },
 });
 
-deviceHistorySchema.pre('save', function(next) {
+deviceHistorySchema.pre('save', function (next) {
   this.updated = new Date();
   this.created = new Date();
   next();
 });
 
-deviceHistorySchema.pre('findOneAndUpdate', function(next) {
+deviceHistorySchema.pre('findOneAndUpdate', function (next) {
   this.set({ updated: new Date() });
   next();
 });

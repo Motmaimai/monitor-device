@@ -6,6 +6,7 @@ import useDebounce from '@/hooks/useDebounce';
 import { Select, Empty } from 'antd';
 
 export default function AutoCompleteAsync({
+  disabled = false,
   entity,
   displayLabels,
   searchFields,
@@ -105,6 +106,7 @@ export default function AutoCompleteAsync({
 
   return (
     <Select
+      disabled={disabled}
       loading={isLoading}
       showSearch
       allowClear

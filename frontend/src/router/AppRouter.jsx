@@ -19,11 +19,6 @@ const EmailUpdate = lazy(() => import('@/pages/Email/EmailUpdate'));
 const AdvancedSettings = lazy(() => import('@/pages/AdvancedSettings'));
 const Profile = lazy(() => import('@/pages/Profile'));
 
-const Offer = lazy(() => import('@/pages/Offer/index'));
-const OfferCreate = lazy(() => import('@/pages/Offer/OfferCreate'));
-const OfferRead = lazy(() => import('@/pages/Offer/OfferRead'));
-const OfferUpdate = lazy(() => import('@/pages/Offer/OfferUpdate'));
-
 const Device = lazy(() => import('@/pages/Device/index'));
 const DeviceCreate = lazy(() => import('@/pages/Device/DeviceCreate'));
 const DeviceRead = lazy(() => import('@/pages/Device/DeviceRead'));
@@ -32,6 +27,8 @@ const DeviceMonitor = lazy(() => import('@/pages/Device/DeviceMonitor'));
 const DeviceHistory = lazy(() => import('@/pages/Device/DeviceHistory'));
 
 const SoftwareDevice = lazy(() => import('@/pages/SoftwareDevice'));
+const OfficeDevice = lazy(() => import('@/pages/OfficeDevice'));
+const WindowsDevice = lazy(() => import('@/pages/WindowsDevice'));
 const SoftwareCheck = lazy(() => import('@/pages/SoftwareCheck'));
 const ToolVersion = lazy(() => import('@/pages/ToolVersion'));
 const Factory = lazy(() => import('@/pages/Factory'));
@@ -50,6 +47,29 @@ const trackerRouter = [
   {
     path: '/tracking',
     element: <Tracking />,
+  },
+  {
+    path: '/device',
+    element: <Device />,
+  },
+  // SOFTWARE DEVICE
+  {
+    path: '/software-device',
+    element: <SoftwareDevice />,
+  },
+  // OFFICE DEVICE
+  {
+    path: '/office-device',
+    element: <OfficeDevice />,
+  },
+  // WINDOWS DEVICE
+  {
+    path: '/windows-device',
+    element: <WindowsDevice />,
+  },
+  {
+    path: '/',
+    element: <Dashboard />,
   },
   {
     path: '*',
@@ -106,23 +126,6 @@ const adminRouter = [
     path: '/profile',
     element: <Profile />,
   },
-  // Offer
-  {
-    path: '/offer',
-    element: <Offer />,
-  },
-  {
-    path: '/offer/create',
-    element: <OfferCreate />,
-  },
-  {
-    path: '/offer/read/:id',
-    element: <OfferRead />,
-  },
-  {
-    path: '/offer/update/:id',
-    element: <OfferUpdate />,
-  },
   // DEVICE
   {
     path: '/device',
@@ -152,6 +155,16 @@ const adminRouter = [
   {
     path: '/software-device',
     element: <SoftwareDevice />,
+  },
+  // OFFICE DEVICE
+  {
+    path: '/office-device',
+    element: <OfficeDevice />,
+  },
+  // WINDOWS DEVICE
+  {
+    path: '/windows-device',
+    element: <WindowsDevice />,
   },
   // SOFTWARE CHECK
   {

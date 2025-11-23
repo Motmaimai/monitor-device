@@ -1,37 +1,68 @@
 // Module to control the application lifecycle and the native browser window.
-const fs = require("fs");
 const { app, BrowserWindow, protocol, ipcMain, shell, screen, Tray, Menu  } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const os = require('os');
 const path = require("path");
 const { exec } = require("child_process");
 const { readConfig, writeConfig } = require("./config");
-
+const { writeFileSync } = require("fs");
 let mainWindow;
 
 function createTaskScheduler() {
-  const exePath = process.execPath; // đường dẫn .exe sau build
-  const taskName = "ITTeamTrackingTool";
+  const old = "ITTeamTrackingTool";
 
+  exec(`schtasks /Query /TN "${old}"`, (err) => {
+    if (!err) {
+      const ps = `Start-Process schtasks -Verb RunAs -ArgumentList '/Delete /TN "${old}" /F'`;
+      exec(`powershell -Command "${ps}"`, (error) => {
+        console.log(`powershell -Command "${ps}"`);
+        if (error) {
+          console.log("❌ Lỗi xóa Task:", error.message);
+          return;
+        }
+        console.log("✅ Xóa Task thành công.");
+      });
+      return;
+    }
+  });
+  
+  const taskName = "ITTeamTrackingToolStart";
+  
   exec(`schtasks /Query /TN "${taskName}"`, (err) => {
     if (!err) {
       console.log("✅ Task đã tồn tại.");
       return;
     }
+    const exePath = process.execPath; // ví dụ: C:\Program Files\MyApp\app.exe
     
-    const psCommand = `powershell -NoProfile -NoLogo -Command "Start-Process schtasks -ArgumentList '/CREATE /TN ${taskName} /TR \"\"\"\"${exePath}\"\"\"\" /SC ONLOGON /RL HIGHEST /F' -Verb RunAs"`;
+    // CMD command để tạo task
+    const taskCmd = `schtasks /Create /TN "${taskName}" /TR "cmd.exe /c start \\"\\" \\"${exePath}\\"" /SC ONLOGON /RL HIGHEST /F`;
 
-    exec(psCommand, (error, stdout, stderr) => {
-      if (error) {
-        console.log("❌ Lỗi tạo Task:", error.message);
-        return;
-      }
-      console.log("✅ Đã tạo Task thành công (với đường dẫn có dấu cách).");
-    });
+    const folder = app.getPath("userData");
+    const cmdFile = path.join(folder, "create_task.cmd");
+    // Tạo file .cmd tạm
+    writeFileSync(cmdFile, taskCmd);
+
+    // Chạy file .cmd với quyền admin
+    const ps = `Start-Process -FilePath "${cmdFile}" -Verb RunAs`;
+
+    console.log("Running:", ps);
+    exec(`powershell -Command "${ps}"`, (error, stdout, stderr) => {
+    if (error) {
+      console.error("❌ Lỗi tạo Task:", error.message);
+      console.error(stderr);
+      return;
+    }
+    console.log(stdout);
+    console.log("🎉 Tạo task thành công!");
   });
+  });
+  
+  
 }
 
 // Create the native browser window.
+
 function createWindow() {
   const { width: screenWidth, height: screenHeight } = screen.getPrimaryDisplay().workAreaSize
   
@@ -155,8 +186,9 @@ function checkForUpdatesSilent() {
     console.log("🔄 Có bản cập nhật mới — đang tải ngầm...");
   });
 
-  autoUpdater.on("update-downloaded", (info) => {
+  autoUpdater.on("update-downloaded", async (info) => {
     console.log("✅ Bản cập nhật đã tải xong, sẽ cài khi thoát ứng dụng.");
+
     installAndRestart();
   });
 

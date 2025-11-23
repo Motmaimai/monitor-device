@@ -16,8 +16,11 @@ import defaultIcon from '@/style/images/softwareIcons/default.png';
 import { ProTable } from '@ant-design/pro-components';
 import { Excel } from 'antd-table-saveas-excel';
 import AutoCompleteAsync from '@/components/AutoCompleteAsync';
+import { useSelector } from 'react-redux';
+import { selectAuth } from '@/redux/auth/selectors';
 
 export default function SoftwareList() {
+  const { current: authCurrent } = useSelector(selectAuth);
   const translate = useLanguage();
   const [dataSource, setDataSource] = useState();
   const [totalSortWare, setTotalSortWare] = useState(0);
@@ -25,10 +28,8 @@ export default function SoftwareList() {
   const [options, setOptions] = useState({});
   const [loading, setLoading] = useState(true);
   const [form] = Form.useForm();
-
-  useEffect(() => {
-    getData();
-  }, []);
+  const [disableFactory, setDisableFactory] = useState(false);
+  const [disablePart, setDisablePart] = useState(false);
 
   const getData = () => {
     request.get({ entity: 'device/software-device' }).then((res) => {
@@ -51,13 +52,15 @@ export default function SoftwareList() {
     const data = dataSource.map((x) => {
       let ip = '';
       x.devices.forEach((element) => {
-        ip += element.hostname + '\n';
+        ip += element.hostname + element.ip4 + '\n';
       });
+
       return {
         ...x,
         devices: ip,
       };
     });
+
     excel
       .addSheet(`${'software'}`)
       .addColumns(col)
@@ -69,8 +72,6 @@ export default function SoftwareList() {
   const onSubmit = (fieldsValue) => {
     if (fieldsValue?.factory || fieldsValue?.part) {
       setOptions(fieldsValue);
-    } else {
-      getData();
     }
     if (fieldsValue.name) {
       let data = dataSource.filter((x) => x.name.includes(fieldsValue.name));
@@ -84,6 +85,14 @@ export default function SoftwareList() {
       setDataSource(data);
     } else {
       getData();
+    }
+  };
+
+  const handleSelected = (value, key) => {
+    if (key == 'part') {
+      setOptions({ ...options, part: value });
+    } else if (key == 'factory') {
+      setOptions({ ...options, factory: value });
     }
   };
 
@@ -121,7 +130,7 @@ export default function SoftwareList() {
         record.forEach((element) => {
           html.push(
             <p key={`${uniqueId()}`} style={{ margin: '0px' }}>
-              {element}
+              {element + '\n'}
             </p>
           );
         });
@@ -142,6 +151,7 @@ export default function SoftwareList() {
 
   useEffect(() => {
     if (options?.factory || options?.part) {
+      setLoading(true);
       request.get({ entity: 'device/software-device', options: options }).then((res) => {
         const data = res.result.map((x, i) => {
           return {
@@ -154,6 +164,26 @@ export default function SoftwareList() {
       });
     }
   }, [options]);
+
+  useEffect(() => {
+    if (authCurrent.option.length > 0) {
+      let option = {};
+      authCurrent.option.forEach((element) => {
+        form.setFieldValue(element.key, element.value);
+        if (element.key === 'part') {
+          setDisablePart(true);
+          option.part = element.value;
+        }
+        if (element.key === 'factory') {
+          setDisableFactory(true);
+          option.factory = element.value;
+        }
+      });
+      setOptions(option);
+    } else {
+      getData();
+    }
+  }, [authCurrent]);
 
   useEffect(() => {
     if (dataSource) {
@@ -175,15 +205,27 @@ export default function SoftwareList() {
             <Col className="gutter-row" span={6}>
               <Form.Item label={translate('factory')} name="factory">
                 <AutoCompleteAsync
+                  disabled={disableFactory}
                   entity={'factory'}
                   displayLabels={['name']}
                   searchFields={'name'}
+                  onChange={(value) => {
+                    handleSelected(value, 'factory');
+                  }}
                 />
               </Form.Item>
             </Col>
             <Col className="gutter-row" span={6}>
               <Form.Item label={translate('part')} name="part">
-                <AutoCompleteAsync entity={'part'} displayLabels={['name']} searchFields={'name'} />
+                <AutoCompleteAsync
+                  disabled={disablePart}
+                  entity={'part'}
+                  displayLabels={['name']}
+                  searchFields={'name'}
+                  onChange={(value) => {
+                    handleSelected(value, 'part');
+                  }}
+                />
               </Form.Item>
             </Col>
             <Col className="gutter-row" span={4}>
@@ -192,6 +234,7 @@ export default function SoftwareList() {
                   <Button
                     onClick={() => {
                       form.resetFields();
+                      setOptions({});
                       onSubmit();
                     }}
                     icon={<ClearOutlined />}
@@ -241,7 +284,9 @@ export default function SoftwareList() {
                 dataSource={record.devices}
                 renderItem={(item) => (
                   <List.Item>
-                    <Link to={`/device/read/${item.deviceId}`}>{item.hostname}</Link>
+                    <Link to={`/device/read/${item.deviceId}`}>
+                      {item.hostname} - {item.ip4} : {item.factory} - {item.part}
+                    </Link>
                   </List.Item>
                 )}
               />

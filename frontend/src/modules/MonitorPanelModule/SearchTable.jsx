@@ -6,10 +6,12 @@ import { generate as uniqueId } from 'shortid';
 import Loading from '@/components/Loading';
 
 import { ClearOutlined, SearchOutlined } from '@ant-design/icons';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useMonitorContext } from '@/context/monitor';
+import { selectAuth } from '@/redux/auth/selectors';
 
 export default function SearchTable({ config, SearchForm, onSubmit }) {
+  const { current: authCurrent } = useSelector(selectAuth);
   const { state, monitorContextAction } = useMonitorContext();
   const { optionSearch } = monitorContextAction;
   const { searchOption } = state;
@@ -22,8 +24,6 @@ export default function SearchTable({ config, SearchForm, onSubmit }) {
   const dispatch = useDispatch();
 
   const handelSearch = (value) => {
-    console.log(value);
-
     Object.keys(value).forEach((key) => {
       if (value[key] === undefined || value[key] === null || value[key] === false) {
         delete value[key];
@@ -44,6 +44,18 @@ export default function SearchTable({ config, SearchForm, onSubmit }) {
       }
     }
   }, [searchOption]);
+
+  useEffect(() => {
+    if (authCurrent.option) {
+      let option = {};
+      authCurrent.option.forEach((element) => {
+        form.setFieldValue(element.key, element.value);
+        if (element.key === 'part') option.part = element.value;
+        if (element.key === 'factory') option.factory = element.value;
+      });
+      optionSearch.set(option);
+    }
+  }, [authCurrent]);
 
   return (
     <>

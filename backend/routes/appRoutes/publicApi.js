@@ -30,7 +30,6 @@ router
   .get(catchErrors(settingController.readBySettingKey));
 
 router.route('/device/software-device').get(catchErrors(deviceController.softwareDevice));
-
 router.route('/device-history/scanChange').get(catchErrors(deviceHistoryController.scanChange));
 
 module.exports = router;

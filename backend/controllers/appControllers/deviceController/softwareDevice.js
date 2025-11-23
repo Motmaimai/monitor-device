@@ -12,8 +12,6 @@ function normalizeAppName(name = '') {
 }
 
 const ignorePublishers = [
-  // 'Microsoft Corporation',
-  // 'Microsoft',
   'Intel Corporation',
   'Realtek Semiconductor',
   'Advanced Micro Devices',
@@ -32,7 +30,6 @@ const ignoreKeywords = [
   'edge',
   'defender',
   'package',
-  // 'tool',
   'support',
   'vc_redist',
   'ni ',
@@ -60,12 +57,52 @@ const softwareDevice = async (req, res) => {
           ...partFilter,
         },
       },
+      //  Join sang bảng factories
+      {
+        $lookup: {
+          from: 'factories',
+          localField: 'info.factory',
+          foreignField: '_id', // nếu devices.factory === factories._id
+          as: 'factoryInfo',
+        },
+      },
+      { $unwind: { path: '$factoryInfo', preserveNullAndEmptyArrays: true } },
+      //  Join sang bảng parts
+      {
+        $lookup: {
+          from: 'parts',
+          localField: 'info.part',
+          foreignField: '_id', // nếu devices.part === parts._id
+          as: 'partInfo',
+        },
+      },
+      { $unwind: { path: '$partInfo', preserveNullAndEmptyArrays: true } },
+
       { $unwind: '$program' },
       {
         $project: {
           deviceId: '$_id',
           hostname: '$osInfo.hostname',
-          ip4: '$networkInterfaces.ip4',
+          ip4: {
+            $let: {
+              vars: {
+                mainNet: {
+                  $first: {
+                    $filter: {
+                      input: '$networkInterfaces',
+                      as: 'ni',
+                      cond: { $eq: ['$$ni.default', true] },
+                    },
+                  },
+                },
+              },
+              in: {
+                $ifNull: ['$$mainNet.ip4', null],
+              },
+            },
+          },
+          factory: '$factoryInfo.name',
+          part: '$partInfo.name',
           appPublisher: '$program.Publisher',
           rawName: { $ifNull: ['$program.DisplayName', '$program.appName'] },
           appIdentifier: '$program.appIdentifier',
@@ -111,7 +148,10 @@ const softwareDevice = async (req, res) => {
       if (item.deviceId) {
         entry.devices.set(String(item.deviceId), {
           deviceId: String(item.deviceId),
-          hostname: `${item.hostname} - ${item.ip4[0]}` || '',
+          hostname: item.hostname,
+          ip4: item.ip4,
+          factory: item.factory,
+          part: item.part,
         });
       }
     }

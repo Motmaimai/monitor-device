@@ -3,6 +3,8 @@ import { MinusCircleOutlined, PlusOutlined, UploadOutlined } from '@ant-design/i
 import { message, Upload, Button } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
+import { useState } from 'react';
+import AutoCompleteAsync from '@/components/AutoCompleteAsync';
 
 const beforeUpload = (file) => {
   const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
@@ -18,6 +20,10 @@ const beforeUpload = (file) => {
 
 export default function AdminForm({ isUpdateForm = false }) {
   const translate = useLanguage();
+  const [role, setRole] = useState();
+  const handlerChangeRole = (value) => {
+    setRole(value);
+  };
   return (
     <>
       {' '}
@@ -90,7 +96,7 @@ export default function AdminForm({ isUpdateForm = false }) {
           },
         ]}
       >
-        <Select>
+        <Select onChange={handlerChangeRole}>
           <Select.Option value="admin">{translate('admin_super_admin')}</Select.Option>
           <Select.Option value="staffAdmin">{translate('staff_admin_crud')}</Select.Option>
           <Select.Option value="staff">{translate('staff_cru')}</Select.Option>
@@ -123,37 +129,19 @@ export default function AdminForm({ isUpdateForm = false }) {
           </>
         )}
       </Form.List>
-      <Divider orientation="left">{translate('option')}</Divider>
-      <Form.List name="option">
-        {(fields, { add, remove }) => (
-          <>
-            {fields.map(({ key, name, ...restField }) => (
-              <Space key={key} style={{ display: 'flex', marginBottom: 8 }} align="baseline">
-                <Form.Item
-                  {...restField}
-                  name={[name, 'key']}
-                  rules={[{ required: true, message: 'Missing Key' }]}
-                >
-                  <Input placeholder="Key" />
-                </Form.Item>
-                <Form.Item
-                  {...restField}
-                  name={[name, 'value']}
-                  rules={[{ required: true, message: 'Missing Value' }]}
-                >
-                  <Input placeholder="Value" />
-                </Form.Item>
-                <MinusCircleOutlined onClick={() => remove(name)} />
-              </Space>
-            ))}
-            <Form.Item>
-              <Button type="dashed" onClick={() => add()} block icon={<PlusOutlined />}>
-                Add field
-              </Button>
-            </Form.Item>
-          </>
-        )}
-      </Form.List>
+      {role === 'tracker' ? (
+        <>
+          <Divider orientation="left">{translate('option')}</Divider>
+          <Form.Item label={translate('factory')} name="factory">
+            <AutoCompleteAsync entity={'factory'} displayLabels={['name']} searchFields={'name'} />
+          </Form.Item>
+          <Form.Item label={translate('part')} name="part">
+            <AutoCompleteAsync entity={'part'} displayLabels={['name']} searchFields={'name'} />
+          </Form.Item>
+        </>
+      ) : (
+        <></>
+      )}
       <Form.Item
         name="file"
         label={translate('Photo')}

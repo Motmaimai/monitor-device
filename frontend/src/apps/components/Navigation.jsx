@@ -18,6 +18,8 @@ import {
   WindowsOutlined,
   ApartmentOutlined,
   OrderedListOutlined,
+  ProjectOutlined,
+  ProductOutlined,
 } from '@ant-design/icons';
 import { useSelector } from 'react-redux';
 import { selectAuth } from '@/redux/auth/selectors';
@@ -52,8 +54,28 @@ function Sidebar({ collapsible }) {
   const trackerItems = [
     {
       key: 'dashboard',
-      icon: <OrderedListOutlined />,
-      label: <Link to={'/tracking'}>{translate('tracking')}</Link>,
+      icon: <DashboardOutlined />,
+      label: <Link to={'/'}>{translate('dashboard')}</Link>,
+    },
+    {
+      key: 'device',
+      icon: <ApartmentOutlined />,
+      label: <Link to={'/device'}>{translate('device')}</Link>,
+    },
+    {
+      key: 'software-device',
+      icon: <WindowsOutlined />,
+      label: <Link to={'/software-device'}>{translate('software-device')}</Link>,
+    },
+    {
+      key: 'office-device',
+      icon: <ProjectOutlined />,
+      label: <Link to={'/office-device'}>{translate('office-device')}</Link>,
+    },
+    {
+      key: 'windows-device',
+      icon: <ProductOutlined />,
+      label: <Link to={'/windows-device'}>{translate('windows-device')}</Link>,
     },
   ];
 
@@ -72,6 +94,16 @@ function Sidebar({ collapsible }) {
       key: 'software-device',
       icon: <WindowsOutlined />,
       label: <Link to={'/software-device'}>{translate('software-device')}</Link>,
+    },
+    {
+      key: 'office-device',
+      icon: <ProjectOutlined />,
+      label: <Link to={'/office-device'}>{translate('office-device')}</Link>,
+    },
+    {
+      key: 'windows-device',
+      icon: <ProductOutlined />,
+      label: <Link to={'/windows-device'}>{translate('windows-device')}</Link>,
     },
     {
       key: 'admin',

@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
+const ObjectID = require('mongodb').ObjectId;
 
 const summaryCount = async (req, res) => {
   try {

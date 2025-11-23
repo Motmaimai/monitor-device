@@ -26,12 +26,13 @@ import SearchTable from './SearchTable';
 import { ProTable } from '@ant-design/pro-components';
 import { request } from '@/request';
 import ExpandedTableRow from './ExpandedTableRow';
+import { selectAuth } from '@/redux/auth/selectors';
 
 export default function DataTable({ config, extra = [], headerAction = [], SearchForm }) {
   const translate = useLanguage();
   let { entity, dataTableColumns, create = true } = config;
   const { DATATABLE_TITLE } = config;
-
+  const { current: authCurrent } = useSelector(selectAuth);
   const { result: listResult, isLoading: listIsLoading } = useSelector(selectListItems);
 
   const { pagination, items: dataSource } = listResult;
@@ -183,47 +184,51 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
 
   dataTableColumns = [
     ...dataTableColumns,
-    {
-      title: translate('action'),
-      key: 'action',
-      render: (_, record) => (
-        <Dropdown
-          menu={{
-            items,
-            onClick: ({ key }) => {
-              switch (key) {
-                case 'read':
-                  handleRead(record);
-                  break;
-                case 'edit':
-                  handleEdit(record);
-                  break;
-                case 'monitor':
-                  handleMonitor(record);
-                  break;
-                case 'event-log':
-                  handleEventLog(record);
-                  break;
-                case 'delete':
-                  handleDelete(record);
-                  break;
-                case 'history':
-                  handleHistory(record);
-                  break;
-                default:
-                  break;
-              }
-            },
-          }}
-          trigger={['click']}
-        >
-          <EllipsisOutlined
-            style={{ cursor: 'pointer', fontSize: '24px' }}
-            onClick={(e) => e.preventDefault()}
-          />
-        </Dropdown>
-      ),
-    },
+    ...(authCurrent?.role === 'admin'
+      ? [
+          {
+            title: translate('action'),
+            key: 'action',
+            render: (_, record) => (
+              <Dropdown
+                menu={{
+                  items,
+                  onClick: ({ key }) => {
+                    switch (key) {
+                      case 'read':
+                        handleRead(record);
+                        break;
+                      case 'edit':
+                        handleEdit(record);
+                        break;
+                      case 'monitor':
+                        handleMonitor(record);
+                        break;
+                      case 'event-log':
+                        handleEventLog(record);
+                        break;
+                      case 'delete':
+                        handleDelete(record);
+                        break;
+                      case 'history':
+                        handleHistory(record);
+                        break;
+                      default:
+                        break;
+                    }
+                  },
+                }}
+                trigger={['click']}
+              >
+                <EllipsisOutlined
+                  style={{ cursor: 'pointer', fontSize: '24px' }}
+                  onClick={(e) => e.preventDefault()}
+                />
+              </Dropdown>
+            ),
+          },
+        ]
+      : []),
   ];
 
   const dispatch = useDispatch();

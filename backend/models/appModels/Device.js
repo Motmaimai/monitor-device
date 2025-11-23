@@ -42,6 +42,21 @@ const deviceSchema = new mongoose.Schema({
       trim: true,
     },
   },
+  windowsKey: {
+    type: Object,
+  },
+  office: [
+    {
+      productName: {
+        type: String,
+        trim: true,
+      },
+      last5Key: {
+        type: String,
+        trim: true,
+      },
+    },
+  ],
   cpu: {
     type: Object,
   },

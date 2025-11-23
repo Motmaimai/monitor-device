@@ -12,6 +12,8 @@ const summaryReportDevice = require('./summaryReport');
 const checkOnlineDevice = require('./checkOnline');
 const checkInstalledSoftware = require('./checkInstalledSoftware');
 const summaryCount = require('./summaryCount');
+const officeDevice = require('./officeDevice');
+const windowsDevice = require('./windowsDevice');
 
 methods.systeminformation = systeminformationDevice;
 methods.installedApps = installedAppsDevice;
@@ -25,5 +27,7 @@ methods.summaryReport = summaryReportDevice;
 methods.checkOnline = checkOnlineDevice;
 methods.checkInstalledSoftware = checkInstalledSoftware;
 methods.summaryCount = summaryCount;
+methods.officeDevice = officeDevice;
+methods.windowsDevice = windowsDevice;
 
 module.exports = methods;

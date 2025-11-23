@@ -7,45 +7,12 @@ const router = express.Router();
 const { hasPermission } = require('@/middlewares/permission');
 const { singleStorageUpload, setFilePathToBody } = require('@/middlewares/uploadMiddleware');
 
-const employeeController = require('@/controllers/appControllers/employeeController');
-const offerController = require('@/controllers/appControllers/offerController');
 const deviceController = require('@/controllers/appControllers/deviceController');
 const deviceHistoryController = require('@/controllers/appControllers/deviceHistoryController');
 const softwareCheckController = require('@/controllers/appControllers/softwareCheckController');
 const toolVersionController = require('@/controllers/appControllers/toolVersionController');
 const factoryController = require('@/controllers/appControllers/factoryController');
 const partController = require('@/controllers/appControllers/partController');
-
-// //_________________________________ API for employees_____________________
-router
-  .route('/employee/create')
-  .post(hasPermission('create'), catchErrors(employeeController.create));
-router.route('/employee/read/:id').get(hasPermission('read'), catchErrors(employeeController.read));
-router
-  .route('/employee/update/:id')
-  .patch(hasPermission('update'), catchErrors(employeeController.update));
-router
-  .route('/employee/delete/:id')
-  .delete(hasPermission('delete'), catchErrors(employeeController.delete));
-router.route('/employee/search').get(hasPermission('read'), catchErrors(employeeController.search));
-router.route('/employee/list').get(hasPermission('read'), catchErrors(employeeController.list));
-router.route('/employee/filter').get(hasPermission('read'), catchErrors(employeeController.filter));
-
-// //_________________________________________________________________API for Offers_____________________
-
-router.route('/offer/create').post(hasPermission('create'), catchErrors(offerController.create));
-router.route('/offer/read/:id').get(hasPermission('read'), catchErrors(offerController.read));
-router
-  .route('/offer/update/:id')
-  .patch(hasPermission('update'), catchErrors(offerController.update));
-router
-  .route('/offer/delete/:id')
-  .delete(hasPermission('delete'), catchErrors(offerController.delete));
-router.route('/offer/search').get(hasPermission('read'), catchErrors(offerController.search));
-router.route('/offer/list').get(hasPermission('read'), catchErrors(offerController.list));
-router.route('/offer/filter').get(hasPermission('read'), catchErrors(offerController.filter));
-router.route('/offer/pdf/:id').get(hasPermission('read'), catchErrors(offerController.generatePDF));
-router.route('/offer/summary').get(hasPermission('read'), catchErrors(offerController.summary));
 
 // //_________________________________ API for device _____________________
 router.route('/device/create').post(hasPermission('create'), catchErrors(deviceController.create));
@@ -82,6 +49,12 @@ router
 router
   .route('/device/summary-count')
   .get(hasPermission('read'), catchErrors(deviceController.summaryCount));
+router
+  .route('/device/office-device')
+  .get(hasPermission('read'), catchErrors(deviceController.officeDevice));
+router
+  .route('/device/windows-device')
+  .get(hasPermission('read'), catchErrors(deviceController.windowsDevice));
 // //_________________________________ API for device history _____________________
 router
   .route('/device-history/create')
