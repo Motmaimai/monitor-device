@@ -14,10 +14,10 @@ import { Link } from 'react-router-dom';
 import iconSoftware from '@/utils/iconSoftware';
 import defaultIcon from '@/style/images/softwareIcons/default.png';
 import { ProTable } from '@ant-design/pro-components';
-import { Excel } from 'antd-table-saveas-excel';
 import AutoCompleteAsync from '@/components/AutoCompleteAsync';
 import { useSelector } from 'react-redux';
 import { selectAuth } from '@/redux/auth/selectors';
+import * as XLSX from 'xlsx';
 
 export default function SoftwareList() {
   const { current: authCurrent } = useSelector(selectAuth);
@@ -45,30 +45,48 @@ export default function SoftwareList() {
   };
 
   const handelExportExcel = () => {
-    let col = columns.filter(function (element) {
-      return element.key != 'hide' && element.key != 'action';
-    });
-    const excel = new Excel();
     const data = dataSource.map((x) => {
-      let ip = '';
-      x.devices.forEach((element) => {
-        ip += element.hostname + element.ip4 + '\n';
-      });
+      const ip = (x.devices || []).map((d) => `${d.hostname} - ${d.ip4}`).join('\n');
 
       return {
-        ...x,
+        name: x.name,
+        publisher: x.publisher,
+        identifiers: (x.identifiers || []).join(', '),
+        samples: (x.samples || []).join(', '),
         devices: ip,
+        count: (x.devices || []).length,
       };
     });
 
-    excel
-      .addSheet(`${'software'}`)
-      .addColumns(col)
-      .addDataSource(data, {
-        str2Percent: true,
-      })
-      .saveAs(`software.xlsx`);
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+
+    // --- STYLE HEADER ---
+    const headerCells = ['A1', 'B1', 'C1', 'D1', 'E1'];
+    headerCells.forEach((cell) => {
+      if (ws[cell]) {
+        ws[cell].s = {
+          font: { bold: true, color: { rgb: 'FFFFFF' }, sz: 12 },
+          fill: { fgColor: { rgb: '4F81BD' } },
+          alignment: { horizontal: 'center', vertical: 'center' },
+          border: {
+            top: { style: 'thin', color: { rgb: '000000' } },
+            bottom: { style: 'thin', color: { rgb: '000000' } },
+            left: { style: 'thin', color: { rgb: '000000' } },
+            right: { style: 'thin', color: { rgb: '000000' } },
+          },
+        };
+      }
+    });
+
+    // Auto width
+    const columnWidths = [{ wch: 30 }, { wch: 25 }, { wch: 40 }, { wch: 40 }, { wch: 10 }];
+    ws['!cols'] = columnWidths;
+
+    XLSX.utils.book_append_sheet(wb, ws, 'software');
+    XLSX.writeFile(wb, 'software.xlsx');
   };
+
   const onSubmit = (fieldsValue) => {
     if (fieldsValue?.factory || fieldsValue?.part) {
       setOptions(fieldsValue);
@@ -285,7 +303,7 @@ export default function SoftwareList() {
                 renderItem={(item) => (
                   <List.Item>
                     <Link to={`/device/read/${item.deviceId}`}>
-                      {item.hostname} - {item.ip4} : {item.factory} - {item.part}
+                      {item?.hostname} - {item?.ip4} : {item?.factory} - {item?.part}
                     </Link>
                   </List.Item>
                 )}
