@@ -63,8 +63,8 @@ app.use(
 // app.use(helmet());
 
 app.use(cookieParser());
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use(express.json({ limit: '1024mb' }));
+app.use(express.urlencoded({ limit: '1024mb', extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 // pass variables to our templates + all requests
 

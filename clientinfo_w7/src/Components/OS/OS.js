@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Descriptions, Spin } from 'antd';
-const si = window.require('systeminformation');
+import request from '../../utils/request';
 
 const OS = () => {
     const obj = {
@@ -15,11 +15,11 @@ const OS = () => {
 
     useEffect(() => {
         setLoading(true)
-        si.get(obj)
-        .then(data => {
+        request.post({entity: 'system', jsonData: obj }).then((result) => {
+            const data = result.result;
             setData(data);
             setLoading(false)
-        });
+        })
     }, []); 
 
     const setData = (siData) => {

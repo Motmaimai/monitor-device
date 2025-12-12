@@ -129,6 +129,7 @@ const paginatedList = async (req, res) => {
       .where('removed', false)
       .skip(skip)
       .limit(limit)
+      .allowDiskUse(true)
       .sort({ created: 'desc' })
       .populate();
     // Counting the total documents

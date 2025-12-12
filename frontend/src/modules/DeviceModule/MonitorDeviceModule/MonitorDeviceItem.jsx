@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-import { Button, Card, Col, Row, Table, Divider, Tag } from 'antd';
+import { Button, Card, Col, Row, Table, Divider, Tag, Switch } from 'antd';
 
 import { selectCurrentItem } from '@/redux/monitor/selectors';
 import { useSelector, useDispatch } from 'react-redux';
@@ -34,10 +34,51 @@ export default function MonitorDeviceItem({ config, selectedItem }) {
   return <ServerItem name={deviceName} url={driverHost} device={selectedItem} />;
 }
 
-function Action({ deviceSystem, deviceProgram, disabled = false }) {
+function Action({ deviceSystem, deviceProgram, disabled = false, device }) {
   const translate = useLanguage();
+
+  const handelChangeBlockAction = (checked, key) => {
+    if (checked) {
+      request.post({ entity: `device/${key}/${device._id}` });
+    } else {
+      request.post({ entity: `device/un${key}/${device._id}` });
+    }
+  };
+
   return (
     <div>
+      <Switch
+        checkedChildren={translate('block-setting')}
+        unCheckedChildren={translate('unblock-setting')}
+        defaultChecked={device?.options?.blockSetting}
+        onChange={(checked) => {
+          handelChangeBlockAction(checked, 'block-setting');
+        }}
+      />
+      <Switch
+        checkedChildren={translate('block-install')}
+        unCheckedChildren={translate('unblock-install')}
+        defaultChecked={device?.options?.blockInstall}
+        onChange={(checked) => {
+          handelChangeBlockAction(checked, 'block-install');
+        }}
+      />
+      <Switch
+        checkedChildren={translate('block-task-manager')}
+        unCheckedChildren={translate('unblock-task-manager')}
+        defaultChecked={device?.options?.blockTaskManager}
+        onChange={(checked) => {
+          handelChangeBlockAction(checked, 'block-task-manager');
+        }}
+      />
+      <Switch
+        checkedChildren={translate('block-usb')}
+        unCheckedChildren={translate('unblock-usb')}
+        defaultChecked={device?.options?.blockUsb}
+        onChange={(checked) => {
+          handelChangeBlockAction(checked, 'block-usb');
+        }}
+      />
       <Button
         onClick={deviceSystem}
         disabled={disabled}
@@ -122,7 +163,12 @@ function ServerItem({ url = 'http://localhost:1234', device = null }) {
         title={`${translate('ip_address')} : ${loading ? translate('loading') : url} - ${message}`}
         loading={loading}
         extra={
-          <Action deviceSystem={deviceSystem} deviceProgram={deviceProgram} disabled={false} />
+          <Action
+            deviceSystem={deviceSystem}
+            deviceProgram={deviceProgram}
+            disabled={false}
+            device={device}
+          />
         }
       >
         <Row>

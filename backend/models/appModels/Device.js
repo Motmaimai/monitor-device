@@ -129,6 +129,28 @@ const deviceSchema = new mongoose.Schema({
   number_check: {
     type: Number,
   },
+  options: {
+    blockApplication: {
+      type: Boolean,
+      default: false,
+    },
+    blockSetting: {
+      type: Boolean,
+      default: false,
+    },
+    blockUsb: {
+      type: Boolean,
+      default: false,
+    },
+    blockInstall: {
+      type: Boolean,
+      default: false,
+    },
+    blockTaskManager: {
+      type: Boolean,
+      default: false,
+    },
+  },
   updated: {
     type: Date,
     default: Date.now,

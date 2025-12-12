@@ -55,6 +55,33 @@ router
 router
   .route('/device/windows-device')
   .get(hasPermission('read'), catchErrors(deviceController.windowsDevice));
+
+router
+  .route('/device/block-install/:id')
+  .post(hasPermission('create'), catchErrors(deviceController.blockInstall));
+router
+  .route('/device/block-setting/:id')
+  .post(hasPermission('create'), catchErrors(deviceController.blockSetting));
+router
+  .route('/device/block-task-manager/:id')
+  .post(hasPermission('create'), catchErrors(deviceController.blockTaskManager));
+router
+  .route('/device/block-usb/:id')
+  .post(hasPermission('create'), catchErrors(deviceController.blockUSB));
+
+router
+  .route('/device/unblock-install/:id')
+  .post(hasPermission('create'), catchErrors(deviceController.unblockInstall));
+router
+  .route('/device/unblock-setting/:id')
+  .post(hasPermission('create'), catchErrors(deviceController.unblockSetting));
+router
+  .route('/device/unblock-task-manager/:id')
+  .post(hasPermission('create'), catchErrors(deviceController.unblockTaskManager));
+router
+  .route('/device/unblock-usb/:id')
+  .post(hasPermission('create'), catchErrors(deviceController.unblockUSB));
+
 // //_________________________________ API for device history _____________________
 router
   .route('/device-history/create')

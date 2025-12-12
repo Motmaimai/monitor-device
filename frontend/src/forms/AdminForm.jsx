@@ -132,10 +132,10 @@ export default function AdminForm({ isUpdateForm = false }) {
       {role === 'tracker' ? (
         <>
           <Divider orientation="left">{translate('option')}</Divider>
-          <Form.Item label={translate('factory')} name="factory">
+          <Form.Item label={translate('factory')} name={['option', 'factory']}>
             <AutoCompleteAsync entity={'factory'} displayLabels={['name']} searchFields={'name'} />
           </Form.Item>
-          <Form.Item label={translate('part')} name="part">
+          <Form.Item label={translate('part')} name={['option', 'part']}>
             <AutoCompleteAsync entity={'part'} displayLabels={['name']} searchFields={'name'} />
           </Form.Item>
         </>

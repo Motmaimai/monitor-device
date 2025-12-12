@@ -1,13 +1,15 @@
+const fs = require('fs');
+const path = require('path');
+const { XMLParser, XMLBuilder } = require('fast-xml-parser');
 const si = require('systeminformation');
 const { getInstalledApps } = require('get-installed-apps');
 const express = require('express');
 const cors = require('cors');
 const app = express();
 const notifier = require("node-notifier");
-const path = require("path");
 const axios = require('axios');
 const { writeConfig, readConfig } = require('./config');
-const { exec, execSync } = require("child_process");
+const { exec, execSync, spawnSync } = require("child_process");
 
 app.use(cors());
 
@@ -43,6 +45,34 @@ const obj = {
   printer: '*',
   usb: '*'
 }
+
+const XML_FILE = "applocker.xml"; // File XML gốc
+const OUTPUT_FILE = "block.xml";
+
+const SEARCH_PATHS = [
+  "C:\\Program Files",
+  "C:\\Program Files (x86)",
+  `C:\\Users\\${process.env.USERNAME}\\AppData\\Local`
+];
+
+const HIVE = 'HKCU';
+const REGISTRY_SETTING_KEY = 'Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer';
+const REGISTRY_SETTING_VALUE = 'NoControlPanel';
+const REGISTRY_USBSTOR_KEY = "HKLM\\System\\CurrentControlSet\\Services\\USBSTOR";
+const REGISTRY_INSTALL_KEY = "HKLM\\Software\\Policies\\Microsoft\\Windows\\Installer";
+
+const BLOCK_TASKMGR_PATTERN = "taskmgr.exe";
+
+const BLOCK_PATTERNS = [
+  "setup",
+  "install",
+  "installer",
+  "patch",
+  "keygen",
+  "crack",
+  "update",
+  "msiexec",
+];
 
 const showWinNotification = (message) => {
   notifier.notify({
@@ -109,8 +139,6 @@ app.post('/information', (req, res) => {
                     office: office,
                     windowsKey: cleanSlmgrJson(getSlmgrInfo())
                 }
-                
-                console.log(device);
                 
                 handlePostApi('api-public/device/create', device).then((response) => {
                     if (response.data.success) {
@@ -219,11 +247,158 @@ app.get('/tracking', (req, res) => {
 })
 
 app.post('/hook/violation', (req, res) => {
+  try {
     const { message } = req.body;
     console.log("⚠️ Nhận cảnh báo từ server:", message);
     showWinNotification(message);
-    res.json({ status: "ok" });
+    blockApplication(message, SEARCH_PATHS)
+    res.status(200).json({ 
+      status: "success",
+      message: "Violation devices success !" 
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      status: "error",
+      message: "Violation devices fall !" 
+    });
+  }
 });
+
+app.post('/hook/unblock-application', (req, res) => {
+  try {
+    unblockApplication();
+    res.status(200).json({ 
+      status: "success",
+      message: "Unblock application success !" 
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      status: "error",
+      message: "Unblock application fall !" 
+    });
+  }
+});
+
+app.post('/hook/block-setting', (req, res) => {
+  try {
+    lockSetting();
+    res.status(200).json({ 
+      status: "success",
+      message: "Lock settings success !" 
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      status: "error",
+      message: "Lock settings fall !" 
+    });
+  }
+});
+
+app.post('/hook/unblock-setting', (req, res) => {
+  try {
+    unlockSetting();
+    res.status(200).json({ 
+      status: "success",
+      message: "Unblock settings success !" 
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      status: "error",
+      message: "Unblock settings fall !" 
+    });
+  }
+});
+
+app.post('/hook/block-usbstor', (req, res) => {
+  try {
+    lockUSB();
+    res.status(200).json({ 
+      status: "success",
+      message: "Lock usbstor success !" 
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      status: "error",
+      message: "Lock usbstor fall !" 
+    });
+  }
+});
+
+app.post('/hook/unblock-usbstor', (req, res) => {
+  try { 
+    unlockUSB();
+    res.status(200).json({ 
+      status: "success",
+      message: "Unlock usbstor success !" 
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      status: "error",
+      message: "Unlock usbstor fall !" 
+    });
+  }
+});
+
+app.post('/hook/block-install', async (req, res) => {
+  try { 
+    await disableInstallBlock();
+    res.status(200).json({ 
+      status: "success",
+      message: "Unlock install success !" 
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      status: "error",
+      message: "Unlock install fall !" 
+    });
+  }
+});
+
+app.post('/hook/unblock-install', async (req, res) => {
+  try { 
+    await enableInstallBlock();
+    res.status(200).json({ 
+      status: "success",
+      message: "Unlock install success !" 
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      status: "error",
+      message: "Unlock install fall !" 
+    });
+  }
+});
+
+app.post('/hook/block-task-manager', async (req, res) => {
+  try { 
+    await startBlockTaskManager();
+    res.status(200).json({ 
+      status: "success",
+      message: "Unlock task manager success !" 
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      status: "error",
+      message: "Unlock task manager fall !" 
+    });
+  }
+});
+
+app.post('/hook/unblock-task-manager', async (req, res) => {
+  try { 
+    await stopBlockTaskManager();
+    res.status(200).json({ 
+      status: "success",
+      message: "Unlock task manager success !" 
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      status: "error",
+      message: "Unlock task manager fall !" 
+    });
+  }
+});
+
 
 const parseOfficeInfo = (output) => {
   const products = [];
@@ -343,6 +518,263 @@ const cleanSlmgrJson = (rawJson) => {
   return cleaned;
 }
 
+
+const findExe = (appName, paths) => {
+  for (let base of paths) {
+    const result = searchFolder(base, appName);
+    if (result) return result;
+  }
+  return null;
+}
+
+const searchFolder = (folder, appName) => {
+  try {
+    const files = fs.readdirSync(folder);
+    for (let file of files) {
+      const fullPath = path.join(folder, file);
+      const stat = fs.statSync(fullPath);
+      if (stat.isDirectory()) {
+        const found = searchFolder(fullPath, appName);
+        if (found) return found;
+      } else if (stat.isFile() && file.endsWith('.exe')) {
+        const regex = new RegExp(appName.toLowerCase(), "i");
+        
+        if(regex.test(file.toLowerCase())){
+          return fullPath;
+        }
+      }
+    }
+  } catch (err) {
+    // Bỏ qua folder không truy cập được
+  }
+  return null;
+}
+
+async function updateXmlExePath(exePath) {
+
+  console.log("✅ Tìm thấy exe:", exePath);
+
+  const parser = new XMLParser({ ignoreAttributes: false });
+  const builder = new XMLBuilder({ format: true, ignoreAttributes: false });
+
+  const xmlData = fs.readFileSync(XML_FILE, "utf8");
+  const json = parser.parse(xmlData);
+
+  // Escape lại path cho XML
+  const xmlPath = exePath.replace(/\\/g, "\\\\");
+
+  // Update rule path
+  json.AppLockerPolicy.RuleCollection.FilePathRule.Conditions.FilePathCondition["@_Path"] = xmlPath;
+
+  const newXml = builder.build(json);
+
+  fs.writeFileSync(OUTPUT_FILE, newXml, "utf8");
+
+  console.log("✅ Đã cập nhật XML:");
+}
+
+const blockApplication =  async (appName, searchPath) => {
+  try {
+    const exePath = findExe(appName, searchPath);
+    
+    await updateXmlExePath(exePath);
+
+    exec('powershell -Command "Set-AppLockerPolicy -XMLPolicy block.xml"',
+    { shell: true },
+    (err, stdout, stderr) => {
+      if(!err){
+        showWinNotification(`Hệ thống đã khóa truy vập ứng dụng ${appName}`)
+      }
+      console.log({ err, stdout, stderr });
+    });
+
+  } catch (err) {
+    console.error("❌ ERROR:", err);
+  }
+}
+
+const unblockApplication =  async (appName, searchPath) => {
+  try {
+    exec('powershell -Command "Set-AppLockerPolicy -XMLPolicy unblock.xml"',
+    { shell: true },
+    (err, stdout, stderr) => {
+        console.log({ err, stdout, stderr });
+    });
+
+  } catch (err) {
+    console.error("❌ ERROR:", err);
+  }
+}
+
+function runReg(args) {
+  const r = spawnSync(
+    'reg',
+    args,
+    {
+      shell: false,
+      windowsHide: true,
+      stdio: 'inherit'
+    }
+  );
+
+  if (r.error) {
+    throw r.error;
+  }
+}
+
+function valueExists() {
+  const r = spawnSync(
+    'reg',
+    ['query', `${HIVE}\\${REGISTRY_SETTING_KEY}`, '/v', REGISTRY_SETTING_VALUE],
+    { shell: false }
+  );
+
+  return r.status === 0;
+}
+
+function lockSetting() {
+  console.log(valueExists()
+    ? 'ℹ NoControlPanel đã tồn tại → update'
+    : '⚠ Chưa có NoControlPanel → tạo mới');
+
+  runReg(['add', `${HIVE}\\${REGISTRY_SETTING_KEY}`, '/f']);
+  runReg(['add', `${HIVE}\\${REGISTRY_SETTING_KEY}`, '/v', REGISTRY_SETTING_VALUE, '/t', 'REG_DWORD', '/d', '1', '/f']);
+
+  console.log('✅ Đã KHÓA Settings & Control Panel');
+}
+
+function unlockSetting() {
+  if (!valueExists()) {
+    console.log('ℹ Không có khóa để gỡ – Settings đã mở sẵn');
+    return;
+  }
+
+  runReg(['delete', `${HIVE}\\${REGISTRY_SETTING_KEY}`, '/v', REGISTRY_SETTING_VALUE, '/f']);
+  console.log('✅ Đã MỞ khóa Settings & Control Panel');
+}
+
+function lockUSB() {
+  console.log('🔒 Đang khóa USB...');
+  runReg(['add', REGISTRY_USBSTOR_KEY, '/v', 'Start', '/t', 'REG_DWORD', '/d', '4', '/f']);
+  console.log('✅ USB Storage đã bị KHÓA');
+}
+
+function unlockUSB() {
+  console.log('🔓 Đang mở USB...');
+  runReg(['add', REGISTRY_USBSTOR_KEY, '/v', 'Start', '/t', 'REG_DWORD', '/d', '3', '/f']);
+  console.log('✅ USB Storage đã được MỞ');
+}
+
+
+async function blockMSI() {
+  runReg(["add", REGISTRY_INSTALL_KEY, "/f"]);
+
+  runReg([
+    "add",
+    REGISTRY_INSTALL_KEY,
+    "/v",
+    "DisableMSI",
+    "/t",
+    "REG_DWORD",
+    "/d",
+    "2",
+    "/f",
+  ]);
+
+  console.log("✅ MSI INSTALL BLOCKED");
+}
+
+let watcher = null;
+
+async function unblockMSI() {
+  runReg([
+    "delete",
+    REGISTRY_INSTALL_KEY,
+    "/v",
+    "DisableMSI",
+    "/f",
+  ]);
+
+  console.log("✅ MSI INSTALL UNBLOCKED");
+}
+
+function scanProcesses() {
+  exec("tasklist", (err, stdout) => {
+    if (err) return;
+
+    stdout.split("\n").forEach((row) => {
+      const proc = row.split(/\s+/)[0]?.toLowerCase();
+      if (!proc) return;
+
+      if (BLOCK_PATTERNS.some(k => proc.includes(k))) {
+        exec(`taskkill /F /IM "${proc}"`, () => {});
+        console.log(`🔥 BLOCKED: ${proc}`);
+      }
+    });
+  });
+}
+
+async function startExeBlocker() {
+  if (watcher) return;
+
+  console.log("▶ EXE BLOCKER ENABLED");
+  watcher = setInterval(scanProcesses, 1500);
+}
+
+async function stopExeBlocker() {
+  if (!watcher) return;
+
+  clearInterval(watcher);
+  watcher = null;
+
+  console.log("⏹ EXE BLOCKER STOPPED");
+}
+
+async function enableInstallBlock() {
+  console.log("\n🚫 BLOCK INSTALL ENABLE");
+
+  await blockMSI();
+  await startExeBlocker();
+
+  console.log("✅ INSTALL BLOCK ACTIVE");
+}
+
+
+async function disableInstallBlock() {
+  console.log("\n♻ UNBLOCK INSTALL");
+
+  await unblockMSI();
+  await stopExeBlocker();
+
+  console.log("✅ INSTALL BLOCK DISABLED");
+}
+
+let taskmgrWatcher = null;
+
+function scanTaskManager() {
+  exec(`tasklist /FI "IMAGENAME eq ${BLOCK_TASKMGR_PATTERN}"`, (err, stdout) => {
+    if (!stdout || !stdout.toLowerCase().includes("taskmgr.exe")) return;
+
+    exec(`taskkill /F /IM "${BLOCK_TASKMGR_PATTERN}"`, () => {});
+    console.log("⛔ TASK MANAGER KILLED");
+  });
+}
+
+async function startBlockTaskManager() {
+  if (taskmgrWatcher) return;
+
+  taskmgrWatcher = setInterval(scanTaskManager, 800);
+  console.log("▶ TASK MANAGER BLOCK ENABLED");
+}
+
+async function stopBlockTaskManager() {
+  if (!taskmgrWatcher) return;
+
+  clearInterval(taskmgrWatcher);
+  taskmgrWatcher = null;
+
+  console.log("⏹ TASK MANAGER BLOCK DISABLED");
+}
 // Start the server
 module.exports = { 
     app

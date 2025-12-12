@@ -29,6 +29,13 @@ export default function CreateForm({ config, formElements, withUpload = false })
       acc[key] = typeof fieldsValue[key] === 'string' ? fieldsValue[key].trim() : fieldsValue[key];
       return acc;
     }, {});
+    let array = [];
+    if (trimmedValues.option) {
+      Object.entries(trimmedValues.option).forEach(([key, value]) => {
+        array.push({ key: key, value: value });
+      });
+    }
+    trimmedValues.option = array;
 
     dispatch(crud.create({ entity, jsonData: trimmedValues, withUpload }));
   };

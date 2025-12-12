@@ -71,18 +71,11 @@ export default function OfficeList() {
     if (fieldsValue?.factory || fieldsValue?.part) {
       setOptions(fieldsValue);
     }
-    if (fieldsValue.name) {
-      let data = dataSource.filter((x) => x.name.includes(fieldsValue.name));
-      setDataSource(data);
-    }
   };
 
   const handleChange = (e) => {
     if (e.target.value) {
-      let data = dataSource.filter((x) => x.productName.includes(e.target.value));
-      setDataSource(data);
-    } else {
-      getData();
+      setOptions({ ...options, name: e.target.value });
     }
   };
 
@@ -121,7 +114,12 @@ export default function OfficeList() {
             key: i,
           };
         });
-        setDataSource(data);
+        if (options.name) {
+          let filter = data.filter((x) => x.productName.includes(options.name));
+          setDataSource(filter);
+        } else {
+          setDataSource(data);
+        }
         setLoading(false);
       });
     }

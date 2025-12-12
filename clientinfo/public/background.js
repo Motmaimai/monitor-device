@@ -1,3 +1,4 @@
+
 const axios = require('axios');
 const si = require('systeminformation');
 const cron = require('node-cron');
@@ -224,7 +225,6 @@ const cleanSlmgrJson = (rawJson) => {
 
   return cleaned;
 }
-
 
 const taskAutoUpdate = cron.schedule('0,30 * * * *', () => {
   console.log('Running a task update information');

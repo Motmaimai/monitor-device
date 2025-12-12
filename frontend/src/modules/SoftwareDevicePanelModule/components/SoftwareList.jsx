@@ -91,18 +91,11 @@ export default function SoftwareList() {
     if (fieldsValue?.factory || fieldsValue?.part) {
       setOptions(fieldsValue);
     }
-    if (fieldsValue.name) {
-      let data = dataSource.filter((x) => x.name.includes(fieldsValue.name));
-      setDataSource(data);
-    }
   };
 
   const handleChange = (e) => {
     if (e.target.value) {
-      let data = dataSource.filter((x) => x.name.includes(e.target.value));
-      setDataSource(data);
-    } else {
-      getData();
+      setOptions({ ...options, name: e.target.value });
     }
   };
 
@@ -177,7 +170,12 @@ export default function SoftwareList() {
             key: i,
           };
         });
-        setDataSource(data);
+        if (options.name) {
+          let filter = data.filter((x) => x.name.includes(options.name));
+          setDataSource(filter);
+        } else {
+          setDataSource(data);
+        }
         setLoading(false);
       });
     }

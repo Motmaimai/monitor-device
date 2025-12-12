@@ -8,6 +8,10 @@ import {
   PlusOutlined,
   EllipsisOutlined,
   FileExcelOutlined,
+  SettingOutlined,
+  ArrowDownOutlined,
+  ScheduleOutlined,
+  UsbOutlined,
 } from '@ant-design/icons';
 import { Descriptions, Dropdown, Button, Flex, Progress, Spin, Card, Table } from 'antd';
 import { PageHeader } from '@ant-design/pro-layout';
@@ -73,7 +77,88 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
       key: 'delete',
       icon: <DeleteOutlined />,
     },
+    {
+      type: 'divider',
+    },
+    {
+      label: translate('block-install'),
+      key: 'block-install',
+      icon: <ArrowDownOutlined />,
+    },
+    {
+      label: translate('block-setting'),
+      key: 'block-setting',
+      icon: <SettingOutlined />,
+    },
+    {
+      label: translate('block-task-manager'),
+      key: 'block-task-manager',
+      icon: <ScheduleOutlined />,
+    },
+    {
+      label: translate('block-usb'),
+      key: 'block-usb',
+      icon: <UsbOutlined />,
+    },
   ];
+
+  const getRowActions = (record) => {
+    return [
+      {
+        label: translate('edit'),
+        key: 'edit',
+        icon: <EditOutlined />,
+      },
+      {
+        label: translate('read'),
+        key: 'read',
+        icon: <EyeOutlined />,
+      },
+      {
+        label: translate('monitor'),
+        key: 'monitor',
+        icon: <FilePdfOutlined />,
+      },
+
+      { type: 'divider' },
+
+      {
+        label: translate('delete'),
+        key: 'delete',
+        icon: <DeleteOutlined />,
+      },
+
+      { type: 'divider' },
+
+      // --- BLOCK / UNBLOCK dynamic ---
+      {
+        label: record.options?.blockInstall
+          ? translate('unblock-install')
+          : translate('block-install'),
+        key: record.options?.blockInstall ? 'unblock-install' : 'block-install',
+        icon: <ArrowDownOutlined />,
+      },
+      {
+        label: record.options?.blockSetting
+          ? translate('unblock-setting')
+          : translate('block-setting'),
+        key: record.options?.blockSetting ? 'unblock-setting' : 'block-setting',
+        icon: <SettingOutlined />,
+      },
+      {
+        label: record.options?.blockTaskManager
+          ? translate('unblock-task-manager')
+          : translate('block-task-manager'),
+        key: record.options?.blockTaskManager ? 'unblock-task-manager' : 'block-task-manager',
+        icon: <ScheduleOutlined />,
+      },
+      {
+        label: record.options?.blockUsb ? translate('unblock-usb') : translate('block-usb'),
+        key: record.options?.blockUsb ? 'unblock-usb' : 'block-usb',
+        icon: <UsbOutlined />,
+      },
+    ];
+  };
 
   const buttons = [
     {
@@ -158,6 +243,32 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
     navigate(`/${entity}/history/${record._id}`);
   };
 
+  const handleBlockSetting = (record) => {
+    request.post({ entity: `${entity}/block-setting/${record._id}` });
+  };
+  const handleBlockInstall = (record) => {
+    request.post({ entity: `${entity}/block-install/${record._id}` });
+  };
+  const handleBlockTaskManager = (record) => {
+    request.post({ entity: `${entity}/block-task-manager/${record._id}` });
+  };
+  const handleBlockUsb = (record) => {
+    request.post({ entity: `${entity}/block-usb/${record._id}` });
+  };
+
+  const handleUnblockSetting = (record) => {
+    request.post({ entity: `${entity}/unblock-setting/${record._id}` });
+  };
+  const handleUnblockInstall = (record) => {
+    request.post({ entity: `${entity}/unblock-install/${record._id}` });
+  };
+  const handleUnblockTaskManager = (record) => {
+    request.post({ entity: `${entity}/unblock-task-manager/${record._id}` });
+  };
+  const handleUnblockUsb = (record) => {
+    request.post({ entity: `${entity}/unblock-usb/${record._id}` });
+  };
+
   const handleDelete = (record) => {
     dispatch(monitor.currentAction({ actionType: 'delete', data: record }));
     modal.open();
@@ -189,43 +300,69 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
           {
             title: translate('action'),
             key: 'action',
-            render: (_, record) => (
-              <Dropdown
-                menu={{
-                  items,
-                  onClick: ({ key }) => {
-                    switch (key) {
-                      case 'read':
-                        handleRead(record);
-                        break;
-                      case 'edit':
-                        handleEdit(record);
-                        break;
-                      case 'monitor':
-                        handleMonitor(record);
-                        break;
-                      case 'event-log':
-                        handleEventLog(record);
-                        break;
-                      case 'delete':
-                        handleDelete(record);
-                        break;
-                      case 'history':
-                        handleHistory(record);
-                        break;
-                      default:
-                        break;
-                    }
-                  },
-                }}
-                trigger={['click']}
-              >
-                <EllipsisOutlined
-                  style={{ cursor: 'pointer', fontSize: '24px' }}
-                  onClick={(e) => e.preventDefault()}
-                />
-              </Dropdown>
-            ),
+            render: (_, record) => {
+              return (
+                <Dropdown
+                  menu={{
+                    items: getRowActions(record),
+                    onClick: ({ key }) => {
+                      switch (key) {
+                        case 'read':
+                          handleRead(record);
+                          break;
+                        case 'edit':
+                          handleEdit(record);
+                          break;
+                        case 'monitor':
+                          handleMonitor(record);
+                          break;
+                        case 'event-log':
+                          handleEventLog(record);
+                          break;
+                        case 'delete':
+                          handleDelete(record);
+                          break;
+                        case 'history':
+                          handleHistory(record);
+                          break;
+                        case 'block-setting':
+                          handleBlockSetting(record);
+                          break;
+                        case 'block-install':
+                          handleBlockInstall(record);
+                          break;
+                        case 'block-task-manager':
+                          handleBlockTaskManager(record);
+                          break;
+                        case 'block-usb':
+                          handleBlockUsb(record);
+                          break;
+                        case 'unblock-setting':
+                          handleUnblockSetting(record);
+                          break;
+                        case 'unblock-install':
+                          handleUnblockInstall(record);
+                          break;
+                        case 'unblock-task-manager':
+                          handleUnblockTaskManager(record);
+                          break;
+                        case 'unblock-usb':
+                          handleUnblockUsb(record);
+                          break;
+                        default:
+                          break;
+                      }
+                    },
+                  }}
+                  trigger={['click']}
+                >
+                  <EllipsisOutlined
+                    style={{ cursor: 'pointer', fontSize: '24px' }}
+                    onClick={(e) => e.preventDefault()}
+                  />
+                </Dropdown>
+              );
+            },
           },
         ]
       : []),

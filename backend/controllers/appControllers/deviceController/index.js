@@ -15,6 +15,16 @@ const summaryCount = require('./summaryCount');
 const officeDevice = require('./officeDevice');
 const windowsDevice = require('./windowsDevice');
 
+const blockInstall = require('./blockInstall');
+const blockSetting = require('./blockSetting');
+const blockTaskManager = require('./blockTaskManager');
+const blockUSB = require('./blockUSB');
+
+const unblockInstall = require('./unblockInstall');
+const unblockSetting = require('./unblockSetting');
+const unblockTaskManager = require('./unblockTaskManager');
+const unblockUSB = require('./unblockUSB');
+
 methods.systeminformation = systeminformationDevice;
 methods.installedApps = installedAppsDevice;
 methods.checkInstalledApps = checkInstalledAppsDevice;
@@ -29,5 +39,15 @@ methods.checkInstalledSoftware = checkInstalledSoftware;
 methods.summaryCount = summaryCount;
 methods.officeDevice = officeDevice;
 methods.windowsDevice = windowsDevice;
+
+methods.blockInstall = blockInstall;
+methods.blockSetting = blockSetting;
+methods.blockTaskManager = blockTaskManager;
+methods.blockUSB = blockUSB;
+
+methods.unblockInstall = unblockInstall;
+methods.unblockSetting = unblockSetting;
+methods.unblockTaskManager = unblockTaskManager;
+methods.unblockUSB = unblockUSB;
 
 module.exports = methods;

@@ -69,6 +69,7 @@ const paginatedList = async (Model, req, res) => {
       .skip(skip)
       .limit(limit)
       .sort({ created: 'desc' })
+      .allowDiskUse(true)
       .populate();
     // Counting the total documents
     const countPromise = Model.find(search).countDocuments({ removed: false });
