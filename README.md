@@ -178,6 +178,11 @@ Takes two numbers and returns the sum.
 - Check the installed software is in the copyright checklist
 - Check the installed software is in the copyright checklist
 - Check all the applications installed on the devices, the number of devices that have that application installed
+- Block access setting, control panel, task manager, usb port
+
+## Expected
+- Block internet device
+- Remove control
 
 # Screenshots
 ## Client info tool

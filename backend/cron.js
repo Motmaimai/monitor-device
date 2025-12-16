@@ -3,9 +3,12 @@ const Device = mongoose.model('Device');
 const DeviceHistory = mongoose.model('DeviceHistory');
 const SoftwareCheck = mongoose.model('SoftwareCheck');
 const { ObjectId } = require('mongodb');
+const fs = require('fs');
 
 const cron = require('node-cron');
 const axios = require('axios');
+const { backupLastMonthLogs } = require('./services/backupLogServices');
+const { deleteLastMonthLogs } = require('./services/logCleanup');
 
 exports.taskTrackingDevice = cron.schedule(
   '0 * * * *',
@@ -83,3 +86,25 @@ const getViolationApps = (program, softwareChecks) => {
     bannedApps.some((ban) => app.toLowerCase().includes(ban.toLowerCase()))
   );
 };
+
+exports.startLogBackupJob = cron.schedule(
+  '0 0 1 * *',
+  async () => {
+    console.log('⏰ Start monthly log backup');
+
+    try {
+      const { filePath, count } = await backupLastMonthLogs();
+
+      if (count > 0 && fs.existsSync(filePath)) {
+        await deleteLastMonthLogs();
+      } else {
+        console.warn('⚠️ Không có log để backup');
+      }
+    } catch (err) {
+      console.error('❌ Backup log FAILED', err);
+    }
+  },
+  {
+    scheduled: false,
+  }
+);

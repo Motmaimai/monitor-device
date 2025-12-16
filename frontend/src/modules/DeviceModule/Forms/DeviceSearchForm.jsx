@@ -36,6 +36,11 @@ export default function DeviceSearchForm() {
           </Form.Item>
         </Col>
         <Col className="gutter-row" span={6}>
+          <Form.Item label={translate('hostname')} name="hostname">
+            <Input placeholder={translate('hostname')} />
+          </Form.Item>
+        </Col>
+        <Col className="gutter-row" span={6}>
           <Form.Item label={translate('factory')} name="factory">
             <AutoCompleteAsync
               disabled={disableFactory}

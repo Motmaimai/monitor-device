@@ -122,6 +122,7 @@ const deviceHistorySchema = new mongoose.Schema({
   created: {
     type: Date,
     default: Date.now,
+    index: true,
   },
 });
 

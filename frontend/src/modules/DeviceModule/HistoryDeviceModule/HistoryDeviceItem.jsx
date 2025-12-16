@@ -6,7 +6,6 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import useLanguage from '@/locale/useLanguage';
 import { ProCard, ProTable } from '@ant-design/pro-components';
-import { generate as uniqueId } from 'shortid';
 import { selectListItems } from '@/redux/monitor/selectors';
 import { monitor } from '@/redux/monitor/actions';
 import { formatDatetime } from '@/utils/helpers';
@@ -17,7 +16,7 @@ const { RangePicker } = DatePicker;
 export default function HistoryDeviceItem({ selectedItem }) {
   const translate = useLanguage();
   const entity = 'device-history';
-  const { result: listResult, isLoading: listIsLoading } = useSelector(selectListItems);
+  const { result: listResult, isLoading } = useSelector(selectListItems);
   const { pagination, items: dataSource } = listResult;
   const [historyData, setHistoryData] = useState();
   const [options, setOptions] = useState();
@@ -64,6 +63,7 @@ export default function HistoryDeviceItem({ selectedItem }) {
       title={translate('device_history')}
       bordered={false}
       style={{ width: '100%', margin: '10px 0px 10px 0px' }}
+      loading={isLoading}
     >
       <Form layout="inline" onFinish={onSubmit}>
         <Form.Item

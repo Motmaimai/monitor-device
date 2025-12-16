@@ -17,7 +17,7 @@ import { ProTable } from '@ant-design/pro-components';
 import AutoCompleteAsync from '@/components/AutoCompleteAsync';
 import { useSelector } from 'react-redux';
 import { selectAuth } from '@/redux/auth/selectors';
-import * as XLSX from 'xlsx';
+import { Excel } from 'antd-table-saveas-excel';
 
 export default function SoftwareList() {
   const { current: authCurrent } = useSelector(selectAuth);
@@ -45,46 +45,29 @@ export default function SoftwareList() {
   };
 
   const handelExportExcel = () => {
+    let col = columns.filter(function (element) {
+      return element.key != 'hide' && element.key != 'action';
+    });
+    const excel = new Excel();
     const data = dataSource.map((x) => {
-      const ip = (x.devices || []).map((d) => `${d.hostname} - ${d.ip4}`).join('\n');
+      let ip = '';
+      x.devices.forEach((element) => {
+        ip += element.hostname + element.ip4 + '\n';
+      });
 
       return {
-        name: x.name,
-        publisher: x.publisher,
-        identifiers: (x.identifiers || []).join(', '),
-        samples: (x.samples || []).join(', '),
+        ...x,
         devices: ip,
-        count: (x.devices || []).length,
       };
     });
 
-    const ws = XLSX.utils.json_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-
-    // --- STYLE HEADER ---
-    const headerCells = ['A1', 'B1', 'C1', 'D1', 'E1'];
-    headerCells.forEach((cell) => {
-      if (ws[cell]) {
-        ws[cell].s = {
-          font: { bold: true, color: { rgb: 'FFFFFF' }, sz: 12 },
-          fill: { fgColor: { rgb: '4F81BD' } },
-          alignment: { horizontal: 'center', vertical: 'center' },
-          border: {
-            top: { style: 'thin', color: { rgb: '000000' } },
-            bottom: { style: 'thin', color: { rgb: '000000' } },
-            left: { style: 'thin', color: { rgb: '000000' } },
-            right: { style: 'thin', color: { rgb: '000000' } },
-          },
-        };
-      }
-    });
-
-    // Auto width
-    const columnWidths = [{ wch: 30 }, { wch: 25 }, { wch: 40 }, { wch: 40 }, { wch: 10 }];
-    ws['!cols'] = columnWidths;
-
-    XLSX.utils.book_append_sheet(wb, ws, 'software');
-    XLSX.writeFile(wb, 'software.xlsx');
+    excel
+      .addSheet(`${'software'}`)
+      .addColumns(col)
+      .addDataSource(data, {
+        str2Percent: true,
+      })
+      .saveAs(`software.xlsx`);
   };
 
   const onSubmit = (fieldsValue) => {
