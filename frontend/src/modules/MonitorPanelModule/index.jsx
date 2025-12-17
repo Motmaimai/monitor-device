@@ -4,15 +4,17 @@ import DataTable from './DataTable';
 
 import Delete from './DeleteItem';
 
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { monitor } from '@/redux/monitor/actions';
 
 import { useMonitorContext } from '@/context/monitor';
 import ChangeInfoModal from '@/components/MonitorModal/ChangeInfoModal';
 import { Col, Row } from 'antd';
 import RightItem from './RightItem';
+import { selectAuth } from '@/redux/auth/selectors';
 
 export default function MonitorPanel({ config, extra, headerAction, SearchForm, RightElement }) {
+  const { current } = useSelector(selectAuth);
   const dispatch = useDispatch();
   const { state } = useMonitorContext();
   const { deleteModal } = state;
@@ -32,10 +34,15 @@ export default function MonitorPanel({ config, extra, headerAction, SearchForm, 
   return (
     <>
       <Row gutter={5}>
-        <Col span={4}>
-          <RightItem config={config} RightElement={RightElement} />
-        </Col>
-        <Col span={20}>
+        {current.role === 'tracker' ? (
+          ''
+        ) : (
+          <Col span={4}>
+            <RightItem config={config} RightElement={RightElement} />
+          </Col>
+        )}
+
+        <Col span={current.role === 'tracker' ? 24 : 20}>
           <DataTable
             config={config}
             extra={extra}

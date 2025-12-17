@@ -53,11 +53,6 @@ function Sidebar({ collapsible }) {
 
   const trackerItems = [
     {
-      key: 'dashboard',
-      icon: <DashboardOutlined />,
-      label: <Link to={'/'}>{translate('dashboard')}</Link>,
-    },
-    {
       key: 'device',
       icon: <ApartmentOutlined />,
       label: <Link to={'/device'}>{translate('device')}</Link>,

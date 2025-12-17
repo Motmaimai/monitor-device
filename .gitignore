@@ -1,6 +1,7 @@
 backend/node_modules/
 backend/site/
 backend/uploads/
+backend/backup/
 frontend/node_modules/
 systemviewer/node_modules/
 electron-update-server/node_modules/

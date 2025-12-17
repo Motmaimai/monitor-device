@@ -68,10 +68,6 @@ const trackerRouter = [
     element: <WindowsDevice />,
   },
   {
-    path: '/',
-    element: <Dashboard />,
-  },
-  {
     path: '*',
     element: <NotFound />,
   },

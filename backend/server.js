@@ -44,3 +44,19 @@ app.set('port', port);
 const server = app.listen(app.get('port'), () => {
   console.log(`Express running → On PORT : ${server.address().port}`);
 });
+
+// Config SSL if needed
+
+// const fs = require('fs');
+// const https = require('https');
+// https
+//   .createServer(
+//     {
+//       key: fs.readFileSync('./key.pem'),
+//       cert: fs.readFileSync('./cert.pem'),
+//     },
+//     app
+//   )
+//   .listen(port, () => {
+//     console.log(`Express running → On PORT : ${port}`);
+//   });
