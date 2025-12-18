@@ -186,10 +186,21 @@ Takes two numbers and returns the sum.
 
 # Screenshots
 ## Client info tool
-![1](./screenshot/1.png)
+![1](./screenshot/client_tool.png)
 ## Admin manager
-![2](./screenshot/2.png)
-![3](./screenshot/3.png)
-![4](./screenshot/4.png)
-![5](./screenshot/5.png)
-![6](./screenshot/6.png)
+![2](./screenshot/home_page.png)
+### Device page
+![3](./screenshot/device_page.png)
+![4](./screenshot/device_monitor.png)
+![5](./screenshot/device_history.png)
+![6](./screenshot/info_change_device.png)
+### Software page
+![7](./screenshot/sofrware_deive.png)
+### Office page
+![8](./screenshot/office_device.png)
+### Windows page
+![9](./screenshot/windows_device.png)
+### Account page
+![10](./screenshot/account_page.png)
+### Audi log page
+![11](./screenshot/audit_log_page.png)
