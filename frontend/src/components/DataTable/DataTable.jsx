@@ -21,15 +21,17 @@ function AddNewItem({ config }) {
     panel.open();
     collapsedBox.close();
   };
-
-  return (
-    <Button onClick={handelClick} type="primary">
-      {ADD_NEW_ENTITY}
-    </Button>
-  );
+  if (ADD_NEW_ENTITY) {
+    return (
+      <Button onClick={handelClick} type="primary">
+        {ADD_NEW_ENTITY}
+      </Button>
+    );
+  }
+  return <></>;
 }
 export default function DataTable({ config, extra = [] }) {
-  let { entity, dataTableColumns, DATATABLE_TITLE } = config;
+  let { entity, dataTableColumns, actionButton = true, DATATABLE_TITLE } = config;
   const { crudContextAction } = useCrudContext();
   const { panel, collapsedBox, modal, readBox, editBox, advancedBox } = crudContextAction;
   const translate = useLanguage();
@@ -85,44 +87,46 @@ export default function DataTable({ config, extra = [] }) {
 
   dataTableColumns = [
     ...dataTableColumns,
-    {
-      title: '',
-      key: 'action',
-      render: (_, record) => (
-        <Dropdown
-          menu={{
-            items,
-            onClick: ({ key }) => {
-              switch (key) {
-                case 'read':
-                  handleRead(record);
-                  break;
-                case 'edit':
-                  handleEdit(record);
-                  break;
+    actionButton
+      ? {
+          title: '',
+          key: 'action',
+          render: (_, record) => (
+            <Dropdown
+              menu={{
+                items,
+                onClick: ({ key }) => {
+                  switch (key) {
+                    case 'read':
+                      handleRead(record);
+                      break;
+                    case 'edit':
+                      handleEdit(record);
+                      break;
 
-                case 'delete':
-                  handleDelete(record);
-                  break;
-                case 'updatePassword':
-                  handleUpdatePassword(record);
-                  break;
+                    case 'delete':
+                      handleDelete(record);
+                      break;
+                    case 'updatePassword':
+                      handleUpdatePassword(record);
+                      break;
 
-                default:
-                  break;
-              }
-              // else if (key === '2')handleCloseTask
-            },
-          }}
-          trigger={['click']}
-        >
-          <EllipsisOutlined
-            style={{ cursor: 'pointer', fontSize: '24px' }}
-            onClick={(e) => e.preventDefault()}
-          />
-        </Dropdown>
-      ),
-    },
+                    default:
+                      break;
+                  }
+                  // else if (key === '2')handleCloseTask
+                },
+              }}
+              trigger={['click']}
+            >
+              <EllipsisOutlined
+                style={{ cursor: 'pointer', fontSize: '24px' }}
+                onClick={(e) => e.preventDefault()}
+              />
+            </Dropdown>
+          ),
+        }
+      : {},
   ];
 
   const { result: listResult, isLoading: listIsLoading } = useSelector(selectListItems);

@@ -20,6 +20,7 @@ import {
   OrderedListOutlined,
   ProjectOutlined,
   ProductOutlined,
+  SnippetsOutlined,
 } from '@ant-design/icons';
 import { useSelector } from 'react-redux';
 import { selectAuth } from '@/redux/auth/selectors';
@@ -127,6 +128,11 @@ function Sidebar({ collapsible }) {
           label: <Link to={'/part'}>{translate('part')}</Link>,
         },
       ],
+    },
+    {
+      key: 'audit-log',
+      icon: <SnippetsOutlined />,
+      label: <Link to={'/audit-log'}>{translate('audit-log')}</Link>,
     },
   ];
 

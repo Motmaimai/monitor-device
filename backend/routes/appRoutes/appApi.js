@@ -13,6 +13,7 @@ const softwareCheckController = require('@/controllers/appControllers/softwareCh
 const toolVersionController = require('@/controllers/appControllers/toolVersionController');
 const factoryController = require('@/controllers/appControllers/factoryController');
 const partController = require('@/controllers/appControllers/partController');
+const auditLogController = require('@/controllers/appControllers/auditLogController');
 
 // //_________________________________ API for device _____________________
 router.route('/device/create').post(hasPermission('create'), catchErrors(deviceController.create));
@@ -202,5 +203,6 @@ router.route('/part/search').get(hasPermission('read'), catchErrors(partControll
 router.route('/part/list').get(hasPermission('read'), catchErrors(partController.list));
 router.route('/part/filter').get(hasPermission('read'), catchErrors(partController.filter));
 router.route('/part/listAll').get(hasPermission('read'), catchErrors(partController.listAll));
-
+// //_________________________________ API for audit log _____________________
+router.route('/audit-log/list').get(hasPermission('read'), catchErrors(auditLogController.list));
 module.exports = router;

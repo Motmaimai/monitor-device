@@ -69,3 +69,18 @@ exports.getLastMonthRange = () => {
 
   return { start, end };
 };
+
+const SENSITIVE_KEYS = ['password', 'token', 'accessToken', 'refreshToken', 'secret'];
+
+exports.sanitizeObject = (obj) => {
+  if (!obj || typeof obj !== 'object') return obj;
+
+  return JSON.parse(
+    JSON.stringify(obj, (key, value) => {
+      if (SENSITIVE_KEYS.includes(key)) {
+        return '[REDACTED]';
+      }
+      return value;
+    })
+  );
+};

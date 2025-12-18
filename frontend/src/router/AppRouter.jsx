@@ -35,6 +35,8 @@ const Factory = lazy(() => import('@/pages/Factory'));
 const Part = lazy(() => import('@/pages/Part'));
 const Tracking = lazy(() => import('@/pages/Tracking'));
 
+const AuditLog = lazy(() => import('@/pages/AuditLog'));
+
 const trackerRouter = [
   {
     path: '/login',
@@ -171,6 +173,11 @@ const adminRouter = [
   {
     path: '/tool-version',
     element: <ToolVersion />,
+  },
+  // AUDIT LOG
+  {
+    path: '/audit-log',
+    element: <AuditLog />,
   },
   {
     path: '/factory',

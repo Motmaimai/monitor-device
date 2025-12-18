@@ -7,8 +7,14 @@ const fs = require('fs');
 
 const cron = require('node-cron');
 const axios = require('axios');
-const { backupLastMonthLogs } = require('./services/backupLogServices');
-const { deleteLastMonthLogs } = require('./services/logCleanup');
+const {
+  backupDeviceHistoryLastMonthLogs,
+  backupAuditLogLastMonthLogs,
+} = require('./services/backupLogServices');
+const {
+  deleteDeviceHistoryLastMonthLogs,
+  deleteAuditLogLastMonthLogs,
+} = require('./services/logCleanup');
 
 exports.taskTrackingDevice = cron.schedule(
   '0 * * * *',
@@ -87,16 +93,38 @@ const getViolationApps = (program, softwareChecks) => {
   );
 };
 
-exports.startLogBackupJob = cron.schedule(
+exports.startDeviceHistoryLogBackupJob = cron.schedule(
   '0 0 1 * *',
   async () => {
-    console.log('⏰ Start monthly log backup');
+    console.log('⏰ Start device history monthly log backup');
 
     try {
-      const { filePath, count } = await backupLastMonthLogs();
+      const { filePath, count } = await backupDeviceHistoryLastMonthLogs();
 
       if (count > 0 && fs.existsSync(filePath)) {
-        await deleteLastMonthLogs();
+        await deleteDeviceHistoryLastMonthLogs();
+      } else {
+        console.warn('⚠️ Không có log để backup');
+      }
+    } catch (err) {
+      console.error('❌ Backup log FAILED', err);
+    }
+  },
+  {
+    scheduled: false,
+  }
+);
+
+exports.startAuditLogLogBackupJob = cron.schedule(
+  '0 0 1 * *',
+  async () => {
+    console.log('⏰ Start audit log monthly log backup');
+
+    try {
+      const { filePath, count } = await backupAuditLogLastMonthLogs();
+
+      if (count > 0 && fs.existsSync(filePath)) {
+        await deleteAuditLogLastMonthLogs();
       } else {
         console.warn('⚠️ Không có log để backup');
       }

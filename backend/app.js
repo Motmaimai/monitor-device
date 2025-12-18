@@ -21,6 +21,10 @@ const { isValidAdminToken } = require('./controllers/coreControllers/authJwtCont
 const errorHandlers = require('./handlers/errorHandlers');
 const erpApiRouter = require('./routes/appRoutes/appApi');
 const publicApiRouter = require('./routes/appRoutes/publicApi');
+const auditLogger = require('./middlewares/auditLogger');
+
+const mongoose = require('mongoose');
+const AuditLog = mongoose.model('AuditLog');
 
 // create our Express app
 const app = express();
@@ -30,6 +34,17 @@ const corsOptions = {
   credentials: true,
 };
 app.use(cors(corsOptions));
+
+app.use(
+  auditLogger({
+    console: true,
+    onLog: async (log) => {
+      // Ví dụ: lưu DB
+      await AuditLog.create(log);
+      // hoặc push Kafka / RabbitMQ
+    },
+  })
+);
 
 // setting cors at one place for all the routes
 // putting cors as first in order to avoid unneccessary requests from unallowed origins
