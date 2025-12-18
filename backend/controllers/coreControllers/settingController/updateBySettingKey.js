@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
-
 const Model = mongoose.model('Setting');
+const cronJob = require('@/cron');
 
 const updateBySettingKey = async (req, res) => {
   try {
@@ -32,6 +32,17 @@ const updateBySettingKey = async (req, res) => {
         runValidators: true,
       }
     ).exec();
+
+    if (settingKey === 'tracking_device') {
+      await cronJob.startTrackingDevice();
+    }
+    if (settingKey === 'backup_device_history') {
+      await cronJob.startDeviceHistoryLogBackupJob();
+    }
+    if (settingKey === 'backup_audit_log') {
+      await cronJob.startAuditLogLogBackupJob();
+    }
+
     if (!result) {
       return res.status(404).json({
         success: false,

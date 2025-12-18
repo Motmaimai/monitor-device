@@ -60,7 +60,7 @@ async function backupAuditLogLastMonthLogs() {
   const out = fs.createWriteStream(filePath);
   gzip.pipe(out);
 
-  const cursor = DeviceHistory.find({
+  const cursor = AuditLog.find({
     created: { $gte: start, $lt: end },
   })
     .lean()

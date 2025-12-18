@@ -32,10 +32,11 @@ glob.sync('./models/**/*.js').forEach(function (file) {
 
 // Cron Job
 const cronJob = require('./cron');
+
 if (process.env.NODE_ENV == 'production') {
-  cronJob.taskTrackingDevice.start();
-  cronJob.startDeviceHistoryLogBackupJob.start();
-  cronJob.startAuditLogLogBackupJob.start();
+  cronJob.startTrackingDevice();
+  cronJob.startAuditLogLogBackupJob();
+  cronJob.startDeviceHistoryLogBackupJob();
 }
 
 // Start our app!

@@ -7,6 +7,7 @@ import GeneralSettings from './GeneralSettings';
 
 import useLanguage from '@/locale/useLanguage';
 import ToolClientSettings from './ToolClientSettings';
+import CronSettings from './CronSetting';
 
 export default function Settings() {
   const translate = useLanguage();
@@ -25,6 +26,11 @@ export default function Settings() {
       label: translate('Client Settings'),
       icon: <MergeCellsOutlined />,
       children: <ToolClientSettings />,
+    },
+    {
+      label: translate('Cron Settings'),
+      icon: <MergeCellsOutlined />,
+      children: <CronSettings />,
     },
   ];
 
