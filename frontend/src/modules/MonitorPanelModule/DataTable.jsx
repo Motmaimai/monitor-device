@@ -49,7 +49,7 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   const [buttonActionLoading, setButtonActionLoading] = useState(new Map());
   const [loadProcess, setLoadProcess] = useState(null);
   const [options, setOptions] = useState({});
-  const { modal, modalChangeInfo, optionSearch } = monitorContextAction;
+  const { modal, modalChangeInfo, modalSoftWare } = monitorContextAction;
   const { searchOption } = state;
 
   const items = [
@@ -68,6 +68,11 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
       key: 'monitor',
       icon: <FilePdfOutlined />,
     },
+    {
+      label: translate('history'),
+      key: 'history',
+      icon: <FilePdfOutlined />,
+    },
     ...extra,
     {
       type: 'divider',
@@ -75,6 +80,14 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
     {
       label: translate('delete'),
       key: 'delete',
+      icon: <DeleteOutlined />,
+    },
+    {
+      type: 'divider',
+    },
+    {
+      label: translate('soft-ware-check'),
+      key: 'soft-ware-check',
       icon: <DeleteOutlined />,
     },
     {
@@ -102,7 +115,16 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
     },
   ];
 
-  const getRowActions = (record) => {
+  const getRowActions = (record, role) => {
+    if (role === 'tracker') {
+      return [
+        {
+          label: translate('soft-ware-check'),
+          key: 'soft-ware-check',
+          icon: <DeleteOutlined />,
+        },
+      ];
+    }
     return [
       {
         label: translate('edit'),
@@ -127,7 +149,14 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
         key: 'delete',
         icon: <DeleteOutlined />,
       },
-
+      {
+        type: 'divider',
+      },
+      {
+        label: translate('soft-ware-check'),
+        key: 'soft-ware-check',
+        icon: <DeleteOutlined />,
+      },
       { type: 'divider' },
 
       // --- BLOCK / UNBLOCK dynamic ---
@@ -274,6 +303,12 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
     modal.open();
   };
 
+  const handleSoftWareCheck = (record) => {
+    console.log(record);
+
+    modalSoftWare.open(record);
+  };
+
   const handelExportExcel = async () => {
     await request
       .list({ entity: entity, options: { ...options, items: pagination.total } })
@@ -349,6 +384,9 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
                         case 'unblock-usb':
                           handleUnblockUsb(record);
                           break;
+                        case 'soft-ware-check':
+                          handleSoftWareCheck(record);
+                          break;
                         default:
                           break;
                       }
@@ -365,7 +403,36 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
             },
           },
         ]
-      : []),
+      : [
+          {
+            title: translate('action'),
+            key: 'action',
+            render: (_, record) => {
+              return (
+                <Dropdown
+                  menu={{
+                    items: getRowActions(record, 'tracker'),
+                    onClick: ({ key }) => {
+                      switch (key) {
+                        case 'soft-ware-check':
+                          handleSoftWareCheck(record);
+                          break;
+                        default:
+                          break;
+                      }
+                    },
+                  }}
+                  trigger={['click']}
+                >
+                  <EllipsisOutlined
+                    style={{ cursor: 'pointer', fontSize: '24px' }}
+                    onClick={(e) => e.preventDefault()}
+                  />
+                </Dropdown>
+              );
+            },
+          },
+        ]),
   ];
 
   const dispatch = useDispatch();

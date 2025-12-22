@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
 const SoftwareCheck = mongoose.model('SoftwareCheck');
+const DeviceInfringing = mongoose.model('DeviceInfringing');
+const ObjectID = require('mongodb').ObjectId;
 const axios = require('axios');
 
 const violationDevice = (ip4, software) => {
@@ -13,12 +15,58 @@ const violationDevice = (ip4, software) => {
     .catch((error) => {});
 };
 
-const getViolationApps = (program, softwareChecks) => {
+const getViolationApps = async (id, ip4, program, softwareChecks) => {
+  let status = false;
   const installedApps = program.map((p) => p.DisplayName);
   const bannedApps = softwareChecks.map((s) => s.identify);
-  return installedApps.filter((app) =>
+
+  const violation = installedApps.filter((app) =>
     bannedApps.some((ban) => app.toLowerCase().includes(ban.toLowerCase()))
   );
+  if (violation.length > 0) {
+    const allowListRegex = violation.map((name) => new RegExp(`^${name}$`, 'i'));
+
+    await DeviceInfringing.updateMany(
+      {
+        removed: false,
+        $nor: allowListRegex.map((r) => ({
+          infringingSoftware: r,
+        })),
+      },
+      {
+        $set: { removed: true },
+      }
+    );
+  }
+
+  if (id) {
+    violation.forEach(async (app) => {
+      const infringing = await DeviceInfringing.findOne({
+        removed: false,
+        device: new ObjectID(id),
+        infringingSoftware: { $regex: new RegExp(app.trim(), 'i') },
+      });
+      if (!infringing) {
+        await new DeviceInfringing({
+          device: id,
+          infringingSoftware: app,
+        }).save();
+        violationDevice(ip4, app);
+        status = true;
+      } else {
+        if (!infringing.confirm) {
+          violationDevice(ip4, app);
+          status = true;
+        }
+      }
+    });
+  } else {
+    if (violation.length > 0) {
+      status = true;
+    }
+  }
+
+  return status;
 };
 
 const createW10 = async (req, res) => {
@@ -36,23 +84,21 @@ const createW10 = async (req, res) => {
     });
     const mac = network.mac;
     const program = body.program;
-    const violatedSoftwares = getViolationApps(program, listCheck);
 
-    body.softwareInfringement = false;
-
-    if (violatedSoftwares.length > 0) {
-      violatedSoftwares.forEach((element) => {
-        violationDevice(network.ip4, element);
-      });
-      body.softwareInfringement = true;
-    }
     body.isOnline = true;
 
     if (id) {
       let device = await Model.findOne({ _id: id, removed: false });
       if (!device) {
+        body.softwareInfringement = await getViolationApps(null, network.ip4, program, listCheck);
         result = await new Model(body).save();
       } else {
+        body.softwareInfringement = await getViolationApps(
+          device._id,
+          network.ip4,
+          program,
+          listCheck
+        );
         result = await Model.findOneAndUpdate(
           { _id: device._id },
           { $set: body },
@@ -74,8 +120,15 @@ const createW10 = async (req, res) => {
       });
 
       if (!device) {
+        body.softwareInfringement = await getViolationApps(null, network.ip4, program, listCheck);
         result = await new Model(body).save();
       } else {
+        body.softwareInfringement = await getViolationApps(
+          device._id,
+          network.ip4,
+          program,
+          listCheck
+        );
         result = await Model.findOneAndUpdate(
           { _id: device._id },
           { $set: body },

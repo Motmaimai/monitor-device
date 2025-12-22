@@ -6,25 +6,11 @@ const path = require("path");
 const { exec } = require("child_process");
 const { readConfig, writeConfig } = require("./config");
 const { writeFileSync } = require("fs");
+const axios = require('axios');
+
 let mainWindow;
 
 function createTaskScheduler() {
-  const old = "ITTeamTrackingTool";
-
-  exec(`schtasks /Query /TN "${old}"`, (err) => {
-    if (!err) {
-      const ps = `Start-Process schtasks -Verb RunAs -ArgumentList '/Delete /TN "${old}" /F'`;
-      exec(`powershell -Command "${ps}"`, (error) => {
-        console.log(`powershell -Command "${ps}"`);
-        if (error) {
-          console.log("❌ Lỗi xóa Task:", error.message);
-          return;
-        }
-        console.log("✅ Xóa Task thành công.");
-      });
-      return;
-    }
-  });
   
   const taskName = "ITTeamTrackingToolStart";
   
@@ -222,7 +208,7 @@ function setupLocalFilesNormalizerProxy() {
     },
   );
 }
- 
+
 // This method will be called when Electron has finished its initialization and
 // is ready to create the browser windows.
 // Some APIs can only be used after this event occurs.
@@ -254,5 +240,19 @@ app.on("window-all-closed", function () {
   }
 });
  
+app.on('before-quit', () => {
+  const config = readConfig();
+  if(config?.device){
+    const url = `${config?.server}/api-public/device/status/${config.device}`
+    axios.post(url, { online: false }).then((response) => {
+    
+    }).catch((error) => {
+    
+    });
+  }else{
+  
+  }
+});
+
 // In this file you can include the rest of your app's specific main process
 // code. You can also put them in separate files and require them here.

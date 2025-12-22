@@ -26,6 +26,14 @@ const contextActions = (dispatch) => {
         dispatch({ type: actionTypes.CLOSE_MODAL_CHANGE_INFO, action });
       },
     },
+    modalSoftWare: {
+      open: (data = {}) => {
+        dispatch({ type: actionTypes.OPEN_MODAL_SOFT_WARE, data });
+      },
+      close: (action = 'ACTION') => {
+        dispatch({ type: actionTypes.CLOSE_MODAL_SOFT_WARE, action });
+      },
+    },
     optionSearch: {
       set: (data = {}) => {
         dispatch({ type: actionTypes.SEARCH_OPTION, data });

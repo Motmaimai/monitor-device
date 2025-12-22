@@ -14,6 +14,7 @@ const checkInstalledSoftware = require('./checkInstalledSoftware');
 const summaryCount = require('./summaryCount');
 const officeDevice = require('./officeDevice');
 const windowsDevice = require('./windowsDevice');
+const statusDevice = require('./statusDevice');
 
 const blockInstall = require('./blockInstall');
 const blockSetting = require('./blockSetting');
@@ -39,6 +40,7 @@ methods.checkInstalledSoftware = checkInstalledSoftware;
 methods.summaryCount = summaryCount;
 methods.officeDevice = officeDevice;
 methods.windowsDevice = windowsDevice;
+methods.statusDevice = statusDevice;
 
 methods.blockInstall = blockInstall;
 methods.blockSetting = blockSetting;

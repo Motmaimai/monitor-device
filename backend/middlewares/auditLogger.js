@@ -54,7 +54,7 @@ module.exports = function auditLogger(options = {}) {
 
       // 1️⃣ Log ra console (dev)
       if (options.console !== false) {
-        console.log('[AUDIT]', JSON.stringify(logData));
+        // console.log('[AUDIT]', JSON.stringify(logData));
       }
 
       // 2️⃣ Gửi sang DB / queue / file

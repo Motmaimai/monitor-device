@@ -46,8 +46,8 @@ const obj = {
   usb: '*'
 }
 
-const XML_FILE = "applocker.xml"; // File XML gốc
-const OUTPUT_FILE = "block.xml";
+const XML_FILE = "./applocker.xml"; // File XML gốc
+const OUTPUT_FILE = "./block.xml";
 
 const SEARCH_PATHS = [
   "C:\\Program Files",
@@ -109,17 +109,31 @@ app.get('/config', (req, res) => {
     });
 })
 
-app.get('/client-password', async (req, res) => {
-    const url = 'api-public/setting/readBySettingKey/client_password';
-    handleGetApi(url).then((response) => {
-        const result = response.data.result;
-        res.status(200).json({
-            result : result,
-            success: true,
-            message: 'Required client password success !',
-        });
-    })
-});
+app.post('/status-device', (req, res) => {
+  const config = readConfig();
+  
+  if(config?.device){
+    handlePostApi(`api-public/device/status/${config.device}`, { online: true }).then((response) => {
+      res.status(200).json({
+          result : 'Device update status success !!',
+          success: true,
+          message: 'Device update status success !!',
+      });
+    }).catch((error) => {
+      res.status(500).json({
+          result : 'Device update status fail !!',
+          success: false,
+          message: 'Device update status fail !!',
+      });
+    });
+  }else{
+    res.status(500).json({
+      result : 'Device update status fail !!',
+      success: false,
+      message: 'Device update status fail !!',
+    });
+  }
+})
 
 app.post('/information', (req, res) => {
     const config = readConfig();
@@ -152,20 +166,22 @@ app.post('/information', (req, res) => {
                         
                         handlePostApi('api-public/device-history/create', history).then((response) => {
                             res.status(200).json({
-                                result : 'Update information success !!',
+                                result : 'Update history success !!',
                                 success: true,
-                                message: 'Update information success !!',
+                                message: 'Update history success !!',
                             });
                         }).catch((error) => {
                             res.status(500).json({
-                                result : 'Update information fail !!',
+                                result : 'Update history fail !!',
                                 success: false,
-                                message: 'Update information fail !!',
+                                message: 'Update history fail !!',
                             });
                         });
                         
                     }
                 }).catch((error) => {
+                  console.log(error);
+                  
                     res.status(500).json({
                         result : 'Update information fail !!',
                         success: false,
@@ -251,7 +267,7 @@ app.post('/hook/violation', (req, res) => {
     const { message } = req.body;
     console.log("⚠️ Nhận cảnh báo từ server:", message);
     showWinNotification(message);
-    blockApplication(message, SEARCH_PATHS)
+    // blockApplication(message, SEARCH_PATHS)
     res.status(200).json({ 
       status: "success",
       message: "Violation devices success !" 

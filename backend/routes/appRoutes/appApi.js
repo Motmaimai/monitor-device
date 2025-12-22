@@ -14,6 +14,7 @@ const toolVersionController = require('@/controllers/appControllers/toolVersionC
 const factoryController = require('@/controllers/appControllers/factoryController');
 const partController = require('@/controllers/appControllers/partController');
 const auditLogController = require('@/controllers/appControllers/auditLogController');
+const deviceInfringingController = require('@/controllers/appControllers/deviceInfringingController');
 
 // //_________________________________ API for device _____________________
 router.route('/device/create').post(hasPermission('create'), catchErrors(deviceController.create));
@@ -205,4 +206,29 @@ router.route('/part/filter').get(hasPermission('read'), catchErrors(partControll
 router.route('/part/listAll').get(hasPermission('read'), catchErrors(partController.listAll));
 // //_________________________________ API for audit log _____________________
 router.route('/audit-log/list').get(hasPermission('read'), catchErrors(auditLogController.list));
+// //_________________________________ API for device infringing _____________________
+router
+  .route('/device-infringing/create')
+  .post(hasPermission('create'), catchErrors(deviceInfringingController.create));
+router
+  .route('/device-infringing/read/:id')
+  .get(hasPermission('read'), catchErrors(deviceInfringingController.read));
+router
+  .route('/device-infringing/update/:id')
+  .patch(hasPermission('update'), catchErrors(deviceInfringingController.update));
+router
+  .route('/device-infringing/delete/:id')
+  .delete(hasPermission('delete'), catchErrors(deviceInfringingController.delete));
+router
+  .route('/device-infringing/search')
+  .get(hasPermission('read'), catchErrors(deviceInfringingController.search));
+router
+  .route('/device-infringing/list')
+  .get(hasPermission('read'), catchErrors(deviceInfringingController.list));
+router
+  .route('/device-infringing/filter')
+  .get(hasPermission('read'), catchErrors(deviceInfringingController.filter));
+router
+  .route('/device-infringing/listAll')
+  .get(hasPermission('read'), catchErrors(deviceInfringingController.listAll));
 module.exports = router;

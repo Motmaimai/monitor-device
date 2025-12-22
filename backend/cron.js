@@ -1,4 +1,5 @@
 const cron = require('node-cron');
+const axios = require('axios');
 const mongoose = require('mongoose');
 const {
   backupAuditLogLastMonthLogs,
@@ -8,6 +9,8 @@ const Device = mongoose.model('Device');
 const DeviceHistory = mongoose.model('DeviceHistory');
 const SoftwareCheck = mongoose.model('SoftwareCheck');
 const Setting = mongoose.model('Setting');
+const DeviceInfringing = mongoose.model('DeviceInfringing');
+const ObjectID = require('mongodb').ObjectId;
 
 class CronManager {
   constructor() {
@@ -136,18 +139,15 @@ class CronManager {
           updateData.isOnline = true;
           const program = updateData.program;
 
-          const violatedSoftwares = this.getViolationApps(program, listCheck);
-
-          updateData.softwareInfringement = false;
-          if (violatedSoftwares.length > 0) {
-            violatedSoftwares.forEach((element) => {
-              this.violationDevice(network.ip4, element);
-            });
-            updateData.softwareInfringement = true;
-          }
+          updateData.softwareInfringement = await this.getViolationApps(
+            device._id,
+            network.ip4,
+            program,
+            listCheck
+          );
 
           const update = await Device.findOneAndUpdate(
-            { _id: new ObjectId(device._id) },
+            { _id: new ObjectID(device._id) },
             { $set: updateData },
             { new: true, upsert: true }
           );
@@ -159,7 +159,7 @@ class CronManager {
         })
         .catch(async (error) => {
           const update = await Device.findOneAndUpdate(
-            { _id: new ObjectId(device._id) },
+            { _id: new ObjectID(device._id) },
             { $set: { isOnline: false } },
             { new: true, upsert: true }
           );
@@ -177,12 +177,58 @@ class CronManager {
       .catch((error) => {});
   };
 
-  getViolationApps = (program, softwareChecks) => {
+  getViolationApps = async (id, ip4, program, softwareChecks) => {
+    let status = false;
     const installedApps = program.map((p) => p.DisplayName);
     const bannedApps = softwareChecks.map((s) => s.identify);
-    return installedApps.filter((app) =>
+
+    const violation = installedApps.filter((app) =>
       bannedApps.some((ban) => app.toLowerCase().includes(ban.toLowerCase()))
     );
+    if (violation.length > 0) {
+      const allowListRegex = violation.map((name) => new RegExp(`^${name}$`, 'i'));
+
+      await DeviceInfringing.updateMany(
+        {
+          removed: false,
+          $nor: allowListRegex.map((r) => ({
+            infringingSoftware: r,
+          })),
+        },
+        {
+          $set: { removed: true },
+        }
+      );
+    }
+
+    if (id) {
+      violation.forEach(async (app) => {
+        const infringing = await DeviceInfringing.findOne({
+          removed: false,
+          device: new ObjectID(id),
+          infringingSoftware: { $regex: new RegExp(app.trim(), 'i') },
+        });
+        if (!infringing) {
+          await new DeviceInfringing({
+            device: id,
+            infringingSoftware: app,
+          }).save();
+          this.violationDevice(ip4, app);
+          status = true;
+        } else {
+          if (!infringing.confirm) {
+            this.violationDevice(ip4, app);
+            status = true;
+          }
+        }
+      });
+    } else {
+      if (violation.length > 0) {
+        status = true;
+      }
+    }
+
+    return status;
   };
 }
 

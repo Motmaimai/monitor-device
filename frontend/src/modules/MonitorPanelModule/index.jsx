@@ -12,6 +12,7 @@ import ChangeInfoModal from '@/components/MonitorModal/ChangeInfoModal';
 import { Col, Row } from 'antd';
 import RightItem from './RightItem';
 import { selectAuth } from '@/redux/auth/selectors';
+import SortWareCheckModal from '@/components/MonitorModal/SortWareCheckModal';
 
 export default function MonitorPanel({ config, extra, headerAction, SearchForm, RightElement }) {
   const { current } = useSelector(selectAuth);
@@ -52,6 +53,7 @@ export default function MonitorPanel({ config, extra, headerAction, SearchForm, 
         </Col>
       </Row>
       <ChangeInfoModal />
+      <SortWareCheckModal />
       <Delete config={config} isOpen={deleteModal.isOpen} />
     </>
   );
