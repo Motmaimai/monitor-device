@@ -304,8 +304,6 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   };
 
   const handleSoftWareCheck = (record) => {
-    console.log(record);
-
     modalSoftWare.open(record);
   };
 

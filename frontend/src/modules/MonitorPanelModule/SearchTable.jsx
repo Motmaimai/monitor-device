@@ -25,7 +25,7 @@ export default function SearchTable({ config, SearchForm, onSubmit }) {
 
   const handelSearch = (value) => {
     Object.keys(value).forEach((key) => {
-      if (value[key] === undefined || value[key] === null || value[key] === false) {
+      if (value[key] === undefined || value[key] === null) {
         delete value[key];
       }
     });

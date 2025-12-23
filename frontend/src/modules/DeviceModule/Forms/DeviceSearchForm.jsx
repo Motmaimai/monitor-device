@@ -1,11 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
-import { Form, Input, Row, Col, DatePicker, Switch } from 'antd';
+import { Form, Input, Row, Col, Select } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
 import AutoCompleteAsync from '@/components/AutoCompleteAsync';
 import { useSelector } from 'react-redux';
 import { selectAuth } from '@/redux/auth/selectors';
-const { RangePicker } = DatePicker;
 
 export default function DeviceSearchForm() {
   const { current: authCurrent } = useSelector(selectAuth);
@@ -62,12 +61,27 @@ export default function DeviceSearchForm() {
         </Col>
         <Col className="gutter-row" span={6}>
           <Form.Item label={translate('is_online')} name="isOnline">
-            <Switch defaultChecked={false} />
+            <Select
+              defaultValue=""
+              options={[
+                { value: '', label: translate('no_selected') },
+                { value: true, label: translate('online') },
+                { value: false, label: translate('offline') },
+              ]}
+            />
           </Form.Item>
         </Col>
+
         <Col className="gutter-row" span={6}>
           <Form.Item label={translate('software_infringement')} name="softwareInfringement">
-            <Switch defaultChecked={false} />
+            <Select
+              defaultValue=""
+              options={[
+                { value: '', label: translate('no_selected') },
+                { value: true, label: translate('violation') },
+                { value: false, label: translate('no_violation') },
+              ]}
+            />
           </Form.Item>
         </Col>
       </Row>

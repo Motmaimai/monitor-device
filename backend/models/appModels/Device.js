@@ -16,7 +16,7 @@ const deviceSchema = new mongoose.Schema({
   },
   softwareInfringement: {
     type: Boolean,
-    default: false,
+    default: false, // false no violation : true violation
   },
   info: {
     username: {

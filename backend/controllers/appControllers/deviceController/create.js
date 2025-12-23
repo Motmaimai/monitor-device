@@ -23,28 +23,13 @@ const getViolationApps = async (id, ip4, program, softwareChecks) => {
   const violation = installedApps.filter((app) =>
     bannedApps.some((ban) => app.toLowerCase().includes(ban.toLowerCase()))
   );
-  if (violation.length > 0) {
-    const allowListRegex = violation.map((name) => new RegExp(`^${name}$`, 'i'));
-
-    await DeviceInfringing.updateMany(
-      {
-        removed: false,
-        $nor: allowListRegex.map((r) => ({
-          infringingSoftware: r,
-        })),
-      },
-      {
-        $set: { removed: true },
-      }
-    );
-  }
 
   if (id) {
     violation.forEach(async (app) => {
       const infringing = await DeviceInfringing.findOne({
         removed: false,
         device: new ObjectID(id),
-        infringingSoftware: { $regex: new RegExp(app.trim(), 'i') },
+        infringingSoftware: { $regex: new RegExp(app.toLowerCase().trim(), 'i') },
       });
       if (!infringing) {
         await new DeviceInfringing({

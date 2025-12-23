@@ -185,48 +185,27 @@ class CronManager {
     const violation = installedApps.filter((app) =>
       bannedApps.some((ban) => app.toLowerCase().includes(ban.toLowerCase()))
     );
-    if (violation.length > 0) {
-      const allowListRegex = violation.map((name) => new RegExp(`^${name}$`, 'i'));
 
-      await DeviceInfringing.updateMany(
-        {
-          removed: false,
-          $nor: allowListRegex.map((r) => ({
-            infringingSoftware: r,
-          })),
-        },
-        {
-          $set: { removed: true },
-        }
-      );
-    }
-
-    if (id) {
-      violation.forEach(async (app) => {
-        const infringing = await DeviceInfringing.findOne({
-          removed: false,
-          device: new ObjectID(id),
-          infringingSoftware: { $regex: new RegExp(app.trim(), 'i') },
-        });
-        if (!infringing) {
-          await new DeviceInfringing({
-            device: id,
-            infringingSoftware: app,
-          }).save();
+    violation.forEach(async (app) => {
+      const infringing = await DeviceInfringing.findOne({
+        removed: false,
+        device: new ObjectID(id),
+        infringingSoftware: { $regex: new RegExp(app.toLowerCase().trim(), 'i') },
+      });
+      if (!infringing) {
+        await new DeviceInfringing({
+          device: id,
+          infringingSoftware: app,
+        }).save();
+        this.violationDevice(ip4, app);
+        status = true;
+      } else {
+        if (!infringing.confirm) {
           this.violationDevice(ip4, app);
           status = true;
-        } else {
-          if (!infringing.confirm) {
-            this.violationDevice(ip4, app);
-            status = true;
-          }
         }
-      });
-    } else {
-      if (violation.length > 0) {
-        status = true;
       }
-    }
+    });
 
     return status;
   };

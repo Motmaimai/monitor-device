@@ -181,6 +181,24 @@ export default function Device() {
     {
       title: translate('online'),
       align: 'center',
+      dataIndex: 'online',
+      hideInTable: true,
+      render: (text) => {
+        return text ? 'Online' : 'Offline';
+      },
+    },
+    {
+      title: translate('violate'),
+      align: 'center',
+      dataIndex: 'softwareInfringement',
+      hideInTable: true,
+      render: (text) => {
+        return text ? 'Violate' : 'No violate';
+      },
+    },
+    {
+      title: translate('online'),
+      align: 'center',
       dataIndex: 'isOnline',
       key: 'hide',
       render: (text) => {
