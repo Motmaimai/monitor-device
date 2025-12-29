@@ -34,7 +34,7 @@ class CronManager {
       cronTime,
       async () => {
         console.log('[CRON] Start tracking device');
-        await this.trackingDevice();
+        this.trackingDevice();
         console.log('[CRON] End tracking device');
       },
       { scheduled: true }
@@ -130,51 +130,67 @@ class CronManager {
       const network = device.networkInterfaces.find((x) => {
         return x.default;
       });
+      if (network?.ip4) {
+        const url = `http://${network.ip4}:1234/tracking`;
+        console.log(url);
 
-      const url = `http://${network.ip4}:1234/tracking`;
-      axios
-        .get(url)
-        .then(async (response) => {
-          let updateData = response.data.result;
-          updateData.isOnline = true;
-          const program = updateData.program;
+        axios
+          .get(url)
+          .then(async (response) => {
+            const updateData = {
+              ...response.data.result,
+              isOnline: true,
+            };
 
-          updateData.softwareInfringement = await this.getViolationApps(
-            device._id,
-            network.ip4,
-            program,
-            listCheck
-          );
+            this.getViolationApps(
+              device._id,
+              network.ip4,
+              updateData.program || [],
+              listCheck
+            ).then((status) => {
+              Device.findByIdAndUpdate(device._id, {
+                softwareInfringement: status,
+              }).catch(() => {});
+            });
 
-          const update = await Device.findOneAndUpdate(
-            { _id: new ObjectID(device._id) },
-            { $set: updateData },
-            { new: true, upsert: true }
-          );
+            Device.findOneAndUpdate(
+              { _id: new ObjectID(device._id) },
+              { $set: updateData },
+              { new: true, upsert: true }
+            ).catch(() => {});
 
-          const history = await new DeviceHistory({
-            ...updateData,
-            device: device._id,
-          }).save();
-        })
-        .catch(async (error) => {
-          const update = await Device.findOneAndUpdate(
-            { _id: new ObjectID(device._id) },
-            { $set: { isOnline: false } },
-            { new: true, upsert: true }
-          );
-        });
+            new DeviceHistory({
+              ...updateData,
+              device: device._id,
+            })
+              .save()
+              .catch(() => {});
+          })
+          .catch(async (error) => {
+            Device.findOneAndUpdate(
+              { _id: new ObjectID(device._id) },
+              { $set: { isOnline: false } },
+              { new: true, upsert: true }
+            ).catch(() => {});
+          });
+      }
     });
   };
 
   violationDevice = (ip4, software) => {
     const url = `http://${ip4}:1234/hook/violation`;
     axios
-      .post(url, { message: software })
-      .then((response) => {
-        console.log('Checking');
-      })
-      .catch((error) => {});
+      .post(
+        url,
+        { message: software },
+        {
+          timeout: 2000,
+          validateStatus: () => true, // ❗ KHÔNG throw dù 500
+        }
+      )
+      .catch(() => {
+        console.error('[violationDevice error]');
+      });
   };
 
   getViolationApps = async (id, ip4, program, softwareChecks) => {
@@ -185,8 +201,7 @@ class CronManager {
     const violation = installedApps.filter((app) =>
       bannedApps.some((ban) => app.toLowerCase().includes(ban.toLowerCase()))
     );
-
-    violation.forEach(async (app) => {
+    for (const app of violation) {
       const infringing = await DeviceInfringing.findOne({
         removed: false,
         device: new ObjectID(id),
@@ -205,7 +220,7 @@ class CronManager {
           status = true;
         }
       }
-    });
+    }
 
     return status;
   };

@@ -12,7 +12,24 @@ let mainWindow;
 
 function createTaskScheduler() {
   
-  const taskName = "ITTeamTrackingToolStart";
+  const old = "ITTeamTrackingToolStart";
+
+  exec(`schtasks /Query /TN "${old}"`, (err) => {
+    if (!err) {
+      const ps = `Start-Process schtasks -Verb RunAs -ArgumentList '/Delete /TN "${old}" /F'`;
+      exec(`powershell -Command "${ps}"`, (error) => {
+        console.log(`powershell -Command "${ps}"`);
+        if (error) {
+          console.log("❌ Lỗi xóa Task:", error.message);
+          return;
+        }
+        console.log("✅ Xóa Task thành công.");
+      });
+      return;
+    }
+  });
+
+  const taskName = "ITTeamTrackingToolOnWinLogon";
   
   exec(`schtasks /Query /TN "${taskName}"`, (err) => {
     if (!err) {
@@ -48,6 +65,7 @@ function createTaskScheduler() {
 }
 
 // Create the native browser window.
+app.disableHardwareAcceleration();
 
 function createWindow() {
   const { width: screenWidth, height: screenHeight } = screen.getPrimaryDisplay().workAreaSize
@@ -227,6 +245,15 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) {
       createWindow();
     }
+    const config = readConfig();
+    if(config?.device){
+      const url = `${config?.server}/api-public/device/status/${config.device}`
+      axios.post(url, { online: true }).then((response) => {
+        console.log('Update status device online success !!');
+      }).catch((error) => {
+        console.log('Update status device online fall !!');
+      });
+    }
   });
 
 });
@@ -245,12 +272,10 @@ app.on('before-quit', () => {
   if(config?.device){
     const url = `${config?.server}/api-public/device/status/${config.device}`
     axios.post(url, { online: false }).then((response) => {
-    
+     console.log('Update status device offline success !!');
     }).catch((error) => {
-    
+     console.log('Update status device offline fall !!');
     });
-  }else{
-  
   }
 });
 
