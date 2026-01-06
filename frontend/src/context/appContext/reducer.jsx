@@ -1,7 +1,7 @@
 import * as actionTypes from './types';
 
 export const initialState = {
-  isNavMenuClose: true,
+  isNavMenuClose: false,
   theme: window.localStorage.getItem('theme') ? window.localStorage.getItem('theme') : 'DARK',
 };
 

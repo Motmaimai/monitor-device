@@ -44,6 +44,7 @@ const login = async (req, res) => {
     }
 
     const admin = await Admin.findOne({ username: username, removed: false });
+
     if (admin.role === 'tracker') {
       const ip = req.ip.replace('::ffff:', '');
       const access = admin.access;

@@ -34,11 +34,6 @@ const contextActions = (dispatch) => {
         dispatch({ type: actionTypes.CLOSE_MODAL_SOFT_WARE, action });
       },
     },
-    optionSearch: {
-      set: (data = {}) => {
-        dispatch({ type: actionTypes.SEARCH_OPTION, data });
-      },
-    },
     readPanel: {
       open: () => {
         dispatch({ type: actionTypes.OPEN_PANEL, keyState: 'read' });

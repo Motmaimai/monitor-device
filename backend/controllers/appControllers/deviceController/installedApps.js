@@ -25,14 +25,15 @@ const getViolationApps = async (id, ip4, program, softwareChecks) => {
     bannedApps.some((ban) => app.toLowerCase().includes(ban.toLowerCase()))
   );
 
-  violation.forEach(async (app) => {
-    const infringing = await DeviceInfringing.findOne({
+  for (const app of violation) {
+    const safeRegex = new RegExp(escapeRegExp(app.toLowerCase().trim()), 'i');
+    const infringings = await DeviceInfringing.find({
       removed: false,
       device: new ObjectID(id),
-      infringingSoftware: { $regex: new RegExp(app.toLowerCase().trim(), 'i') },
+      infringingSoftware: { $regex: safeRegex },
     });
 
-    if (!infringing) {
+    if (infringings.length === 0) {
       await new DeviceInfringing({
         device: id,
         infringingSoftware: app,
@@ -40,20 +41,29 @@ const getViolationApps = async (id, ip4, program, softwareChecks) => {
       violationDevice(ip4, app);
       status = true;
     } else {
-      if (!infringing.confirm) {
-        violationDevice(ip4, app);
-        status = true;
+      for (const item of infringings) {
+        if (!item.confirm) {
+          violationDevice(ip4, app);
+          status = true;
+        }
       }
     }
-  });
+  }
 
   return status;
+};
+
+const escapeRegExp = (text) => {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 };
 
 const installedAppsDevice = async (req, res) => {
   try {
     // Find document by id
-    const result = await Model.findOne({ _id: req.params.id, removed: false }).populate();
+    const result = await Model.findOne({
+      _id: new ObjectID(req.params.id),
+      removed: false,
+    }).populate();
     const listCheck = await SoftwareCheck.find({ removed: false, is_check: true });
 
     const network = result.networkInterfaces.find((x) => {
@@ -72,7 +82,7 @@ const installedAppsDevice = async (req, res) => {
         );
 
         const updated = await Model.findOneAndUpdate(
-          { _id: req.params.id },
+          { _id: new ObjectID(req.params.id) },
           { $set: { program: program, softwareInfringement: softwareInfringement } },
           {
             new: true,

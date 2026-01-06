@@ -40,6 +40,16 @@ export default function DeviceSearchForm() {
           </Form.Item>
         </Col>
         <Col className="gutter-row" span={6}>
+          <Form.Item label={translate('tool-version')} name="version">
+            <AutoCompleteAsync
+              entity={'tool-version'}
+              displayLabels={['version']}
+              searchFields={'version'}
+              outputValue="version"
+            />
+          </Form.Item>
+        </Col>
+        <Col className="gutter-row" span={6}>
           <Form.Item label={translate('factory')} name="factory">
             <AutoCompleteAsync
               disabled={disableFactory}
@@ -59,14 +69,14 @@ export default function DeviceSearchForm() {
             />
           </Form.Item>
         </Col>
+
         <Col className="gutter-row" span={6}>
           <Form.Item label={translate('is_online')} name="isOnline">
             <Select
-              defaultValue=""
               options={[
-                { value: '', label: translate('no_selected') },
-                { value: true, label: translate('online') },
-                { value: false, label: translate('offline') },
+                { key: '', value: '', label: translate('no_selected') },
+                { key: true, value: true, label: translate('online') },
+                { key: false, value: false, label: translate('offline') },
               ]}
             />
           </Form.Item>
@@ -75,7 +85,6 @@ export default function DeviceSearchForm() {
         <Col className="gutter-row" span={6}>
           <Form.Item label={translate('software_infringement')} name="softwareInfringement">
             <Select
-              defaultValue=""
               options={[
                 { value: '', label: translate('no_selected') },
                 { value: true, label: translate('violation') },

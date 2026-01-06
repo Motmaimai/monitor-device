@@ -1,7 +1,7 @@
 // Module to control the application lifecycle and the native browser window.
 const { app, BrowserWindow, protocol, ipcMain, shell, screen, Tray, Menu  } = require("electron");
 const { autoUpdater } = require("electron-updater");
-const os = require('os');
+const si = require('systeminformation');
 const path = require("path");
 const { exec } = require("child_process");
 const { readConfig, writeConfig } = require("./config");
@@ -60,7 +60,6 @@ function createTaskScheduler() {
     console.log("🎉 Tạo task thành công!");
   });
   });
-  
   
 }
 
@@ -137,19 +136,14 @@ function createWindow() {
   ]));
 
   ipcMain.handle('information-computer', async (event, args) => {
-    const networkInterfaces = os.networkInterfaces();
+    const networkInterfaces = await si.networkInterfaces();
     let localIp = null;
-
-    for (const interfaceName in networkInterfaces) {
-      const networkInterface = networkInterfaces[interfaceName];
-      for (const details of networkInterface) {
-          // Check for IPv4 address that is not internal (loopback)
-          if (details.family === 'IPv4' && !details.internal) {
-            localIp = details.address;
-            // Assuming the first non-internal IPv4 address is the desired local IP
-          }
+    networkInterfaces.forEach(element => {
+      if (element.default) {
+        localIp = element.ip4;
       }
-    }
+    });
+   
     return {
       localIp : localIp,
     }; 

@@ -19,7 +19,8 @@ const paginatedList = async (req, res) => {
       param != 'mac' &&
       param != 'isOnline' &&
       param != 'softwareInfringement' &&
-      param != 'hostname'
+      param != 'hostname' &&
+      param != 'version'
     ) {
       let value = params[param];
       if (
@@ -90,6 +91,11 @@ const paginatedList = async (req, res) => {
         if (param == 'hostname') {
           search.$and.push({
             'osInfo.hostname': { $regex: new RegExp(value.toLowerCase().trim(), 'i') },
+          });
+        }
+        if (param == 'version') {
+          search.$and.push({
+            'info.version': value,
           });
         }
         if (param == 'softwareInfringement') {

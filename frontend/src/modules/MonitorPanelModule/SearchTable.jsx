@@ -1,27 +1,22 @@
 import { useState, useEffect } from 'react';
-import { Form, Divider, Input, Button, Space, Card } from 'antd';
+import { Form, Button, Space, Card } from 'antd';
 import useLanguage from '@/locale/useLanguage';
-
+import { useSearchParams } from 'react-router-dom';
 import { generate as uniqueId } from 'shortid';
 import Loading from '@/components/Loading';
 
 import { ClearOutlined, SearchOutlined } from '@ant-design/icons';
-import { useDispatch, useSelector } from 'react-redux';
-import { useMonitorContext } from '@/context/monitor';
+import { useSelector } from 'react-redux';
 import { selectAuth } from '@/redux/auth/selectors';
 
 export default function SearchTable({ config, SearchForm, onSubmit }) {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { current: authCurrent } = useSelector(selectAuth);
-  const { state, monitorContextAction } = useMonitorContext();
-  const { optionSearch } = monitorContextAction;
-  const { searchOption } = state;
 
   const translate = useLanguage();
   let { entity, UPDATE_ENTITY } = config;
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
-
-  const dispatch = useDispatch();
 
   const handelSearch = (value) => {
     Object.keys(value).forEach((key) => {
@@ -29,21 +24,19 @@ export default function SearchTable({ config, SearchForm, onSubmit }) {
         delete value[key];
       }
     });
-    optionSearch.set(value);
+    setSearchParams(value);
   };
 
   useEffect(() => {
-    if (searchOption.data) {
-      if (searchOption.data.part) {
-        form.setFieldValue('part', searchOption.data.part);
-      } else {
-        form.setFieldValue('part', null);
-      }
-      if (searchOption.data.factory) {
-        form.setFieldValue('factory', searchOption.data.factory);
-      }
+    const params = Object.fromEntries(searchParams.entries());
+    if (params) {
+      Object.entries(params).forEach(([key, value]) => {
+        if (value === 'true') value = true;
+        else if (value === 'false') value = false;
+        form.setFieldValue(key, value);
+      });
     }
-  }, [searchOption]);
+  }, [searchParams]);
 
   useEffect(() => {
     if (authCurrent.option) {
@@ -53,7 +46,7 @@ export default function SearchTable({ config, SearchForm, onSubmit }) {
         if (element.key === 'part') option.part = element.value;
         if (element.key === 'factory') option.factory = element.value;
       });
-      optionSearch.set(option);
+      if (Object.keys(option).length > 0) setSearchParams(option);
     }
   }, [authCurrent]);
 
@@ -68,7 +61,7 @@ export default function SearchTable({ config, SearchForm, onSubmit }) {
                 <Button
                   onClick={() => {
                     form.resetFields();
-                    onSubmit();
+                    setSearchParams({});
                   }}
                   icon={<ClearOutlined />}
                 >

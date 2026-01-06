@@ -13,5 +13,3 @@ export const CLOSE_MODAL_SOFT_WARE = 'CLOSE_MODAL_SOFT_WARE';
 export const OPEN_PANEL = 'OPEN_PANEL';
 export const CLOSE_PANEL = 'CLOSE_PANEL';
 export const COLLAPSE_PANEL = 'COLLAPSE_PANEL';
-
-export const SEARCH_OPTION = 'SEARCH_OPTION';

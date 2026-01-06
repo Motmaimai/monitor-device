@@ -132,8 +132,6 @@ class CronManager {
       });
       if (network?.ip4) {
         const url = `http://${network.ip4}:1234/tracking`;
-        console.log(url);
-
         axios
           .get(url)
           .then(async (response) => {
@@ -141,17 +139,6 @@ class CronManager {
               ...response.data.result,
               isOnline: true,
             };
-
-            this.getViolationApps(
-              device._id,
-              network.ip4,
-              updateData.program || [],
-              listCheck
-            ).then((status) => {
-              Device.findByIdAndUpdate(device._id, {
-                softwareInfringement: status,
-              }).catch(() => {});
-            });
 
             Device.findOneAndUpdate(
               { _id: new ObjectID(device._id) },
@@ -165,6 +152,21 @@ class CronManager {
             })
               .save()
               .catch(() => {});
+
+            this.getViolationApps(
+              device._id,
+              network.ip4,
+              updateData.program || [],
+              listCheck
+            ).then((status) => {
+              Device.findByIdAndUpdate(
+                { _id: new ObjectID(device._id) },
+                {
+                  softwareInfringement: status,
+                },
+                { new: true, upsert: true }
+              ).catch(() => {});
+            });
           })
           .catch(async (error) => {
             Device.findOneAndUpdate(
@@ -198,16 +200,19 @@ class CronManager {
     const installedApps = program.map((p) => p.DisplayName);
     const bannedApps = softwareChecks.map((s) => s.identify);
 
-    const violation = installedApps.filter((app) =>
-      bannedApps.some((ban) => app.toLowerCase().includes(ban.toLowerCase()))
+    const violation = bannedApps.filter((app) =>
+      installedApps.some((installed) => installed.toLowerCase().includes(app.toLowerCase()))
     );
+
     for (const app of violation) {
-      const infringing = await DeviceInfringing.findOne({
+      const safeRegex = new RegExp(this.escapeRegExp(app.toLowerCase().trim()), 'i');
+      const infringings = await DeviceInfringing.find({
         removed: false,
         device: new ObjectID(id),
-        infringingSoftware: { $regex: new RegExp(app.toLowerCase().trim(), 'i') },
+        infringingSoftware: { $regex: safeRegex },
       });
-      if (!infringing) {
+
+      if (infringings.length === 0) {
         await new DeviceInfringing({
           device: id,
           infringingSoftware: app,
@@ -215,15 +220,20 @@ class CronManager {
         this.violationDevice(ip4, app);
         status = true;
       } else {
-        if (!infringing.confirm) {
-          this.violationDevice(ip4, app);
-          status = true;
+        for (const item of infringings) {
+          if (!item.confirm) {
+            this.violationDevice(ip4, app);
+            status = true;
+          }
         }
       }
     }
 
     return status;
   };
+  escapeRegExp(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
 }
 
 module.exports = new CronManager();

@@ -4,11 +4,10 @@ import { Tree } from 'antd';
 import useLanguage from '@/locale/useLanguage';
 import { useDispatch } from 'react-redux';
 import { CarryOutOutlined } from '@ant-design/icons';
-import { useMonitorContext } from '@/context/monitor';
+import { useSearchParams } from 'react-router-dom';
 
 export default function FactoryItem({ data }) {
-  const { monitorContextAction } = useMonitorContext();
-  const { optionSearch } = monitorContextAction;
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const translate = useLanguage();
   const dispatch = useDispatch();
@@ -25,7 +24,7 @@ export default function FactoryItem({ data }) {
       let array = key[0].split('-');
       options = { page: 1, items: 10, factory: array[0], part: array[1] };
     }
-    optionSearch.set(options);
+    setSearchParams(options);
   };
 
   useEffect(() => {

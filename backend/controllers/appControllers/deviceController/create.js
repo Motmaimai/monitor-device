@@ -25,13 +25,15 @@ const getViolationApps = async (id, ip4, program, softwareChecks) => {
   );
 
   if (id) {
-    violation.forEach(async (app) => {
-      const infringing = await DeviceInfringing.findOne({
+    for (const app of violation) {
+      const safeRegex = new RegExp(escapeRegExp(app.toLowerCase().trim()), 'i');
+      const infringings = await DeviceInfringing.find({
         removed: false,
         device: new ObjectID(id),
-        infringingSoftware: { $regex: new RegExp(app.toLowerCase().trim(), 'i') },
+        infringingSoftware: { $regex: safeRegex },
       });
-      if (!infringing) {
+
+      if (infringings.length === 0) {
         await new DeviceInfringing({
           device: id,
           infringingSoftware: app,
@@ -39,12 +41,14 @@ const getViolationApps = async (id, ip4, program, softwareChecks) => {
         violationDevice(ip4, app);
         status = true;
       } else {
-        if (!infringing.confirm) {
-          violationDevice(ip4, app);
-          status = true;
+        for (const item of infringings) {
+          if (!item.confirm) {
+            violationDevice(ip4, app);
+            status = true;
+          }
         }
       }
-    });
+    }
   } else {
     if (violation.length > 0) {
       status = true;
@@ -52,6 +56,10 @@ const getViolationApps = async (id, ip4, program, softwareChecks) => {
   }
 
   return status;
+};
+
+const escapeRegExp = (text) => {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 };
 
 const createW10 = async (req, res) => {
@@ -85,7 +93,7 @@ const createW10 = async (req, res) => {
           listCheck
         );
         result = await Model.findOneAndUpdate(
-          { _id: device._id },
+          { _id: new ObjectID(device._id) },
           { $set: body },
           {
             new: true,
@@ -115,7 +123,7 @@ const createW10 = async (req, res) => {
           listCheck
         );
         result = await Model.findOneAndUpdate(
-          { _id: device._id },
+          { _id: new ObjectID(device._id) },
           { $set: body },
           {
             new: true,

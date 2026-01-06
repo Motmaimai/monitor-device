@@ -59,10 +59,17 @@ export default function Device() {
           render: (data) => {
             // eslint-disable-next-line no-unused-vars
             if (data && data.length > 0) {
-              const network = data.find((x) => {
-                return x.default;
+              const network = data.filter((x) => {
+                return !x.internal && x.ip4;
               });
-              return network?.ip4;
+              if (!network || network.length === 0) {
+                return null;
+              }
+              let html = [];
+              network.forEach((element) => {
+                html.push(`${element.ip4.toString().toUpperCase()} \n`);
+              });
+              return html.toString();
             } else {
               return null;
             }

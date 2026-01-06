@@ -14,76 +14,84 @@ export default function SortWareCheckModal() {
   const { softWareModal } = state;
   const { modalSoftWare } = monitorContextAction;
   const [dataSource, setDatasource] = useState([]);
+  const [columns, setColumns] = useState([]);
+
   useEffect(() => {
+    setLoading(true);
     const data = softWareModal.action?.data;
+
     if (data) {
       const options = {
         device: data._id,
+        items: 100,
       };
       request.get({ entity: 'device-infringing/list', options }).then((res) => {
         if (res.success) {
           setDatasource(res.result);
+          setLoading(false);
+
+          const columns = [
+            {
+              title: translate('infringing_software'),
+              dataIndex: 'infringingSoftware',
+            },
+            {
+              title: translate('confirm'),
+              width: 300,
+              dataIndex: 'note',
+              render: (_, record) => {
+                return (
+                  <>
+                    <Form
+                      key={record._id}
+                      initialValues={{
+                        note: record.note,
+                        confirm: record.confirm,
+                      }}
+                      name="basic"
+                      layout="vertical"
+                      onFinish={(value) => {
+                        onFinish(record._id, value);
+                      }}
+                    >
+                      <Form.Item
+                        label={translate('note')}
+                        name="note"
+                        rules={[{ required: true, message: 'Please input your username!' }]}
+                      >
+                        <TextArea rows={2} placeholder="Input note" />
+                      </Form.Item>
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          width: '100%',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <Form.Item name="confirm" style={{ marginBottom: 0 }}>
+                          <Switch
+                            checkedChildren={translate('checked')}
+                            unCheckedChildren={translate('Not checked')}
+                          />
+                        </Form.Item>
+                        <Button type="primary" size="small" htmlType="submit">
+                          Submit
+                        </Button>
+                      </div>
+                    </Form>
+                  </>
+                );
+              },
+            },
+          ];
+          setColumns(columns);
         }
       });
-      setLoading(false);
     }
   }, [softWareModal]);
 
-  const columns = [
-    {
-      title: translate('infringing_software'),
-      dataIndex: 'infringingSoftware',
-    },
-    {
-      title: translate('confirm'),
-      width: 300,
-      dataIndex: 'note',
-      render: (_, record) => {
-        return (
-          <>
-            <Form
-              initialValues={{
-                note: record.note,
-                confirm: record.confirm,
-              }}
-              name="basic"
-              layout="vertical"
-              onFinish={(value) => {
-                onFinish(record._id, value);
-              }}
-            >
-              <Form.Item
-                label={translate('note')}
-                name="note"
-                rules={[{ required: true, message: 'Please input your username!' }]}
-              >
-                <TextArea rows={2} placeholder="Input note" />
-              </Form.Item>
-
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  width: '100%',
-                  alignItems: 'center',
-                }}
-              >
-                <Form.Item name="confirm" style={{ marginBottom: 0 }}>
-                  <Switch
-                    checkedChildren={translate('checked')}
-                    unCheckedChildren={translate('Not checked')}
-                  />
-                </Form.Item>
-                <Button type="primary" size="small" htmlType="submit">
-                  Submit
-                </Button>
-              </div>
-            </Form>
-          </>
-        );
-      },
-    },
-  ];
   const handleOk = () => {
     modalSoftWare.close();
   };

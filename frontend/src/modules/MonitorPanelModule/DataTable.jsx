@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   EyeOutlined,
   EditOutlined,
   DeleteOutlined,
   FilePdfOutlined,
   RedoOutlined,
-  PlusOutlined,
   EllipsisOutlined,
   FileExcelOutlined,
   SettingOutlined,
@@ -13,7 +13,7 @@ import {
   ScheduleOutlined,
   UsbOutlined,
 } from '@ant-design/icons';
-import { Descriptions, Dropdown, Button, Flex, Progress, Spin, Card, Table } from 'antd';
+import { Dropdown, Button, Flex, Progress } from 'antd';
 import { PageHeader } from '@ant-design/pro-layout';
 
 import { useSelector, useDispatch } from 'react-redux';
@@ -33,16 +33,14 @@ import ExpandedTableRow from './ExpandedTableRow';
 import { selectAuth } from '@/redux/auth/selectors';
 
 export default function DataTable({ config, extra = [], headerAction = [], SearchForm }) {
+  const [searchParams, setSearchParams] = useSearchParams();
   const translate = useLanguage();
   let { entity, dataTableColumns, create = true } = config;
   const { DATATABLE_TITLE } = config;
   const { current: authCurrent } = useSelector(selectAuth);
   const { result: listResult, isLoading: listIsLoading } = useSelector(selectListItems);
-
   const { pagination, items: dataSource } = listResult;
-
-  const { state, monitorContextAction } = useMonitorContext();
-
+  const { monitorContextAction } = useMonitorContext();
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [selectedRowItems, setSelectedRowItems] = useState([]);
   const [summaryCount, setSummaryCount] = useState({});
@@ -50,7 +48,6 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   const [loadProcess, setLoadProcess] = useState(null);
   const [options, setOptions] = useState({});
   const { modal, modalChangeInfo, modalSoftWare } = monitorContextAction;
-  const { searchOption } = state;
 
   const items = [
     {
@@ -308,8 +305,9 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   };
 
   const handelExportExcel = async () => {
+    const params = Object.fromEntries(searchParams.entries());
     await request
-      .list({ entity: entity, options: { ...options, items: pagination.total } })
+      .list({ entity: entity, options: { ...params, items: pagination.total } })
       .then((result) => {
         let data = result.result;
         let columns = tableColumns.filter(function (element) {
@@ -436,12 +434,13 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   const dispatch = useDispatch();
 
   const handelDataTableLoad = (pagination) => {
-    const option = { ...options, page: pagination.current || 1, items: pagination.pageSize || 10 };
-    setOptions(option);
-  };
-
-  const handelSelectedRow = () => {
-    console.log(selectedRowKeys);
+    const params = Object.fromEntries(searchParams.entries());
+    const option = {
+      ...params,
+      page: pagination.current || 1,
+      items: pagination.pageSize || 10,
+    };
+    setSearchParams(option);
   };
 
   const onSelectChange = (newSelectedRowKeys, selectedRows) => {
@@ -488,27 +487,16 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
     });
   };
 
-  const dispatcher = () => {
-    getSummaryCount();
-    dispatch(monitor.list({ entity }));
-  };
-
   useEffect(() => {
-    if (options) {
-      getSummaryCount(options);
-      dispatch(monitor.list({ entity, options }));
+    const params = Object.fromEntries(searchParams.entries());
+    if (params) {
+      getSummaryCount(params);
+      dispatch(monitor.list({ entity, options: params }));
     }
-  }, [options]);
-
-  useEffect(() => {
-    if (searchOption.data) {
-      setOptions({ ...searchOption.data });
-    }
-  }, [searchOption]);
+  }, [searchParams]);
 
   useEffect(() => {
     const controller = new AbortController();
-    dispatcher();
     return () => {
       controller.abort();
     };
