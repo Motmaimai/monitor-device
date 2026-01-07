@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
-import { Button, Col, Form, Input, Modal, Row, Space, Switch, Tag } from 'antd';
+import { useCallback, useEffect, useState } from 'react';
+import { Button, Form, Input, Modal, Row, Switch } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
 import { useMonitorContext } from '@/context/monitor';
 import { request } from '@/request';
 import { ProTable } from '@ant-design/pro-components';
+import { formatDatetime } from '@/utils/helpers';
 const { TextArea } = Input;
 
 export default function SortWareCheckModal() {
@@ -15,86 +16,95 @@ export default function SortWareCheckModal() {
   const { modalSoftWare } = monitorContextAction;
   const [dataSource, setDatasource] = useState([]);
   const [columns, setColumns] = useState([]);
+  const [pagination, setPagination] = useState({});
 
-  useEffect(() => {
-    setLoading(true);
+  const getDeviceInfringingList = useCallback((options = {}) => {
     const data = softWareModal.action?.data;
+    setLoading(true);
 
     if (data) {
-      const options = {
-        device: data._id,
-        items: 100,
-      };
-      request.get({ entity: 'device-infringing/list', options }).then((res) => {
-        if (res.success) {
-          setDatasource(res.result);
-          setLoading(false);
+      request
+        .list({ entity: 'device-infringing', options: { device: data._id, ...options } })
+        .then((res) => {
+          if (res.success) {
+            setPagination(res.pagination);
+            setDatasource(res.result);
 
-          const columns = [
-            {
-              title: translate('infringing_software'),
-              dataIndex: 'infringingSoftware',
-            },
-            {
-              title: translate('confirm'),
-              width: 300,
-              dataIndex: 'note',
-              render: (_, record) => {
-                return (
-                  <>
-                    <Form
-                      key={record._id}
-                      initialValues={{
-                        note: record.note,
-                        confirm: record.confirm,
-                      }}
-                      name="basic"
-                      layout="vertical"
-                      onFinish={(value) => {
-                        onFinish(record._id, value);
-                      }}
-                    >
-                      <Form.Item
-                        label={translate('note')}
-                        name="note"
-                        rules={[{ required: true, message: 'Please input your username!' }]}
-                      >
-                        <TextArea rows={2} placeholder="Input note" />
-                      </Form.Item>
-
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          width: '100%',
-                          alignItems: 'center',
+            const columns = [
+              {
+                title: translate('date'),
+                dataIndex: 'created',
+                render: (text) => {
+                  return formatDatetime(text);
+                },
+              },
+              {
+                title: translate('infringing_software'),
+                dataIndex: 'infringingSoftware',
+              },
+              {
+                title: translate('confirm'),
+                width: 300,
+                dataIndex: 'note',
+                render: (_, record) => {
+                  return (
+                    <>
+                      <Form
+                        key={record._id}
+                        initialValues={{
+                          note: record.note,
+                          confirm: record.confirm,
+                        }}
+                        name="basic"
+                        layout="vertical"
+                        onFinish={(value) => {
+                          onFinish(record._id, value);
                         }}
                       >
-                        <Form.Item name="confirm" style={{ marginBottom: 0 }}>
-                          <Switch
-                            checkedChildren={translate('checked')}
-                            unCheckedChildren={translate('Not checked')}
-                          />
+                        <Form.Item
+                          label={translate('note')}
+                          name="note"
+                          rules={[{ required: true, message: 'Please input your username!' }]}
+                        >
+                          <TextArea rows={2} placeholder="Input note" />
                         </Form.Item>
-                        <Button type="primary" size="small" htmlType="submit">
-                          Submit
-                        </Button>
-                      </div>
-                    </Form>
-                  </>
-                );
-              },
-            },
-          ];
-          setColumns(columns);
-        }
-      });
-    }
-  }, [softWareModal]);
 
-  const handleOk = () => {
-    modalSoftWare.close();
-  };
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            width: '100%',
+                            alignItems: 'center',
+                          }}
+                        >
+                          <Form.Item name="confirm" style={{ marginBottom: 0 }}>
+                            <Switch
+                              checkedChildren={translate('checked')}
+                              unCheckedChildren={translate('Not checked')}
+                            />
+                          </Form.Item>
+                          <Button type="primary" size="small" htmlType="submit">
+                            {translate('confirm')}
+                          </Button>
+                        </div>
+                      </Form>
+                    </>
+                  );
+                },
+              },
+            ];
+            setColumns(columns);
+            setLoading(false);
+          }
+        });
+    }
+  }, []);
+
+  const handelDataTableLoad = useCallback((pagination) => {
+    const options = { page: pagination.current || 1, items: pagination.pageSize || 10 };
+    getDeviceInfringingList(options);
+  }, []);
+
   const handleCancel = () => {
     modalSoftWare.close();
   };
@@ -103,13 +113,18 @@ export default function SortWareCheckModal() {
     request.update({ entity: 'device-infringing', id, jsonData: value });
   };
 
+  useEffect(() => {
+    getDeviceInfringingList();
+  }, [softWareModal]);
+
   return (
     <Modal
       width={1000}
       title={translate('soft_ware_check')}
       open={softWareModal.isOpen}
-      onOk={handleOk}
       onCancel={handleCancel}
+      okButtonProps={{ style: { display: 'none' } }}
+      cancelButtonProps={{ style: { display: 'none' } }}
     >
       <Row gutter={[5, 5]}>
         <ProTable
@@ -118,15 +133,20 @@ export default function SortWareCheckModal() {
           }}
           loading={loading}
           dataSource={dataSource}
-          rowKey="key"
+          rowKey="_id"
           pagination={{
-            showQuickJumper: true,
+            page: pagination?.page || 1,
+            pageSize: 10,
+            total: pagination?.count || 0,
+            pageSizeOptions: [20, 50, 100],
+            showSizeChanger: true,
           }}
           columns={columns}
           search={false}
           dateFormatter="string"
           headerTitle={translate('list_of_infringing_software')}
           toolBarRender={() => []}
+          onChange={handelDataTableLoad}
         />
       </Row>
     </Modal>

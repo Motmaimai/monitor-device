@@ -193,7 +193,7 @@ export default function Device() {
       dataIndex: 'isOnline',
       hideInTable: true,
       render: (text) => {
-        return text ? 'Online' : 'Offline';
+        return text ? translate('online') : translate('offline');
       },
     },
     {
@@ -202,7 +202,7 @@ export default function Device() {
       dataIndex: 'softwareInfringement',
       hideInTable: true,
       render: (text) => {
-        return text ? 'Violate' : 'No violate';
+        return text ? translate('violate') : translate('no_violate');
       },
     },
     {
