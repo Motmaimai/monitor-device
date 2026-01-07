@@ -1,249 +1,238 @@
 const cron = require('node-cron');
 const axios = require('axios');
 const mongoose = require('mongoose');
+const fs = require('fs');
+const ObjectID = require('mongodb').ObjectId;
+
 const {
   backupAuditLogLastMonthLogs,
   backupDeviceHistoryLastMonthLogs,
 } = require('./services/backupLogServices');
+
 const Device = mongoose.model('Device');
 const DeviceHistory = mongoose.model('DeviceHistory');
 const SoftwareCheck = mongoose.model('SoftwareCheck');
 const Setting = mongoose.model('Setting');
 const DeviceInfringing = mongoose.model('DeviceInfringing');
-const ObjectID = require('mongodb').ObjectId;
+
+const DEFAULT_TIMEOUT = 2000;
 
 class CronManager {
   constructor() {
     this.jobs = {};
   }
 
-  async startTrackingDevice() {
-    const cronEx = await Setting.findOne({
-      settingKey: 'tracking_device',
+  /* =======================
+   * CRON HELPERS
+   * ======================= */
+
+  async getCronTime(settingKey, defaultTime) {
+    const setting = await Setting.findOne({ settingKey });
+    return setting?.settingValue || defaultTime;
+  }
+
+  stopJob(jobKey) {
+    if (this.jobs[jobKey]) {
+      this.jobs[jobKey].stop();
+      this.jobs[jobKey].destroy();
+      delete this.jobs[jobKey];
+    }
+  }
+
+  startJob(jobKey, cronTime, handler) {
+    this.stopJob(jobKey);
+
+    this.jobs[jobKey] = cron.schedule(cronTime, handler, {
+      scheduled: true,
     });
 
-    const cronTime = cronEx?.settingValue || '0 * * * *';
+    console.log(`[CRON] ${jobKey} started with: ${cronTime}`);
+  }
 
-    // stop job cũ nếu tồn tại
-    if (this.jobs.tracking_device) {
-      this.jobs.tracking_device.stop();
-      this.jobs.tracking_device.destroy();
-    }
+  /* =======================
+   * CRON STARTERS
+   * ======================= */
 
-    this.jobs.tracking_device = cron.schedule(
-      cronTime,
-      async () => {
-        console.log('[CRON] Start tracking device');
-        this.trackingDevice();
-        console.log('[CRON] End tracking device');
-      },
-      { scheduled: true }
-    );
+  async startTrackingDevice() {
+    const cronTime = await this.getCronTime('tracking_device', '0 * * * *');
 
-    console.log('[CRON] tracking_device started with:', cronTime);
+    this.startJob('tracking_device', cronTime, async () => {
+      console.log('[CRON] Start tracking device');
+      await this.trackingDevice();
+      console.log('[CRON] End tracking device');
+    });
   }
 
   async startDeviceHistoryLogBackupJob() {
-    const cronEx = await Setting.findOne({
-      settingKey: 'backup_device_history',
-    });
+    const cronTime = await this.getCronTime('backup_device_history', '0 0 1 * *');
 
-    const cronTime = cronEx?.settingValue || '0 0 1 * *';
+    this.startJob('backup_device_history', cronTime, async () => {
+      console.log('[CRON] Start backup device history');
 
-    // stop job cũ nếu tồn tại
-    if (this.jobs.backup_device_history) {
-      this.jobs.backup_device_history.stop();
-      this.jobs.backup_device_history.destroy();
-    }
+      try {
+        const { filePath, count } = await backupDeviceHistoryLastMonthLogs();
 
-    this.jobs.backup_device_history = cron.schedule(
-      cronTime,
-      async () => {
-        console.log('[CRON] Start backup device history');
-        try {
-          const { filePath, count } = await backupDeviceHistoryLastMonthLogs();
-
-          if (count > 0 && fs.existsSync(filePath)) {
-            await deleteDeviceHistoryLastMonthLogs();
-          } else {
-            console.warn('⚠️ Không có log để backup');
-          }
-        } catch (err) {
-          console.error('❌ Backup log FAILED', err);
+        if (count > 0 && fs.existsSync(filePath)) {
+          await deleteDeviceHistoryLastMonthLogs();
+        } else {
+          console.warn('[CRON] No device history logs to backup');
         }
-        console.log('[CRON] End backup device history');
-      },
-      { scheduled: true }
-    );
-
-    console.log('[CRON] backup_device_history started with:', cronTime);
-  }
-
-  async startAuditLogLogBackupJob() {
-    const cronEx = await Setting.findOne({
-      settingKey: 'backup_audit_log',
-    });
-
-    const cronTime = cronEx?.settingValue || '0 0 1 * *';
-
-    // stop job cũ nếu tồn tại
-    if (this.jobs.backup_audit_log) {
-      this.jobs.backup_audit_log.stop();
-      this.jobs.backup_audit_log.destroy();
-    }
-
-    this.jobs.backup_audit_log = cron.schedule(
-      cronTime,
-      async () => {
-        console.log('[CRON] Start backup audit log');
-        try {
-          const { filePath, count } = await backupAuditLogLastMonthLogs();
-
-          if (count > 0 && fs.existsSync(filePath)) {
-            await deleteAuditLogLastMonthLogs();
-          } else {
-            console.warn('⚠️ Không có log để backup');
-          }
-        } catch (err) {
-          console.error('❌ Backup log FAILED', err);
-        }
-        console.log('[CRON] End backup audit log');
-      },
-      { scheduled: true }
-    );
-
-    console.log('[CRON] backup_audit_log started with:', cronTime);
-  }
-
-  stopTrackingDevice() {
-    if (this.jobs.tracking_device) {
-      this.jobs.tracking_device.stop();
-      this.jobs.tracking_device.destroy();
-      delete this.jobs.tracking_device;
-    }
-  }
-
-  trackingDevice = async () => {
-    const listCheck = await SoftwareCheck.find({ removed: false, isCheck: true });
-    const devices = await Device.find({ removed: false }).populate();
-    devices.forEach((device) => {
-      const network = device.networkInterfaces.find((x) => {
-        return x.default;
-      });
-      if (network?.ip4) {
-        const url = `http://${network.ip4}:1234/tracking`;
-        axios
-          .get(url)
-          .then(async (response) => {
-            const updateData = {
-              ...response.data.result,
-              isOnline: true,
-            };
-
-            Device.findOneAndUpdate(
-              { _id: new ObjectID(device._id) },
-              { $set: updateData },
-              { new: true, upsert: true }
-            ).catch(() => {});
-
-            new DeviceHistory({
-              ...updateData,
-              device: device._id,
-            })
-              .save()
-              .catch(() => {});
-
-            this.getViolationApps(
-              device._id,
-              network.ip4,
-              updateData.program || [],
-              listCheck
-            ).then((status) => {
-              Device.findByIdAndUpdate(
-                { _id: new ObjectID(device._id) },
-                {
-                  softwareInfringement: status,
-                },
-                { new: true, upsert: true }
-              ).catch(() => {});
-            });
-          })
-          .catch(async (error) => {
-            Device.findOneAndUpdate(
-              { _id: new ObjectID(device._id) },
-              { $set: { isOnline: false } },
-              { new: true, upsert: true }
-            ).catch(() => {});
-          });
+      } catch (error) {
+        console.error('[CRON] Backup device history FAILED', error);
       }
-    });
-  };
 
-  violationDevice = (ip4, software) => {
-    const url = `http://${ip4}:1234/hook/violation`;
+      console.log('[CRON] End backup device history');
+    });
+  }
+
+  async startAuditLogBackupJob() {
+    const cronTime = await this.getCronTime('backup_audit_log', '0 0 1 * *');
+
+    this.startJob('backup_audit_log', cronTime, async () => {
+      console.log('[CRON] Start backup audit log');
+
+      try {
+        const { filePath, count } = await backupAuditLogLastMonthLogs();
+
+        if (count > 0 && fs.existsSync(filePath)) {
+          await deleteAuditLogLastMonthLogs();
+        } else {
+          console.warn('[CRON] No audit logs to backup');
+        }
+      } catch (error) {
+        console.error('[CRON] Backup audit log FAILED', error);
+      }
+
+      console.log('[CRON] End backup audit log');
+    });
+  }
+
+  /* =======================
+   * TRACKING DEVICE
+   * ======================= */
+
+  async trackingDevice() {
+    const [softwareChecks, devices] = await Promise.all([
+      SoftwareCheck.find({ removed: false, isCheck: true }),
+      Device.find({ removed: false }),
+    ]);
+
+    for (const device of devices) {
+      await this.processDevice(device, softwareChecks);
+    }
+  }
+
+  async processDevice(device, softwareChecks) {
+    const network = device.networkInterfaces?.find((n) => n.default);
+    if (!network?.ip4) return;
+
+    try {
+      const response = await axios.get(`http://${network.ip4}:1234/tracking`, {
+        timeout: DEFAULT_TIMEOUT,
+      });
+
+      const updateData = {
+        ...response.data.result,
+        isOnline: true,
+      };
+
+      await Device.findByIdAndUpdate(device._id, updateData);
+      await DeviceHistory.create({
+        ...updateData,
+        device: device._id,
+      });
+
+      const violationStatus = await this.getViolationApps(
+        device._id,
+        network.ip4,
+        updateData.program || [],
+        softwareChecks
+      );
+
+      await Device.findByIdAndUpdate(device._id, {
+        softwareInfringement: violationStatus,
+      });
+    } catch (error) {
+      await Device.findByIdAndUpdate(device._id, {
+        isOnline: false,
+      });
+    }
+  }
+
+  /* =======================
+   * VIOLATION LOGIC
+   * ======================= */
+
+  async getViolationApps(deviceId, ip4, programs, softwareChecks) {
+    let hasViolation = false;
+
+    const installedApps = programs.map((p) => p.DisplayName || '');
+    const bannedApps = softwareChecks.map((s) => s.identify.toLowerCase());
+
+    const violations = installedApps.filter((app) =>
+      bannedApps.some((ban) => app.toLowerCase().includes(ban))
+    );
+
+    const keepIds = [];
+
+    for (const app of violations) {
+      const regex = new RegExp(this.escapeRegExp(app), 'i');
+
+      const existing = await DeviceInfringing.find({
+        device: new ObjectID(deviceId),
+        removed: false,
+        infringingSoftware: { $regex: regex },
+      });
+
+      keepIds.push(...existing.map((e) => e._id));
+
+      if (existing.length === 0) {
+        await DeviceInfringing.create({
+          device: deviceId,
+          infringingSoftware: app,
+        });
+        this.notifyViolation(ip4, app);
+        hasViolation = true;
+      } else if (existing.some((e) => !e.confirm)) {
+        this.notifyViolation(ip4, app);
+        hasViolation = true;
+      }
+    }
+
+    if (keepIds.length > 0) {
+      await DeviceInfringing.updateMany(
+        {
+          device: new ObjectID(deviceId),
+          removed: false,
+          _id: { $nin: keepIds },
+        },
+        {
+          $set: {
+            removed: true,
+            updated: new Date(),
+          },
+        }
+      );
+    }
+
+    return hasViolation;
+  }
+
+  notifyViolation(ip4, software) {
     axios
       .post(
-        url,
+        `http://${ip4}:1234/hook/violation`,
         { message: software },
         {
-          timeout: 2000,
-          validateStatus: () => true, // ❗ KHÔNG throw dù 500
+          timeout: DEFAULT_TIMEOUT,
+          validateStatus: () => true,
         }
       )
       .catch(() => {
-        console.error('[violationDevice error]');
+        console.error('[CRON] Violation hook failed');
       });
-  };
+  }
 
-  getViolationApps = async (id, ip4, program, softwareChecks) => {
-    let status = false;
-    const installedApps = program.map((p) => p.DisplayName);
-    const bannedApps = softwareChecks.map((s) => s.identify);
-
-    const violation = bannedApps.filter((app) =>
-      installedApps.some((installed) => installed.toLowerCase().includes(app.toLowerCase()))
-    );
-    let keepIds = [];
-    for (const app of violation) {
-      const safeRegex = new RegExp(this.escapeRegExp(app.toLowerCase().trim()), 'i');
-      const infringings = await DeviceInfringing.find({
-        removed: false,
-        device: new ObjectID(id),
-        infringingSoftware: { $regex: safeRegex },
-      });
-      keepIds.push(...infringings.map((i) => i._id));
-      if (infringings.length === 0) {
-        await new DeviceInfringing({
-          device: id,
-          infringingSoftware: app,
-        }).save();
-        this.violationDevice(ip4, app);
-        status = true;
-      } else {
-        for (const item of infringings) {
-          if (!item.confirm) {
-            this.violationDevice(ip4, app);
-            status = true;
-          }
-        }
-      }
-    }
-
-    await DeviceInfringing.updateMany(
-      {
-        device: new ObjectID(id),
-        removed: false,
-        _id: { $nin: keepIds },
-      },
-      {
-        $set: {
-          removed: true,
-          updated: new Date(),
-        },
-      }
-    );
-    return status;
-  };
   escapeRegExp(text) {
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }

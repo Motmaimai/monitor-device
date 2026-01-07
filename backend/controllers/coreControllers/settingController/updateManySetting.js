@@ -50,7 +50,7 @@ const updateManySetting = async (req, res) => {
         await cronJob.startDeviceHistoryLogBackupJob();
       }
       if (settingKey === 'backup_audit_log') {
-        await cronJob.startAuditLogLogBackupJob();
+        await cronJob.startAuditLogBackupJob();
       }
     }
 

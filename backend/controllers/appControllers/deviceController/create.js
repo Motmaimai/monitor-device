@@ -5,18 +5,25 @@ const DeviceInfringing = mongoose.model('DeviceInfringing');
 const ObjectID = require('mongodb').ObjectId;
 const axios = require('axios');
 
-const violationDevice = (ip4, software) => {
-  const url = `http://${ip4}:1234/hook/violation`;
+const DEFAULT_TIMEOUT = 2000;
+
+const notifyViolation = (ip4, software) => {
   axios
-    .post(url, { message: software })
-    .then((response) => {
-      console.log('Checking');
-    })
-    .catch((error) => {});
+    .post(
+      `http://${ip4}:1234/hook/violation`,
+      { message: software },
+      {
+        timeout: DEFAULT_TIMEOUT,
+        validateStatus: () => true,
+      }
+    )
+    .catch(() => {
+      console.error('[CRON] Violation hook failed');
+    });
 };
 
-const getViolationApps = async (id, ip4, program, softwareChecks) => {
-  let status = false;
+const getViolationApps = async (deviceId, ip4, program, softwareChecks) => {
+  let hasViolation = false;
   const installedApps = program.map((p) => p.DisplayName);
   const bannedApps = softwareChecks.map((s) => s.identify);
 
@@ -24,52 +31,59 @@ const getViolationApps = async (id, ip4, program, softwareChecks) => {
     bannedApps.some((ban) => app.toLowerCase().includes(ban.toLowerCase()))
   );
 
-  if (id) {
-    let keepIds = [];
+  if (deviceId) {
+    const keepIds = [];
+
     for (const app of violation) {
       const safeRegex = new RegExp(escapeRegExp(app.toLowerCase().trim()), 'i');
-      const infringings = await DeviceInfringing.find({
+
+      const existing = await DeviceInfringing.find({
         removed: false,
-        device: new ObjectID(id),
+        device: new ObjectID(deviceId),
         infringingSoftware: { $regex: safeRegex },
       });
-      keepIds.push(...infringings.map((i) => i._id));
-      if (infringings.length === 0) {
+
+      keepIds.push(...existing.map((i) => i._id));
+
+      if (existing.length === 0) {
         await new DeviceInfringing({
-          device: id,
+          device: deviceId,
           infringingSoftware: app,
         }).save();
-        violationDevice(ip4, app);
-        status = true;
+        notifyViolation(ip4, app);
+        hasViolation = true;
       } else {
-        for (const item of infringings) {
+        for (const item of existing) {
           if (!item.confirm) {
-            violationDevice(ip4, app);
-            status = true;
+            notifyViolation(ip4, app);
+            hasViolation = true;
           }
         }
       }
     }
-    await DeviceInfringing.updateMany(
-      {
-        device: new ObjectID(id),
-        removed: false,
-        _id: { $nin: keepIds },
-      },
-      {
-        $set: {
-          removed: true,
-          updated: new Date(),
+
+    if (keepIds.length > 0) {
+      await DeviceInfringing.updateMany(
+        {
+          device: new ObjectID(deviceId),
+          removed: false,
+          _id: { $nin: keepIds },
         },
-      }
-    );
+        {
+          $set: {
+            removed: true,
+            updated: new Date(),
+          },
+        }
+      );
+    }
   } else {
     if (violation.length > 0) {
-      status = true;
+      hasViolation = true;
     }
   }
 
-  return status;
+  return hasViolation;
 };
 
 const escapeRegExp = (text) => {
@@ -95,7 +109,7 @@ const createW10 = async (req, res) => {
     body.isOnline = true;
 
     if (id) {
-      let device = await Model.findOne({ _id: id, removed: false });
+      let device = await Model.findOne({ _id: new ObjectID(id), removed: false });
       if (!device) {
         body.softwareInfringement = await getViolationApps(null, network.ip4, program, listCheck);
         result = await new Model(body).save();
