@@ -44,30 +44,73 @@ export default function SoftwareList() {
     });
   };
 
-  const handelExportExcel = () => {
-    let col = columns.filter(function (element) {
-      return element.key != 'hide' && element.key != 'action';
-    });
-    const excel = new Excel();
-    const data = dataSource.map((x) => {
-      let ip = '';
-      x.devices.forEach((element) => {
-        ip += element.hostname + element.ip4 + '\n';
-      });
+  const cleanExcelText = (value) => {
+    if (value === null || value === undefined) return '';
 
-      return {
-        ...x,
-        devices: ip,
-      };
+    return (
+      value
+        .toString()
+        // eslint-disable-next-line no-control-regex
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+    );
+  };
+
+  const handelExportExcel = () => {
+    let col = columns.filter((element) => element.key !== 'hide' && element.key !== 'action');
+
+    const excel = new Excel();
+    const MAX_DEVICES_PER_ROW = 50;
+
+    const data = dataSource.flatMap((x) => {
+      // 🔥 sanitize toàn bộ row trước
+      const safeX = Object.fromEntries(
+        Object.entries(x).map(([key, value]) => [
+          key,
+          typeof value === 'string' ? cleanExcelText(value) : value,
+        ])
+      );
+
+      if (!Array.isArray(x.devices) || x.devices.length === 0) {
+        return [
+          {
+            ...safeX,
+            devices: '',
+            count: 0,
+          },
+        ];
+      }
+
+      const chunks = [];
+      for (let i = 0; i < x.devices.length; i += MAX_DEVICES_PER_ROW) {
+        chunks.push(x.devices.slice(i, i + MAX_DEVICES_PER_ROW));
+      }
+
+      return chunks.map((chunk, index) => {
+        const devicesText = cleanExcelText(chunk.map((d) => `${d.hostname} - ${d.ip4}`).join('\n'));
+
+        return {
+          ...safeX,
+          ...(index > 0
+            ? {
+                name: '',
+                version: '',
+              }
+            : {}),
+          devices: devicesText,
+          count: chunk.length, // count theo block
+        };
+      });
     });
 
     excel
-      .addSheet(`${'software'}`)
+      .addSheet('software')
       .addColumns(col)
       .addDataSource(data, {
         str2Percent: true,
       })
-      .saveAs(`software.xlsx`);
+      .saveAs('software.xlsx');
   };
 
   const onSubmit = (fieldsValue) => {

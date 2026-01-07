@@ -5,7 +5,7 @@ const SoftwareCheck = mongoose.model('SoftwareCheck');
 const checkInstalledSoftware = async (req, res) => {
   try {
     // 1. Lấy danh sách phần mềm cần kiểm tra
-    const listCheck = await SoftwareCheck.find({ removed: false, is_check: true });
+    const listCheck = await SoftwareCheck.find({ removed: false, isCheck: true });
     const identifyList = listCheck.map((item) => item.identify);
     // 2. Truy vấn danh sách device có chứa phần mềm trong identifyList
     const devices = await Device.aggregate([

@@ -124,7 +124,7 @@ class CronManager {
   }
 
   trackingDevice = async () => {
-    const listCheck = await SoftwareCheck.find({ removed: false, is_check: true });
+    const listCheck = await SoftwareCheck.find({ removed: false, isCheck: true });
     const devices = await Device.find({ removed: false }).populate();
     devices.forEach((device) => {
       const network = device.networkInterfaces.find((x) => {
@@ -203,7 +203,7 @@ class CronManager {
     const violation = bannedApps.filter((app) =>
       installedApps.some((installed) => installed.toLowerCase().includes(app.toLowerCase()))
     );
-
+    let keepIds = [];
     for (const app of violation) {
       const safeRegex = new RegExp(this.escapeRegExp(app.toLowerCase().trim()), 'i');
       const infringings = await DeviceInfringing.find({
@@ -211,7 +211,7 @@ class CronManager {
         device: new ObjectID(id),
         infringingSoftware: { $regex: safeRegex },
       });
-
+      keepIds.push(...infringings.map((i) => i._id));
       if (infringings.length === 0) {
         await new DeviceInfringing({
           device: id,
@@ -229,6 +229,19 @@ class CronManager {
       }
     }
 
+    await DeviceInfringing.updateMany(
+      {
+        device: new ObjectID(id),
+        removed: false,
+        _id: { $nin: keepIds },
+      },
+      {
+        $set: {
+          removed: true,
+          updated: new Date(),
+        },
+      }
+    );
     return status;
   };
   escapeRegExp(text) {

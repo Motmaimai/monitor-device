@@ -3,6 +3,10 @@ import React from 'react';
 import useLanguage from '@/locale/useLanguage';
 import CrudModule from '@/modules/CrudModule/CrudModule';
 import SoftwareCheckForm from '@/forms/SoftwareCheckForm';
+import { Switch } from 'antd';
+import { useDispatch } from 'react-redux';
+import { monitor } from '@/redux/monitor/actions';
+import SoftwareCheckSearchForm from '@/forms/SoftwareCheckSearchForm';
 export default function SoftwareCheck() {
   const translate = useLanguage();
   const entity = 'software-check';
@@ -21,9 +25,9 @@ export default function SoftwareCheck() {
     },
     {
       title: translate('is_check'),
-      dataIndex: 'is_check',
-      render: (text) => {
-        return text ? translate('is_check') : translate('not_check');
+      dataIndex: 'isCheck',
+      render: (_, record) => {
+        return <SwitchIsCheck data={record} />;
       },
     },
   ];
@@ -59,7 +63,18 @@ export default function SoftwareCheck() {
     <CrudModule
       createForm={<SoftwareCheckForm />}
       updateForm={<SoftwareCheckForm isUpdateForm={true} />}
+      searchForm={<SoftwareCheckSearchForm />}
       config={config}
     />
   );
+}
+
+function SwitchIsCheck({ data }) {
+  const dispatch = useDispatch();
+  const onChange = (checked) => {
+    dispatch(
+      monitor.update({ entity: 'software-check', id: data._id, jsonData: { isCheck: checked } })
+    );
+  };
+  return <Switch defaultChecked={data.isCheck} onChange={onChange} />;
 }

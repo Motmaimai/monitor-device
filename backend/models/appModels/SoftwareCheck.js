@@ -11,7 +11,7 @@ const softwareCheckSchema = new mongoose.Schema({
     trim: true,
     required: true,
   },
-  is_check: {
+  isCheck: {
     type: Boolean,
     trim: true,
     default: true,

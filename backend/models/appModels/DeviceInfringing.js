@@ -23,10 +23,20 @@ const deviceInfringingSchema = new mongoose.Schema({
     type: Date,
     default: Date.now,
   },
+  updated: {
+    type: Date,
+    default: Date.now,
+  },
 });
 
 deviceInfringingSchema.pre('save', function (next) {
+  this.updated = new Date();
   this.created = new Date();
+  next();
+});
+
+deviceInfringingSchema.pre('findOneAndUpdate', function (next) {
+  this.set({ updated: new Date() });
   next();
 });
 

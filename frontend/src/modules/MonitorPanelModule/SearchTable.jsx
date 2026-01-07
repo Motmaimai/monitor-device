@@ -9,7 +9,7 @@ import { ClearOutlined, SearchOutlined } from '@ant-design/icons';
 import { useSelector } from 'react-redux';
 import { selectAuth } from '@/redux/auth/selectors';
 
-export default function SearchTable({ config, SearchForm, onSubmit }) {
+export default function SearchTable({ config, formElements }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { current: authCurrent } = useSelector(selectAuth);
 
@@ -55,7 +55,7 @@ export default function SearchTable({ config, SearchForm, onSubmit }) {
       <Loading isLoading={loading}>
         <Card title={translate('search_form')} bordered={true}>
           <Form form={form} layout="vertical" onFinish={handelSearch}>
-            <SearchForm />
+            {formElements}
             <div style={{ textAlign: 'right' }}>
               <Space size="small">
                 <Button

@@ -11,46 +11,54 @@ const paginatedList = async (Model, req, res) => {
       param != 'created' &&
       param != 'updated' &&
       param != 'device' &&
+      param != 'isCheck' &&
       param != 'factory'
     ) {
       search.$and.push({ [param]: { $regex: new RegExp(params[param], 'i') } });
-    }
-    if (param == 'created') {
-      if (Array.isArray(params[param])) {
-        let dateBetween = params[param];
-        const startDate = new Date(parseInt(dateBetween[0]));
-        const endDate = new Date(parseInt(dateBetween[1]));
+    } else {
+      let value = params[param];
+      if (param == 'created') {
+        if (Array.isArray(params[param])) {
+          let dateBetween = params[param];
+          const startDate = new Date(parseInt(dateBetween[0]));
+          const endDate = new Date(parseInt(dateBetween[1]));
+          search.$and.push({
+            created: {
+              $gte: startDate.toISOString(),
+              $lte: endDate.toISOString(),
+            },
+          });
+        }
+      }
+      if (param == 'isCheck') {
         search.$and.push({
-          created: {
-            $gte: startDate.toISOString(),
-            $lte: endDate.toISOString(),
-          },
+          isCheck: value,
         });
       }
-    }
-    if (param == 'updated') {
-      if (Array.isArray(params[param])) {
-        let dateBetween = params[param];
+      if (param == 'updated') {
+        if (Array.isArray(params[param])) {
+          let dateBetween = params[param];
 
-        const startDate = new Date(parseInt(dateBetween[0]));
-        const endDate = new Date(parseInt(dateBetween[1]));
+          const startDate = new Date(parseInt(dateBetween[0]));
+          const endDate = new Date(parseInt(dateBetween[1]));
+          search.$and.push({
+            updated: {
+              $gte: startDate.toISOString(),
+              $lte: endDate.toISOString(),
+            },
+          });
+        }
+      }
+      if (param == 'device') {
         search.$and.push({
-          updated: {
-            $gte: startDate.toISOString(),
-            $lte: endDate.toISOString(),
-          },
+          device: new ObjectID(params[param]),
         });
       }
-    }
-    if (param == 'device') {
-      search.$and.push({
-        device: new ObjectID(params[param]),
-      });
-    }
-    if (param == 'factory') {
-      search.$and.push({
-        factory: new ObjectID(params[param]),
-      });
+      if (param == 'factory') {
+        search.$and.push({
+          factory: new ObjectID(params[param]),
+        });
+      }
     }
   }
 

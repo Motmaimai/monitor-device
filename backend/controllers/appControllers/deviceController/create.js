@@ -25,6 +25,7 @@ const getViolationApps = async (id, ip4, program, softwareChecks) => {
   );
 
   if (id) {
+    let keepIds = [];
     for (const app of violation) {
       const safeRegex = new RegExp(escapeRegExp(app.toLowerCase().trim()), 'i');
       const infringings = await DeviceInfringing.find({
@@ -32,7 +33,7 @@ const getViolationApps = async (id, ip4, program, softwareChecks) => {
         device: new ObjectID(id),
         infringingSoftware: { $regex: safeRegex },
       });
-
+      keepIds.push(...infringings.map((i) => i._id));
       if (infringings.length === 0) {
         await new DeviceInfringing({
           device: id,
@@ -49,6 +50,19 @@ const getViolationApps = async (id, ip4, program, softwareChecks) => {
         }
       }
     }
+    await DeviceInfringing.updateMany(
+      {
+        device: new ObjectID(id),
+        removed: false,
+        _id: { $nin: keepIds },
+      },
+      {
+        $set: {
+          removed: true,
+          updated: new Date(),
+        },
+      }
+    );
   } else {
     if (violation.length > 0) {
       status = true;
@@ -64,7 +78,7 @@ const escapeRegExp = (text) => {
 
 const createW10 = async (req, res) => {
   try {
-    const listCheck = await SoftwareCheck.find({ removed: false, is_check: true });
+    const listCheck = await SoftwareCheck.find({ removed: false, isCheck: true });
 
     let body = req.body;
     let result;

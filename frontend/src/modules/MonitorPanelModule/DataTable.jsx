@@ -32,7 +32,7 @@ import { request } from '@/request';
 import ExpandedTableRow from './ExpandedTableRow';
 import { selectAuth } from '@/redux/auth/selectors';
 
-export default function DataTable({ config, extra = [], headerAction = [], SearchForm }) {
+export default function DataTable({ config, extra = [], headerAction = [], searchForm }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const translate = useLanguage();
   let { entity, dataTableColumns, create = true } = config;
@@ -46,7 +46,6 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
   const [summaryCount, setSummaryCount] = useState({});
   const [buttonActionLoading, setButtonActionLoading] = useState(new Map());
   const [loadProcess, setLoadProcess] = useState(null);
-  const [options, setOptions] = useState({});
   const { modal, modalChangeInfo, modalSoftWare } = monitorContextAction;
 
   const items = [
@@ -138,7 +137,11 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
         key: 'monitor',
         icon: <FilePdfOutlined />,
       },
-
+      {
+        label: translate('history'),
+        key: 'history',
+        icon: <FilePdfOutlined />,
+      },
       { type: 'divider' },
 
       {
@@ -525,7 +528,7 @@ export default function DataTable({ config, extra = [], headerAction = [], Searc
             }
             return null;
           })()}
-          <SearchTable config={config} SearchForm={SearchForm} />
+          {searchForm}
         </PageHeader>
       </div>
       <ProTable

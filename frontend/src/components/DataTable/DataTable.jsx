@@ -11,6 +11,7 @@ import useLanguage from '@/locale/useLanguage';
 import { generate as uniqueId } from 'shortid';
 import useResponsiveTable from '@/hooks/useResponsiveTable';
 import { useCrudContext } from '@/context/crud';
+import { useSearchParams } from 'react-router-dom';
 
 function AddNewItem({ config }) {
   const { crudContextAction } = useCrudContext();
@@ -30,8 +31,9 @@ function AddNewItem({ config }) {
   }
   return <></>;
 }
-export default function DataTable({ config, extra = [] }) {
+export default function DataTable({ config, extra = [], searchTable }) {
   let { entity, dataTableColumns, actionButton = true, DATATABLE_TITLE } = config;
+  const [searchParams, setSearchParams] = useSearchParams();
   const { crudContextAction } = useCrudContext();
   const { panel, collapsedBox, modal, readBox, editBox, advancedBox } = crudContextAction;
   const translate = useLanguage();
@@ -137,12 +139,19 @@ export default function DataTable({ config, extra = [] }) {
 
   const handelDataTableLoad = useCallback((pagination) => {
     const options = { page: pagination.current || 1, items: pagination.pageSize || 10 };
-    dispatch(crud.list({ entity, options }));
+    setSearchParams({ ...Object.fromEntries(searchParams.entries()), ...options });
   }, []);
 
   const dispatcher = () => {
     dispatch(crud.list({ entity }));
   };
+
+  useEffect(() => {
+    const params = Object.fromEntries(searchParams.entries());
+    if (params) {
+      dispatch(crud.list({ entity, options: params }));
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -173,7 +182,9 @@ export default function DataTable({ config, extra = [] }) {
           style={{
             padding: '20px 0px',
           }}
-        ></PageHeader>
+        >
+          {searchTable}
+        </PageHeader>
       </div>
       <Table
         key={`${uniqueId()}`}

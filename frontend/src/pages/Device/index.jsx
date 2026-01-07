@@ -11,6 +11,8 @@ import {
   SwapOutlined,
 } from '@ant-design/icons';
 import { formatDatetime, formatGB } from '@/utils/helpers';
+import DeviceSearchForm from '@/modules/DeviceModule/Forms/DeviceSearchForm';
+import DeviceRightElement from '@/modules/DeviceModule/RightElement/DeviceRightElement';
 
 export default function Device() {
   const translate = useLanguage();
@@ -188,7 +190,7 @@ export default function Device() {
     {
       title: translate('online'),
       align: 'center',
-      dataIndex: 'online',
+      dataIndex: 'isOnline',
       hideInTable: true,
       render: (text) => {
         return text ? 'Online' : 'Offline';
@@ -292,5 +294,13 @@ export default function Device() {
     },
   ];
 
-  return <DeviceDataTableModule config={config} extra={extra} headerAction={headerAction} />;
+  return (
+    <DeviceDataTableModule
+      config={config}
+      extra={extra}
+      headerAction={headerAction}
+      searchForm={<DeviceSearchForm />}
+      rightElement={<DeviceRightElement />}
+    />
+  );
 }

@@ -1,0 +1,63 @@
+import { useState, useEffect } from 'react';
+import { Form, Button, Space, Card } from 'antd';
+import useLanguage from '@/locale/useLanguage';
+import { useSearchParams } from 'react-router-dom';
+import Loading from '@/components/Loading';
+
+import { ClearOutlined, SearchOutlined } from '@ant-design/icons';
+
+export default function SearchTable({ config, formElements }) {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const translate = useLanguage();
+  const [form] = Form.useForm();
+  const [loading, setLoading] = useState(false);
+
+  const handelSearch = (value) => {
+    Object.keys(value).forEach((key) => {
+      if (value[key] === undefined || value[key] === null) {
+        delete value[key];
+      }
+    });
+    setSearchParams(value);
+  };
+
+  useEffect(() => {
+    const params = Object.fromEntries(searchParams.entries());
+    if (params) {
+      Object.entries(params).forEach(([key, value]) => {
+        if (value === 'true') value = true;
+        else if (value === 'false') value = false;
+        form.setFieldValue(key, value);
+      });
+    }
+  }, [searchParams]);
+
+  return (
+    <>
+      <Loading isLoading={loading}>
+        <Card title={translate('search_form')} bordered={true}>
+          <Form form={form} layout="vertical" onFinish={handelSearch}>
+            {formElements}
+            <div style={{ textAlign: 'right' }}>
+              <Space size="small">
+                <Button
+                  onClick={() => {
+                    form.resetFields();
+                    setSearchParams({});
+                  }}
+                  icon={<ClearOutlined />}
+                >
+                  {translate('clear')}
+                </Button>
+                <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
+                  {translate('search')}
+                </Button>
+              </Space>
+            </div>
+          </Form>
+        </Card>
+      </Loading>
+    </>
+  );
+}

@@ -13,8 +13,9 @@ import { Col, Row } from 'antd';
 import RightItem from './RightItem';
 import { selectAuth } from '@/redux/auth/selectors';
 import SortWareCheckModal from '@/components/MonitorModal/SortWareCheckModal';
+import SearchTable from './SearchTable';
 
-export default function MonitorPanel({ config, extra, headerAction, SearchForm, RightElement }) {
+export default function MonitorPanel({ config, extra, headerAction, searchForm, rightElement }) {
   const { current } = useSelector(selectAuth);
   const dispatch = useDispatch();
   const { state } = useMonitorContext();
@@ -39,7 +40,7 @@ export default function MonitorPanel({ config, extra, headerAction, SearchForm, 
           ''
         ) : (
           <Col span={4}>
-            <RightItem config={config} RightElement={RightElement} />
+            <RightItem config={config} rightElement={rightElement} />
           </Col>
         )}
 
@@ -48,7 +49,7 @@ export default function MonitorPanel({ config, extra, headerAction, SearchForm, 
             config={config}
             extra={extra}
             headerAction={headerAction}
-            SearchForm={SearchForm}
+            searchForm={<SearchTable config={config} formElements={searchForm} />}
           />
         </Col>
       </Row>

@@ -19,7 +19,7 @@ export default function SoftwareCheckForm() {
       >
         <Input />
       </Form.Item>
-      <Form.Item name="is_check" label={translate('is_check')}>
+      <Form.Item name="isCheck" label={translate('is_check')}>
         <Switch defaultChecked defaultValue={true} />
       </Form.Item>
     </>

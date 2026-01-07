@@ -24,7 +24,7 @@ const getViolationApps = async (id, ip4, program, softwareChecks) => {
   const violation = installedApps.filter((app) =>
     bannedApps.some((ban) => app.toLowerCase().includes(ban.toLowerCase()))
   );
-
+  let keepIds = [];
   for (const app of violation) {
     const safeRegex = new RegExp(escapeRegExp(app.toLowerCase().trim()), 'i');
     const infringings = await DeviceInfringing.find({
@@ -32,7 +32,7 @@ const getViolationApps = async (id, ip4, program, softwareChecks) => {
       device: new ObjectID(id),
       infringingSoftware: { $regex: safeRegex },
     });
-
+    keepIds.push(...infringings.map((i) => i._id));
     if (infringings.length === 0) {
       await new DeviceInfringing({
         device: id,
@@ -49,7 +49,19 @@ const getViolationApps = async (id, ip4, program, softwareChecks) => {
       }
     }
   }
-
+  await DeviceInfringing.updateMany(
+    {
+      device: new ObjectID(id),
+      removed: false,
+      _id: { $nin: keepIds },
+    },
+    {
+      $set: {
+        removed: true,
+        updated: new Date(),
+      },
+    }
+  );
   return status;
 };
 
@@ -64,7 +76,7 @@ const installedAppsDevice = async (req, res) => {
       _id: new ObjectID(req.params.id),
       removed: false,
     }).populate();
-    const listCheck = await SoftwareCheck.find({ removed: false, is_check: true });
+    const listCheck = await SoftwareCheck.find({ removed: false, isCheck: true });
 
     const network = result.networkInterfaces.find((x) => {
       return x.default;

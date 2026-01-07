@@ -17,6 +17,7 @@ import { crud } from '@/redux/crud/actions';
 import { useCrudContext } from '@/context/crud';
 
 import { CrudLayout } from '@/layout';
+import SearchTable from '@/components/SearchTable';
 
 function SidePanelTopContent({ config, formElements, withUpload }) {
   const translate = useLanguage();
@@ -106,7 +107,7 @@ function FixHeaderPanel({ config }) {
   );
 }
 
-function CrudModule({ config, createForm, updateForm, withUpload = false }) {
+function CrudModule({ config, createForm, updateForm, searchForm, withUpload = false }) {
   const dispatch = useDispatch();
 
   useLayoutEffect(() => {
@@ -124,7 +125,10 @@ function CrudModule({ config, createForm, updateForm, withUpload = false }) {
         <SidePanelTopContent config={config} formElements={updateForm} withUpload={withUpload} />
       }
     >
-      <DataTable config={config} />
+      <DataTable
+        config={config}
+        searchTable={<SearchTable config={config} formElements={searchForm} />}
+      />
       <DeleteModal config={config} />
     </CrudLayout>
   );
