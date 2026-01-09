@@ -10,12 +10,17 @@ import { Link, useNavigate } from 'react-router-dom';
 import DeviceFactory from './DeviceFactory';
 import { request } from '@/request';
 import FactoryDeviceTable from './FactoryDeviceTable';
+import DeviceStatus from './DeviceStatus';
+import DeviceHighUsage from './DeviceHighUsage';
+import TopInstalledSoftware from './TopInstalledSoftware';
 
 export default function DashboardModule() {
   const translate = useLanguage();
   const navigate = useNavigate();
   const [reportData, setReportData] = useState({});
-
+  const [reportStatus, setReportStatus] = useState({});
+  const [reportAlert, setReportAlert] = useState([]);
+  const [reportTopInstallSoftware, setReportTopInstallSoftware] = useState([]);
   const getReportData = async () => {
     await request.get({ entity: 'device/summary-report' }).then((result) => {
       if (result.success) {
@@ -24,8 +29,35 @@ export default function DashboardModule() {
     });
   };
 
+  const getReportStatus = async () => {
+    await request.get({ entity: 'device/summary-status' }).then((result) => {
+      if (result.success) {
+        setReportStatus(result.result);
+      }
+    });
+  };
+
+  const getReportAlert = async () => {
+    await request.get({ entity: 'device/summary-alert' }).then((result) => {
+      if (result.success) {
+        setReportAlert(result.result);
+      }
+    });
+  };
+
+  const getTopInstallSoftWare = async () => {
+    await request.get({ entity: 'device/summary-top-install-softWare' }).then((result) => {
+      if (result.success) {
+        setReportTopInstallSoftware(result.result);
+      }
+    });
+  };
+
   useEffect(() => {
+    getTopInstallSoftWare();
+    getReportAlert();
     getReportData();
+    getReportStatus();
   }, []);
 
   return (
@@ -53,6 +85,15 @@ export default function DashboardModule() {
             <FactoryDeviceTable data={reportData} />
           </Col>
           <Col span={20}>
+            <DeviceStatus data={reportStatus} />
+            <Row gutter={16}>
+              <Col span={12}>
+                <TopInstalledSoftware data={reportTopInstallSoftware} />
+              </Col>
+              <Col span={12}>
+                <DeviceHighUsage data={reportAlert} />
+              </Col>
+            </Row>
             <DeviceFactory data={reportData} />
           </Col>
         </Row>

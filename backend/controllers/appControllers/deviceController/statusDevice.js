@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
 
 const statusDevice = async (req, res) => {
-  let { online } = req.body;
+  let { online, info } = req.body;
   try {
     // Find document by id
     const device = await Model.findOne({ _id: req.params.id, removed: false });
@@ -19,6 +19,7 @@ const statusDevice = async (req, res) => {
         {
           $set: {
             isOnline: online,
+            info: info,
           },
         },
         {

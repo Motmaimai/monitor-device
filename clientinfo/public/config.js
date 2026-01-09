@@ -17,6 +17,8 @@ function readConfig() {
 }
 
 function writeConfig(data) {
+  console.log('Save data : ', data);
+  
   const configFile = getConfigPath();
   const old = readConfig();
   fs.writeFileSync(configFile, JSON.stringify({...old, ...data}, null, 2));

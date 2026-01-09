@@ -44,8 +44,8 @@ const RightMenu = ({ children, pageTitle }) => {
       className="gutter-row"
       xs={{ span: 24 }}
       sm={{ span: 24 }}
-      md={{ span: 7 }}
-      lg={{ span: 6 }}
+      md={{ span: 4 }}
+      lg={{ span: 4 }}
       order={1}
     >
       <TopCard pageTitle={pageTitle} />

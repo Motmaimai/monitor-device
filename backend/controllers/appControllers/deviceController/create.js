@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
 const SoftwareCheck = mongoose.model('SoftwareCheck');
 const DeviceInfringing = mongoose.model('DeviceInfringing');
+const DeviceHistory = mongoose.model('DeviceHistory');
 const ObjectID = require('mongodb').ObjectId;
 const axios = require('axios');
 
@@ -113,6 +114,10 @@ const createW10 = async (req, res) => {
       if (!device) {
         body.softwareInfringement = await getViolationApps(null, network.ip4, program, listCheck);
         result = await new Model(body).save();
+        await DeviceHistory.create({
+          ...body,
+          device: result._id,
+        });
       } else {
         body.softwareInfringement = await getViolationApps(
           device._id,
@@ -127,6 +132,10 @@ const createW10 = async (req, res) => {
             new: true,
           }
         ).exec();
+        await DeviceHistory.create({
+          ...body,
+          device: result._id,
+        });
       }
     } else {
       let device = await Model.findOne({
@@ -143,6 +152,10 @@ const createW10 = async (req, res) => {
       if (!device) {
         body.softwareInfringement = await getViolationApps(null, network.ip4, program, listCheck);
         result = await new Model(body).save();
+        await DeviceHistory.create({
+          ...body,
+          device: result._id,
+        });
       } else {
         body.softwareInfringement = await getViolationApps(
           device._id,
@@ -157,6 +170,10 @@ const createW10 = async (req, res) => {
             new: true,
           }
         ).exec();
+        await DeviceHistory.create({
+          ...body,
+          device: result._id,
+        });
       }
     }
 

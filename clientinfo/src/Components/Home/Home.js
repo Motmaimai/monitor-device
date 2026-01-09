@@ -124,7 +124,6 @@ const Home = () => {
         window.clientAPI.informationComputer().then(result => {
             setInformation(result)
         });
-        
     }
 
     useEffect(() => {
@@ -141,17 +140,6 @@ const Home = () => {
             }, 3000)
         }
     },[config])
-
-    useEffect(() => {
-        const time = 1000 * 60 * 5;
-        const timerId = setInterval(() => {
-            request.post({entity: 'status-device'})
-        }, time);
-
-        return () => {
-            clearInterval(timerId);
-        };
-    }, []);
 
     useEffect(() => {
         window.clientAPI.requestConfig().then(config => {

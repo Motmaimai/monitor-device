@@ -63,6 +63,9 @@ const deviceSchema = new mongoose.Schema({
   cpuCache: {
     type: Object,
   },
+  currentLoad: {
+    type: Object,
+  },
   mem: {
     type: Object,
   },

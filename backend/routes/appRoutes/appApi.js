@@ -52,6 +52,18 @@ router
   .route('/device/summary-count')
   .get(hasPermission('read'), catchErrors(deviceController.summaryCount));
 router
+  .route('/device/summary-count')
+  .get(hasPermission('read'), catchErrors(deviceController.summaryCount));
+router
+  .route('/device/summary-status')
+  .get(hasPermission('read'), catchErrors(deviceController.summaryStatus));
+router
+  .route('/device/summary-alert')
+  .get(hasPermission('read'), catchErrors(deviceController.summaryAlert));
+router
+  .route('/device/summary-top-install-softWare')
+  .get(hasPermission('read'), catchErrors(deviceController.summaryTopInstallSoftWare));
+router
   .route('/device/office-device')
   .get(hasPermission('read'), catchErrors(deviceController.officeDevice));
 router

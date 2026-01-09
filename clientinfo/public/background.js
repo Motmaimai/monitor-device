@@ -1,31 +1,93 @@
+/**
+ * OPTIMIZED AGENT BACKGROUND
+ * Author: Refactored by ChatGPT
+ * Strategy:
+ * - Heartbeat (light, frequent)
+ * - Inventory (heavy, infrequent, hash diff)
+ * - License scan (cached)
+ */
 
 const axios = require('axios');
 const si = require('systeminformation');
 const cron = require('node-cron');
-const { exec, execSync } = require("child_process");
-const {
-  getInstalledApps
-} = require('get-installed-apps');
+const crypto = require('crypto');
+const { exec, execSync } = require('child_process');
+const { getInstalledApps } = require('get-installed-apps');
+
 const { readConfig, writeConfig, init } = require('./config');
+const { app } = require('./api');
 
 const config = readConfig();
-const {
-  app,
-} = require('./api');
-
 const port = 1234;
 
-const osppPaths = [
-  `"C:\\Program Files\\Microsoft Office\\Office16\\ospp.vbs"`,
-  `"C:\\Program Files\\Microsoft Office\\Office15\\ospp.vbs"`,
-  `"C:\\Program Files\\Microsoft Office\\Office14\\ospp.vbs"`,
-  `"C:\\Program Files\\Microsoft Office\\Office12\\ospp.vbs"`,
-  `"C:\\Program Files (x86)\\Microsoft Office\\Office16\\ospp.vbs"`
-];
+/* ======================== API CLIENT ======================== */
 
-const obj = {
+const api = axios.create({
+  baseURL: config?.server,
+  timeout: 15000
+});
+
+const post = (url, data) => api.post(url, data).then((res) => console.log(res)).catch((er) => console.log(er));
+const get  = (url) => api.get(url).then((res) => console.log(res)).catch((er) => console.log(er));
+
+/* ======================== UTIL ======================== */
+
+const safe = fn => async (...args) => {
+  try {
+    return await fn(...args);
+  } catch (e) {
+    console.error(`[${fn.name}]`, e.message);
+    return null;
+  }
+};
+
+const hash = (data) =>
+  crypto.createHash('md5').update(JSON.stringify(data)).digest('hex');
+
+const runCmd = (cmd, timeout = 7000) =>
+  new Promise(resolve => {
+    exec(cmd, { timeout }, (err, stdout) => {
+      resolve(err ? null : stdout);
+    });
+  });
+
+/* ======================== HEARTBEAT ======================== */
+
+const heartbeat = safe(async () => {
+  if (!config.device) return;
+
+  await post(`api-public/device/status/${config.device}`, {
+    info: config,
+    online: true,
+  });
+});
+
+/* ======================== DEVICE INFO UPDATE ======================== */
+
+const updateInformation = safe(async () => {
+  const interfaces = await si.networkInterfaces();
+
+  const defaultIF = interfaces.find(i => i.default && i.mac);
+  if (!defaultIF) return;
+
+  const res = await get(`api-public/device/update-info-agent/${defaultIF.mac}`);
+  const info = res?.data?.result?.info;
+
+  if (!info) return;
+
+  writeConfig({
+    username: info.username,
+    factory: info.factory?._id,
+    part: info.part?._id
+  });
+});
+
+/* ======================== INVENTORY ======================== */
+
+const SI_OBJECT = {
   cpu: '*',
   cpuCache: '*',
+  currentLoad: '*',
   mem: '*',
   memLayout: '*',
   graphics: 'controllers, displays',
@@ -46,195 +108,148 @@ const obj = {
   bluetoothDevices: '*',
   printer: '*',
   usb: '*'
-}
+};
 
-const handleGetApi = (url) => {
-  return axios.get(`${config?.server}/${url}`);
-}
+const collectInventory = async () => {
+  const system = await si.get(SI_OBJECT);
+  const apps = await getInstalledApps();
 
-const handlePostApi = (url, data = null) => {
-  return axios.post(`${config?.server}/${url}`, data);
-}
+  return {
+    ...system,
+    program: apps
+  };
+};
 
-const updateInformation = () => {
-  si.networkInterfaces()
-  .then(data => {
-      data.forEach(iface => {
-        if (iface.default) {
-          handleGetApi(`api-public/device/update-info-agent/${iface.mac}`).then((response) => {
-            const info = response.data.result?.info;
-            writeConfig({
-              username:info?.username,
-              factory:info?.factory?._id,
-              part:info?.part?._id
-            });
-          });
-        }
-      });
-  })
-  .catch(error => console.error(error));
-}
+const inventoryJob = safe(async () => {
+  const inventory = await collectInventory();
+  if (!inventory) return;
 
-const information = () => {
-  if (config.username && config.factory && config.part && config.version) {
-    si.get(obj)
-      .then(system => {
-          getOfficeProducts().then(officeKey => {
-            getInstalledApps().then(apps => {
-              let info = {
-                ...system,
-                program: apps,
-                info: config,
-                office: officeKey,
-                windowsKey: cleanSlmgrJson(getSlmgrInfo())
-              }
-              
-              handlePostApi('api-public/device/create', info).then((response) => {
-                if (response.data.success) {
-                  let history = {
-                    ...info,
-                    device: response.data.result._id
-                  }
-                  writeConfig({
-                    device: response.data.result._id
-                  });
-                  handlePostApi('api-public/device-history/create', history).then((response) => {}).catch((error) => {});
-                }
-              }).catch((error) => {});
-            })
-          });
-        
-      }).catch((error) => {});
-  }
-}
+  const inventoryHash = hash(inventory);
+  if (inventoryHash === config.lastInventoryHash) return;
+
+  await post('api-public/device/create', {
+    info: config,
+    ...inventory
+  });
+
+  writeConfig({
+    lastInventoryHash: inventoryHash,
+    lastInventoryAt: Date.now()
+  });
+});
+
+/* ======================== LICENSE ======================== */
+
+const osppPaths = [
+  `"C:\\Program Files\\Microsoft Office\\Office16\\ospp.vbs"`,
+  `"C:\\Program Files (x86)\\Microsoft Office\\Office16\\ospp.vbs"`
+];
 
 const parseOfficeInfo = (output) => {
   const products = [];
-  
   const blocks = output.split(/---------------------------------------/g);
-  
-  blocks.forEach(block => {
-    const nameMatch = block.match(/LICENSE NAME:\s*(.*)/i);
-    const keyMatch = block.match(/Last 5 characters of installed product key:\s*([A-Z0-9]+)/i);
 
-    if (nameMatch) {
+  blocks.forEach(block => {
+    const name = block.match(/LICENSE NAME:\s*(.*)/i);
+    const key = block.match(/Last 5 characters of installed product key:\s*([A-Z0-9]+)/i);
+
+    if (name) {
       products.push({
-        productName: nameMatch[1].trim(),   // Office16Standard, Office16ProPlus...
-        last5Key: keyMatch ? keyMatch[1] : null
+        productName: name[1].trim(),
+        last5Key: key ? key[1] : null
       });
     }
   });
 
   return products;
-}
+};
 
-const getOfficeProducts = () => {
-  return new Promise(resolve => {
-    let result = [];
+const getOfficeProducts = async () => {
+  if (Date.now() - (config.lastOfficeScan || 0) < 86400000)
+    return config.officeCache || [];
 
-    let pending = osppPaths.length;
-    osppPaths.forEach(path => {
-      exec(`cscript //nologo ${path} /dstatus`, (err, stdout) => {
-        pending--;
+  let result = [];
+  for (const path of osppPaths) {
+    const out = await runCmd(`cscript //nologo ${path} /dstatus`);
+    if (out) result.push(...parseOfficeInfo(out));
+  }
 
-        if (!err && stdout) {
-          const products = parseOfficeInfo(stdout);
-          result = result.concat(products);
-        }
-
-        if (pending === 0) {
-          resolve(result);
-        }
-      });
-    });
+  writeConfig({
+    officeCache: result,
+    lastOfficeScan: Date.now()
   });
-}
 
-const getSlmgrInfo = () => {
+  return result;
+};
+
+const getWindowsLicense = () => {
   try {
-    // Chạy slmgr /dlv
     const output = execSync(
       `cscript //nologo C:\\Windows\\System32\\slmgr.vbs /dlv`,
-      { encoding: "utf8" }
+      { encoding: 'utf8' }
     );
-
-    return parseSlmgrOutput(output);
-
-  } catch (err) {
-    console.error("Error:", err.message);
+    return output;
+  } catch {
     return null;
   }
-}
+};
 
-// =============== PARSE FUNCTION ===============
-const parseSlmgrOutput = (text) => {
-  const lines = text.split(/\r?\n/);
+const licenseJob = safe(async () => {
+  if (Date.now() - (config.lastLicenseScan || 0) < 86400000) return;
 
-  const json = {};
+  const office = await getOfficeProducts();
+  const windows = getWindowsLicense();
 
-  lines.forEach(line => {
-    // Format: Key: Value
-    const match = line.match(/^([^:]+):\s*(.*)$/);
-    if (match) {
-      const key = match[1].trim().replace(" ").replace(" ").replace(" ");
-      const value = match[2].trim();
-      json[key] = value;
-    }
+  await post('api-public/device/create', {
+    info: config,
+    office: office,
+    windowsKey: windows
   });
 
-  return json;
-}
-
-const cleanSlmgrJson = (rawJson) => {
-  const mapKeys = {
-    "Software licensing service version": "serviceVersion",
-    "Name": "name",
-    "Description": "description",
-    "Activation ID": "activationId",
-    "Application ID": "applicationId",
-    "Extended PID": "extendedPid",
-    "Product Key Channel": "productKeyChannel",
-    "Installation ID": "installationId",
-    "Use License URL": "licenseUrl",
-    "Validation URL": "validationUrl",
-    "Partial Product Key": "keyLast5",
-    "License Status": "licenseStatus",
-    "Remaining Windows rearm count": "windowsRearm",
-    "Remaining SKU rearm count": "skuRearm",
-    "Trusted time": "trustedTime"
-  };
-
-  const cleaned = {};
-
-  for (const uglyKey in rawJson) {
-    // 1. Remove 'undefined'
-    const prettyKey = uglyKey.replace(/undefined/g, "").trim();
-
-    if (mapKeys[prettyKey]) {
-      cleaned[mapKeys[prettyKey]] = rawJson[uglyKey];
-    } else {
-      // fallback if key not mapped
-      const shortKey = prettyKey
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "_")
-        .replace(/^_+|_+$/g, "");
-
-      cleaned[shortKey] = rawJson[uglyKey];
-    }
-  }
-
-  return cleaned;
-}
-
-const taskAutoUpdate = cron.schedule('0,30 * * * *', () => {
-  console.log('Running a task update information');
-  updateInformation();
+  writeConfig({
+    lastLicenseScan: Date.now()
+  });
 });
 
-app.listen(port, () => {
+/* ======================== DEVICE REGISTER ======================== */
+
+const registerDevice = safe(async () => {
+  const inventory = await collectInventory();
+  if (!inventory) return;
+
+  const office = await getOfficeProducts();
+  const windows = getWindowsLicense();
+
+  const payload = {
+    ...inventory,
+    office,
+    windows,
+    info: config
+  };
+
+  const res = await post('api-public/device/create', payload);
+  if (!res?.data?.success) return;
+
+  writeConfig({
+    device: res.data.result._id,
+    lastInventoryHash: hash(inventory)
+  });
+});
+
+/* ======================== CRON ======================== */
+
+cron.schedule('*/5 * * * *', heartbeat);        // 5 phút
+cron.schedule('0,30 * * * *', inventoryJob);    // 30 phút
+cron.schedule('0 * * * *', licenseJob);         // 1 giờ
+cron.schedule('0 * * * *', updateInformation);  // 1 giờ
+
+/* ======================== START ======================== */
+
+app.listen(port, async () => {
   init();
-  updateInformation();
-  information();
-  taskAutoUpdate.start();
-  console.log(`Server running at http://localhost:${port}`);
+
+  if (!config.device) {
+    await registerDevice();
+  }
+  console.log(`Agent running at http://localhost:${port}`);
 });

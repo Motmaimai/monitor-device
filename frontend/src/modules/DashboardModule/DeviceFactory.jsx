@@ -6,7 +6,6 @@ import factoryIcon from '@/style/images/icons/icons8-factory-40.png';
 import { generate as uniqueId } from 'shortid';
 
 export default function DeviceFactory({ data }) {
-  const translate = useLanguage();
   const [factory, setFactory] = useState([]);
 
   useEffect(() => {
@@ -41,7 +40,9 @@ const FactoryInfo = ({ factory }) => {
                   src={deviceIcon}
                 />
                 <div className="content" key={`${uniqueId()}`}>
-                  <p key={`${uniqueId()}`}>Device : {element.count}</p>
+                  <p key={`${uniqueId()}`}>
+                    {translate('device')} : {element.count}
+                  </p>
                 </div>
               </div>
             </Card>

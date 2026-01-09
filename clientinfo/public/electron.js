@@ -245,7 +245,7 @@ app.whenReady().then(() => {
       axios.post(url, { online: true }).then((response) => {
         console.log('Update status device online success !!');
       }).catch((error) => {
-        console.log('Update status device online fall !!');
+        console.error('Update status device online fall !!');
       });
     }
   });
@@ -268,7 +268,7 @@ app.on('before-quit', () => {
     axios.post(url, { online: false }).then((response) => {
      console.log('Update status device offline success !!');
     }).catch((error) => {
-     console.log('Update status device offline fall !!');
+     console.error('Update status device offline fall !!');
     });
   }
 });

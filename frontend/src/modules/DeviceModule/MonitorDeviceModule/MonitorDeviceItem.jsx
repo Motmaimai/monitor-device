@@ -23,11 +23,13 @@ export default function MonitorDeviceItem({ config, selectedItem }) {
 
   useEffect(() => {
     if (currentResult) {
-      const network = currentResult.networkInterfaces.find((x) => {
-        return x.default;
-      });
-      setDriverHost(`http://${network.ip4}:1234`);
-      setDeviceName(`${translate('device')} : ${network._id}`);
+      if (currentResult.networkInterfaces) {
+        const network = currentResult.networkInterfaces.find((x) => {
+          return x.default;
+        });
+        setDriverHost(`http://${network.ip4}:1234`);
+        setDeviceName(`${translate('device')} : ${network._id}`);
+      }
     }
   }, [currentResult]);
 
