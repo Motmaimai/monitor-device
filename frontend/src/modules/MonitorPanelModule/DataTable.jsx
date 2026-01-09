@@ -54,11 +54,6 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
       icon: <EditOutlined />,
     },
     {
-      label: translate('read'),
-      key: 'read',
-      icon: <EyeOutlined />,
-    },
-    {
       label: translate('monitor'),
       key: 'monitor',
       icon: <FilePdfOutlined />,
@@ -125,11 +120,6 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
         label: translate('edit'),
         key: 'edit',
         icon: <EditOutlined />,
-      },
-      {
-        label: translate('read'),
-        key: 'read',
-        icon: <EyeOutlined />,
       },
       {
         label: translate('monitor'),
@@ -272,11 +262,6 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
     navigate(`/${entity}/update/${record._id}`);
   };
 
-  const handleRead = (record) => {
-    dispatch(monitor.currentItem({ data: record }));
-    navigate(`/${entity}/read/${record._id}`);
-  };
-
   const handleMonitor = (record) => {
     dispatch(monitor.currentItem({ data: record }));
     navigate(`/${entity}/monitor/${record._id}`);
@@ -393,9 +378,6 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
                     items: getRowActions(record),
                     onClick: ({ key }) => {
                       switch (key) {
-                        case 'read':
-                          handleRead(record);
-                          break;
                         case 'edit':
                           handleEdit(record);
                           break;

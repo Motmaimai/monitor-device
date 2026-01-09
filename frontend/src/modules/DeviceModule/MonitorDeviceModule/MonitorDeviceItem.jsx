@@ -190,7 +190,7 @@ function ServerItem({ device = null }) {
         <Col span={24}>
           <DeviceKpiOverview
             metrics={{
-              cpu: Number(device?.currentLoad.currentLoad).toFixed(2),
+              cpu: Number(device?.currentLoad?.currentLoad).toFixed(2),
               ramUsed: formatGB(device.mem.used),
               ramTotal: formatGB(device.mem.total),
               ramPercent: 75,

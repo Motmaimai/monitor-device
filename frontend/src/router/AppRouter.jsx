@@ -21,7 +21,6 @@ const Profile = lazy(() => import('@/pages/Profile'));
 
 const Device = lazy(() => import('@/pages/Device/index'));
 const DeviceCreate = lazy(() => import('@/pages/Device/DeviceCreate'));
-const DeviceRead = lazy(() => import('@/pages/Device/DeviceRead'));
 const DeviceUpdate = lazy(() => import('@/pages/Device/DeviceUpdate'));
 const DeviceMonitor = lazy(() => import('@/pages/Device/DeviceMonitor'));
 const DeviceHistory = lazy(() => import('@/pages/Device/DeviceHistory'));
@@ -136,10 +135,6 @@ const adminRouter = [
   {
     path: '/device/update/:id',
     element: <DeviceUpdate />,
-  },
-  {
-    path: '/device/read/:id',
-    element: <DeviceRead />,
   },
   {
     path: '/device/monitor/:id',

@@ -87,16 +87,6 @@ const DeviceKpiOverview = ({ metrics }) => {
 
       <Col xs={24} sm={12} md={8} lg={6}>
         <KpiCard
-          title="Security"
-          value="Protected"
-          unit=""
-          icon={<SafetyCertificateOutlined />}
-          status="success"
-        />
-      </Col>
-
-      <Col xs={24} sm={12} md={8} lg={6}>
-        <KpiCard
           title={translate('version')}
           value={metrics.version}
           unit=""
