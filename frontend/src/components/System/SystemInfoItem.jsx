@@ -1,8 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
-import { Descriptions, Divider } from 'antd';
+import { Col, Row } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
+import InfoCard from '../InfoCard';
+import InfoList from '../InfoList';
 
 export default function SystemInfoItem({ siData }) {
   const translate = useLanguage();
@@ -16,7 +18,7 @@ export default function SystemInfoItem({ siData }) {
     setsysteminfo(
       Object.keys(siData.system).map((key, index) => ({
         label: <b>{key.toUpperCase()}</b>,
-        children: siData.system[key] === false ? 'No' : siData.system[key],
+        value: siData.system[key] === false ? 'No' : siData.system[key],
         key: index + 1,
       }))
     );
@@ -24,7 +26,7 @@ export default function SystemInfoItem({ siData }) {
     setsystembios(
       Object.keys(siData.bios).map((key, index) => ({
         label: <b>{key.toUpperCase()}</b>,
-        children: siData.bios[key] === false ? 'No' : siData.bios[key],
+        value: siData.bios[key] === false ? 'No' : siData.bios[key],
         key: index + 1,
       }))
     );
@@ -32,7 +34,7 @@ export default function SystemInfoItem({ siData }) {
     setsystembaseb(
       Object.keys(siData.baseboard).map((key, index) => ({
         label: <b>{key.toUpperCase()}</b>,
-        children: siData.baseboard[key] === false ? 'No' : siData.baseboard[key],
+        value: siData.baseboard[key] === false ? 'No' : siData.baseboard[key],
         key: index + 1,
       }))
     );
@@ -40,7 +42,7 @@ export default function SystemInfoItem({ siData }) {
     setsystemchassis(
       Object.keys(siData.chassis).map((key, index) => ({
         label: <b>{key.toUpperCase()}</b>,
-        children: siData.chassis[key] === false ? 'No' : siData.chassis[key],
+        value: siData.chassis[key] === false ? 'No' : siData.chassis[key],
         key: index + 1,
       }))
     );
@@ -48,45 +50,28 @@ export default function SystemInfoItem({ siData }) {
 
   return (
     <>
-      <Descriptions
-        size="small"
-        className="custom-descriptions"
-        column={1}
-        title="System Info"
-        bordered
-        items={systeminfo}
-        labelStyle={{ width: '25%' }}
-      />
-      <Divider />
-      <Descriptions
-        size="small"
-        className="custom-descriptions"
-        column={1}
-        title="Bios Info"
-        bordered
-        items={systembios}
-        labelStyle={{ width: '25%' }}
-      />
-      <Divider />
-      <Descriptions
-        size="small"
-        className="custom-descriptions"
-        column={1}
-        title="BaseBoard Info"
-        bordered
-        items={systembaseb}
-        labelStyle={{ width: '25%' }}
-      />
-      <Divider />
-      <Descriptions
-        size="small"
-        className="custom-descriptions"
-        column={1}
-        title="Chassis Info"
-        bordered
-        items={systemchassis}
-        labelStyle={{ width: '25%' }}
-      />
+      <Row gutter={[16, 16]}>
+        <Col span={24}>
+          <InfoCard title={translate('system_overview')}>
+            <InfoList items={systeminfo || []} />
+          </InfoCard>
+        </Col>
+        <Col span={24}>
+          <InfoCard title={translate('bios_information')}>
+            <InfoList items={systembios || []} />
+          </InfoCard>
+        </Col>
+        <Col span={24}>
+          <InfoCard title={translate('baseboard')}>
+            <InfoList items={systembaseb || []} />
+          </InfoCard>
+        </Col>
+        <Col span={24}>
+          <InfoCard title={translate('chassis')}>
+            <InfoList items={systemchassis || []} />
+          </InfoCard>
+        </Col>
+      </Row>
     </>
   );
 }

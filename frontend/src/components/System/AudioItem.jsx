@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { Descriptions } from 'antd';
+import { Col, Row } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
+import InfoCard from '../InfoCard';
+import InfoList from '../InfoList';
 
 export default function AudioItem({ siData }) {
   const translate = useLanguage();
-  const [graphicsinfo, setgraphicsinfo] = useState(null);
+  const [graphicsInfo, setGraphicsInfo] = useState(null);
 
   useEffect(() => {
     const data2 = siData.audio;
@@ -22,25 +24,23 @@ export default function AudioItem({ siData }) {
 
       return {
         label: <b>{graphic.manufacturer === '' ? graphic.name : graphic.manufacturer}</b>,
-        children: <div>{renderedKeyValues}</div>,
+        value: <div>{renderedKeyValues}</div>,
         key: index + 1,
       };
     });
 
-    setgraphicsinfo(mappedData);
+    setGraphicsInfo(mappedData);
   }, []);
 
   return (
     <>
-      <Descriptions
-        size='small'
-        className="custom-descriptions"
-        column={2}
-        title="Audio Info"
-        bordered
-        items={graphicsinfo}
-        labelStyle={{ width: '25%' }}
-      />
+      <Row gutter={[16, 16]}>
+        <Col span={24}>
+          <InfoCard title={translate('audio_info')}>
+            <InfoList items={graphicsInfo || []} />
+          </InfoCard>
+        </Col>
+      </Row>
     </>
   );
 }

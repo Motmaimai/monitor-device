@@ -26,7 +26,6 @@ import { useNavigate } from 'react-router-dom';
 
 import useResponsiveTable from '@/hooks/useResponsiveTable';
 import { Excel } from 'antd-table-saveas-excel';
-import SearchTable from './SearchTable';
 import { ProTable } from '@ant-design/pro-components';
 import { request } from '@/request';
 import ExpandedTableRow from './ExpandedTableRow';
@@ -203,18 +202,33 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
   const buttonActions = () => {
     let actions = [];
     buttons.forEach((element) => {
-      actions.push(
-        <Button
-          loading={buttonActionLoading.get(element.key)}
-          onClick={() => {
-            handleButtonAction(element.key);
-          }}
-          key={`${uniqueId()}`}
-          icon={element.icon}
-        >
-          {element.label}
-        </Button>
-      );
+      if (!element.role) {
+        actions.push(
+          <Button
+            loading={buttonActionLoading.get(element.key)}
+            onClick={() => {
+              handleButtonAction(element.key);
+            }}
+            key={`${uniqueId()}`}
+            icon={element.icon}
+          >
+            {element.label}
+          </Button>
+        );
+      }
+      if (authCurrent.role === element.role)
+        actions.push(
+          <Button
+            loading={buttonActionLoading.get(element.key)}
+            onClick={() => {
+              handleButtonAction(element.key);
+            }}
+            key={`${uniqueId()}`}
+            icon={element.icon}
+          >
+            {element.label}
+          </Button>
+        );
     });
     actions.push(
       <Button onClick={handelDataTableLoad} key={`${uniqueId()}`} icon={<RedoOutlined />}>
@@ -231,6 +245,12 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
     switch (key) {
       case 'export_excel':
         handelExportExcel().then(() => {
+          buttonActionLoading.delete(key);
+          setButtonActionLoading(buttonActionLoading);
+        });
+        break;
+      case 'export_excel_by_part':
+        handelExportExcelByPart().then(() => {
           buttonActionLoading.delete(key);
           setButtonActionLoading(buttonActionLoading);
         });
@@ -325,6 +345,38 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
           })
           .saveAs(`${entity}.xlsx`);
       });
+  };
+
+  const handelExportExcelByPart = async () => {
+    const factories = await request.listAll({ entity: 'factory' });
+    if (factories.success) {
+      for (const factory of factories.result || []) {
+        const options = { factory: factory._id };
+        const parts = await request.listAll({ entity: 'part', options });
+        if (parts.success) {
+          for (const part of parts.result || []) {
+            const devices = await request.listAll({
+              entity: entity,
+              options: { factory: factory._id, part: part._id },
+            });
+            if (devices.success) {
+              const data3 = devices.result;
+              let columns = tableColumns.filter(function (element) {
+                return element.key != 'hide' && element.key != 'action';
+              });
+              const excel = new Excel();
+              excel
+                .addSheet(`${entity}`)
+                .addColumns(columns)
+                .addDataSource(data3, {
+                  str2Percent: true,
+                })
+                .saveAs(`${entity}_${factory.name}_${part.name}.xlsx`);
+            }
+          }
+        }
+      }
+    }
   };
 
   dataTableColumns = [

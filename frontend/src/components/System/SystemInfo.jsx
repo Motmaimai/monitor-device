@@ -32,101 +32,41 @@ import icon_wifi from '@/style/images/menuIcons/wifi.png';
 import icon_windows from '@/style/images/menuIcons/windows.png';
 import icon_program from '@/style/images/menuIcons/program.png';
 
+import './style.css';
+
+const TabLabel = ({ icon, label }) => (
+  <div className="tab-label">
+    <Image preview={false} src={icon} width={22} />
+    <span>{label}</span>
+  </div>
+);
+
 export default function SystemInfo({ systemInfo, position = 'left' }) {
   const translate = useLanguage();
 
+  const createTab = (key, label, icon, Component) => ({
+    key,
+    label: <TabLabel icon={icon} label={label} />,
+    children: systemInfo ? <Component siData={systemInfo} /> : null,
+  });
+
   const items = [
-    {
-      key: 'system_info',
-      label: translate('system_info'),
-      children: systemInfo != null ? <SystemInfoItem siData={systemInfo} /> : '',
-      icon: <Image preview={false} src={icon_system_info} width={30} />,
-    },
-    {
-      key: 'cpu',
-      label: translate('cpu'),
-      children: systemInfo != null ? <CPUItem siData={systemInfo} /> : '',
-      icon: <Image preview={false} src={icon_cpu} width={30} />,
-    },
-    {
-      key: 'memory',
-      label: translate('memory'),
-      children: systemInfo != null ? <MemoryInfoItem siData={systemInfo} /> : '',
-      icon: <Image preview={false} src={icon_ram} width={30} />,
-    },
-    // {
-    //   key: 'graphics',
-    //   label: translate('graphics'),
-    //   children: systemInfo != null ? <GraphicsItem siData={systemInfo} /> : '',
-    //   icon: <Image preview={false} src={icon_gpu} width={30} />,
-    // },
-    // {
-    //   key: 'display ',
-    //   label: translate('display'),
-    //   children: systemInfo != null ? <DisplayItem siData={systemInfo} /> : '',
-    //   icon: <Image preview={false} src={icon_display} width={30} />,
-    // },
-    {
-      key: 'battery ',
-      label: translate('battery'),
-      children: systemInfo != null ? <BatteryItem siData={systemInfo} /> : '',
-      icon: <Image preview={false} src={icon_battery} width={30} />,
-    },
-    {
-      key: 'os',
-      label: translate('os'),
-      children: systemInfo != null ? <OSItem siData={systemInfo} /> : '',
-      icon: <Image preview={false} src={icon_windows} width={30} />,
-    },
-    {
-      key: 'storage_devices',
-      label: translate('storage_devices'),
-      children: systemInfo != null ? <StorageDevicesItem siData={systemInfo} /> : '',
-      icon: <Image preview={false} src={icon_hdd} width={30} />,
-    },
-    {
-      key: 'network_if',
-      label: translate('network_if'),
-      children: systemInfo != null ? <NetworkInterfacesItem siData={systemInfo} /> : '',
-      icon: <Image preview={false} src={icon_computer_networks} width={30} />,
-    },
-    {
-      key: 'wifi_network',
-      label: translate('wifi_network'),
-      children: systemInfo != null ? <WifiNetworksItem siData={systemInfo} /> : '',
-      icon: <Image preview={false} src={icon_wifi} width={30} />,
-    },
-    // {
-    //   key: 'audio',
-    //   label: translate('audio'),
-    //   children: systemInfo != null ? <AudioItem siData={systemInfo} /> : '',
-    //   icon: <Image preview={false} src={icon_audio} width={30} />,
-    // },
-    // {
-    //   key: 'bluetooth_devices',
-    //   label: translate('bluetooth_devices'),
-    //   children: systemInfo != null ? <BluetoothItem siData={systemInfo} /> : '',
-    //   icon: <Image preview={false} src={icon_bluetooth} width={30} />,
-    // },
-    {
-      key: 'printers',
-      label: translate('printers'),
-      children: systemInfo != null ? <PrintersItem siData={systemInfo} /> : '',
-      icon: <Image preview={false} src={icon_printer} width={30} />,
-    },
-    {
-      key: 'usb_devices',
-      label: translate('usb_devices'),
-      children: systemInfo != null ? <USBItem siData={systemInfo} /> : '',
-      icon: <Image preview={false} src={icon_usb} width={30} />,
-    },
-    {
-      key: 'program',
-      label: translate('program'),
-      children: systemInfo != null ? <ProgramItem siData={systemInfo} /> : '',
-      icon: <Image preview={false} src={icon_program} width={30} />,
-    },
+    createTab('system_info', translate('system_info'), icon_system_info, SystemInfoItem),
+    createTab('cpu', translate('cpu'), icon_cpu, CPUItem),
+    createTab('memory', translate('memory'), icon_ram, MemoryInfoItem),
+    createTab('graphics', translate('graphics'), icon_gpu, GraphicsItem),
+    createTab('display', translate('display'), icon_display, DisplayItem),
+    createTab('battery', translate('battery'), icon_battery, BatteryItem),
+    createTab('os', translate('os'), icon_windows, OSItem),
+    createTab('storage_devices', translate('storage_devices'), icon_hdd, StorageDevicesItem),
+    createTab('network_if', translate('network_if'), icon_computer_networks, NetworkInterfacesItem),
+    createTab('wifi_network', translate('wifi_network'), icon_wifi, WifiNetworksItem),
+    createTab('audio', translate('audio'), icon_audio, AudioItem),
+    createTab('bluetooth_devices', translate('bluetooth_devices'), icon_bluetooth, BluetoothItem),
+    createTab('printers', translate('printers'), icon_printer, PrintersItem),
+    createTab('usb_devices', translate('usb_devices'), icon_usb, USBItem),
+    createTab('program', translate('program'), icon_program, ProgramItem),
   ];
 
-  return <Tabs tabPosition={position} items={items} type="card" />;
+  return <Tabs className="system-tabs" tabPosition={position} items={items} />;
 }

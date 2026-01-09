@@ -10,6 +10,15 @@ const axios = require('axios');
 
 let mainWindow;
 
+// ⚠️ PHẢI ĐẶT TRƯỚC MỌI THỨ
+app.commandLine.appendSwitch('disable-gpu');
+app.commandLine.appendSwitch('disable-gpu-compositing');
+app.commandLine.appendSwitch('disable-software-rasterizer');
+app.commandLine.appendSwitch('disable-dev-shm-usage');
+app.commandLine.appendSwitch('no-sandbox');
+
+app.disableHardwareAcceleration();
+
 function createTaskScheduler() {
   
   const old = "ITTeamTrackingToolStart";
@@ -62,9 +71,6 @@ function createTaskScheduler() {
   });
   
 }
-
-// Create the native browser window.
-app.disableHardwareAcceleration();
 
 function createWindow() {
   const { width: screenWidth, height: screenHeight } = screen.getPrimaryDisplay().workAreaSize

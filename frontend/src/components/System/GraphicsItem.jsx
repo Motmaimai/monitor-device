@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { Descriptions } from 'antd';
+import { Col, Descriptions, Row } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
+import InfoCard from '../InfoCard';
+import InfoList from '../InfoList';
 
 export default function GraphicsItem({ siData }) {
   const translate = useLanguage();
-  const [graphicsinfo, setgraphicsinfo] = useState(null);
+  const [graphicsInfo, setGraphicsInfo] = useState(null);
 
   useEffect(() => {
     const data2 = siData.graphics.controllers;
@@ -22,29 +24,23 @@ export default function GraphicsItem({ siData }) {
 
       return {
         label: <b>{graphic.vendor}</b>,
-        children: <div>{renderedKeyValues}</div>,
+        value: <div>{renderedKeyValues}</div>,
         key: index + 1,
       };
     });
 
-    setgraphicsinfo(mappedData);
+    setGraphicsInfo(mappedData);
   }, []);
 
   return (
     <>
-      <Descriptions
-        size='small'
-        className="custom-descriptions"
-        column={2}
-        title="Graphics Info"
-        bordered
-        items={graphicsinfo}
-        labelStyle={{ width: '25%' }}
-      />
-      <br />
-      <br />
-      <br />
-      <br />
+      <Row gutter={[16, 16]}>
+        <Col span={24}>
+          <InfoCard title={translate('graphics_info')}>
+            <InfoList items={graphicsInfo || []} />
+          </InfoCard>
+        </Col>
+      </Row>
     </>
   );
 }

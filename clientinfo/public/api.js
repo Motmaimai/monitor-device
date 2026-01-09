@@ -36,6 +36,7 @@ const OFFICE_PATHS = [
 const SYSTEM_OBJECT = {
   cpu: '*',
   cpuCache: '*',
+  currentLoad: '*',
   mem: '*',
   memLayout: '*',
   graphics: 'controllers, displays',
@@ -44,7 +45,9 @@ const SYSTEM_OBJECT = {
   uuid: '*',
   versions: '*',
   diskLayout: '*',
+  fsSize: '*',
   networkInterfaces: '*',
+  networkStats: '*',
   networkGatewayDefault: '*',
   networkInterfaceDefault: '*',
   wifiNetworks: '*',
@@ -55,7 +58,8 @@ const SYSTEM_OBJECT = {
   audio: '*',
   bluetoothDevices: '*',
   printer: '*',
-  usb: '*'
+  usb: '*',
+  time: '*',
 };
 
 const HIVE = 'HKCU';

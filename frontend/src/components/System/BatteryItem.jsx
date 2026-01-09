@@ -1,20 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { Descriptions } from 'antd';
+import { Col, Row } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
+import InfoCard from '../InfoCard';
+import InfoList from '../InfoList';
 
 export default function BatteryItem({ siData }) {
   const translate = useLanguage();
-  const [battinfo, setbattinfo] = useState(null);
+  const [battInfo, setBattInfo] = useState(null);
 
   useEffect(() => {
-    setbattinfo(
+    setBattInfo(
       Object.keys(siData.battery)
         .filter((key) => key !== 'cache')
         .map((key, index) => ({
           label: <b>{key.toUpperCase()}</b>,
-          children:
+          value:
             siData.battery[key] === false
               ? 'No'
               : siData.battery[key] === true
@@ -27,24 +29,13 @@ export default function BatteryItem({ siData }) {
 
   return (
     <>
-      <Descriptions
-        size='small'
-        className="custom-descriptions"
-        column={2}
-        title="Battery Info"
-        bordered
-        items={battinfo}
-        labelStyle={{ width: '25%' }}
-      />
-      <br />
-      <br />
-      <br />
-      <br />
-      <br />
-      <br />
-      <br />
-      <br />
-      <br />
+      <Row gutter={[16, 16]}>
+        <Col span={24}>
+          <InfoCard title={translate('battery')}>
+            <InfoList items={battInfo || []} />
+          </InfoCard>
+        </Col>
+      </Row>
     </>
   );
 }

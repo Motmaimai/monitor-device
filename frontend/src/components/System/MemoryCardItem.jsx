@@ -5,11 +5,6 @@ import { formatSizeUnits } from '@/utils/helpers';
 
 export default function MemoryCardItem({ data }) {
   const translate = useLanguage();
-
-  useEffect(() => {
-    console.log('data : ', data);
-  }, [data]);
-
   return (
     <>
       <Row gutter={5}>

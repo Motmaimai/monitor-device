@@ -153,9 +153,21 @@ const request = {
       return errorHandler(error);
     }
   },
-  listAll: async ({ entity }) => {
+  listAll: async ({ entity, options = {} }) => {
     try {
-      const response = await axios.get(entity + '/listAll');
+      let query = '?';
+      for (var key in options) {
+        if (Array.isArray(options[key])) {
+          for (var k in options[key]) {
+            query += key + '=' + options[key][k] + '&';
+          }
+        } else {
+          query += key + '=' + options[key] + '&';
+        }
+      }
+      query = query.slice(0, -1);
+
+      const response = await axios.get(entity + '/listAll' + query);
 
       successHandler(response, {
         notifyOnSuccess: false,

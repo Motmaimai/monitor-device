@@ -1,18 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { Descriptions } from 'antd';
+import { Col, Descriptions, Row } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
+import InfoCard from '../InfoCard';
+import InfoList from '../InfoList';
 
 export default function WifiNetworksItem({ siData }) {
   const translate = useLanguage();
-  const [drivesinfo, setdrivesinfo] = useState(null);
+  const [drivesInfo, setDrivesInfo] = useState(null);
 
   useEffect(() => {
     const ssids = siData.wifiNetworks.map((network) => network);
     const ssidElements = ssids.map((ssid, index) => ({
       label: <b>{ssid.ssid === '' ? 'HIDDEN SSID' : ssid.ssid}</b>,
-      children: (
+      value: (
         <p>
           <b>Quality: </b>
           {ssid.quality}% - <b>Channel: </b>
@@ -37,20 +39,18 @@ export default function WifiNetworksItem({ siData }) {
     //         key: 1,
     //     },
     // ];
-    setdrivesinfo(ssidElements);
+    setDrivesInfo(ssidElements);
   }, []);
 
   return (
     <>
-      <Descriptions
-        size='small'
-        className="custom-descriptions"
-        column={2}
-        title="Wifi Networks in Range"
-        bordered
-        items={drivesinfo}
-        labelStyle={{ width: '25%' }}
-      />
+      <Row gutter={[16, 16]}>
+        <Col span={24}>
+          <InfoCard title={translate('detected_usb_devices')}>
+            <InfoList items={drivesInfo || []} />
+          </InfoCard>
+        </Col>
+      </Row>
     </>
   );
 }

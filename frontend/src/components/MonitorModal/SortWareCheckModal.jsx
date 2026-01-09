@@ -18,87 +18,94 @@ export default function SortWareCheckModal() {
   const [columns, setColumns] = useState([]);
   const [pagination, setPagination] = useState({});
 
-  const getDeviceInfringingList = useCallback((options = {}) => {
-    const data = softWareModal.action?.data;
-    setLoading(true);
+  const getDeviceInfringingList = useCallback(
+    (options = {}) => {
+      const data = softWareModal.action?.data;
 
-    if (data) {
-      request
-        .list({ entity: 'device-infringing', options: { device: data._id, ...options } })
-        .then((res) => {
-          if (res.success) {
-            setPagination(res.pagination);
-            setDatasource(res.result);
+      setLoading(true);
+      console.log('data : ', softWareModal.action);
 
-            const columns = [
-              {
-                title: translate('date'),
-                dataIndex: 'created',
-                render: (text) => {
-                  return formatDatetime(text);
+      if (data) {
+        request
+          .list({ entity: 'device-infringing', options: { device: data._id, ...options } })
+          .then((res) => {
+            if (res.success) {
+              setPagination(res.pagination);
+              setDatasource(res.result);
+
+              const columns = [
+                {
+                  title: translate('date'),
+                  dataIndex: 'created',
+                  render: (text) => {
+                    return formatDatetime(text);
+                  },
                 },
-              },
-              {
-                title: translate('infringing_software'),
-                dataIndex: 'infringingSoftware',
-              },
-              {
-                title: translate('confirm'),
-                width: 300,
-                dataIndex: 'note',
-                render: (_, record) => {
-                  return (
-                    <>
-                      <Form
-                        key={record._id}
-                        initialValues={{
-                          note: record.note,
-                          confirm: record.confirm,
-                        }}
-                        name="basic"
-                        layout="vertical"
-                        onFinish={(value) => {
-                          onFinish(record._id, value);
-                        }}
-                      >
-                        <Form.Item
-                          label={translate('note')}
-                          name="note"
-                          rules={[{ required: true, message: 'Please input your username!' }]}
-                        >
-                          <TextArea rows={2} placeholder="Input note" />
-                        </Form.Item>
-
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            width: '100%',
-                            alignItems: 'center',
+                {
+                  title: translate('infringing_software'),
+                  dataIndex: 'infringingSoftware',
+                },
+                {
+                  title: translate('confirm'),
+                  width: 300,
+                  dataIndex: 'note',
+                  render: (_, record) => {
+                    return (
+                      <>
+                        <Form
+                          key={record._id}
+                          initialValues={{
+                            note: record.note,
+                            confirm: record.confirm,
+                          }}
+                          name="basic"
+                          layout="vertical"
+                          onFinish={(value) => {
+                            onFinish(record._id, value);
                           }}
                         >
-                          <Form.Item name="confirm" style={{ marginBottom: 0 }}>
-                            <Switch
-                              checkedChildren={translate('checked')}
-                              unCheckedChildren={translate('Not checked')}
-                            />
+                          <Form.Item
+                            label={translate('note')}
+                            name="note"
+                            rules={[{ required: true, message: 'Please input your username!' }]}
+                          >
+                            <TextArea rows={2} placeholder="Input note" />
                           </Form.Item>
-                          <Button type="primary" size="small" htmlType="submit">
-                            {translate('confirm')}
-                          </Button>
-                        </div>
-                      </Form>
-                    </>
-                  );
+
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              width: '100%',
+                              alignItems: 'center',
+                            }}
+                          >
+                            <Form.Item name="confirm" style={{ marginBottom: 0 }}>
+                              <Switch
+                                checkedChildren={translate('checked')}
+                                unCheckedChildren={translate('Not checked')}
+                              />
+                            </Form.Item>
+                            <Button type="primary" size="small" htmlType="submit">
+                              {translate('confirm')}
+                            </Button>
+                          </div>
+                        </Form>
+                      </>
+                    );
+                  },
                 },
-              },
-            ];
-            setColumns(columns);
-            setLoading(false);
-          }
-        });
-    }
-  }, []);
+              ];
+              setColumns(columns);
+              setLoading(false);
+            }
+          });
+      } else {
+        setLoading(false);
+      }
+    },
+    [softWareModal]
+  );
 
   const handelDataTableLoad = useCallback((pagination) => {
     const options = { page: pagination.current || 1, items: pagination.pageSize || 10 };

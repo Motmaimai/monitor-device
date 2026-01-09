@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { Descriptions } from 'antd';
+import { Col, Descriptions, Row } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
+import InfoCard from '../InfoCard';
+import InfoList from '../InfoList';
 
 export default function StorageDevicesItem({ siData }) {
   const translate = useLanguage();
-  const [drivesinfo, setdrivesinfo] = useState(null);
+  const [drivesInfo, setDrivesInfo] = useState(null);
 
   function formatBytes(bytes) {
     if (bytes < 1024) {
@@ -43,25 +45,23 @@ export default function StorageDevicesItem({ siData }) {
 
       return {
         label: <b>{drive.vendor.toUpperCase()}</b>,
-        children: <div>{renderedKeyValues}</div>,
+        value: <div>{renderedKeyValues}</div>,
         key: index + 1,
       };
     });
 
-    setdrivesinfo(mappedData);
+    setDrivesInfo(mappedData);
   }, []);
 
   return (
     <>
-      <Descriptions
-        size='small'
-        className="custom-descriptions"
-        column={2}
-        title="Drives Info"
-        bordered
-        items={drivesinfo}
-        labelStyle={{ width: '25%' }}
-      />
+      <Row gutter={[16, 16]}>
+        <Col span={24}>
+          <InfoCard title={translate('drives_info')}>
+            <InfoList items={drivesInfo || []} />
+          </InfoCard>
+        </Col>
+      </Row>
     </>
   );
 }

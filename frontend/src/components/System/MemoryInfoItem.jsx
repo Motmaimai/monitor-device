@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { Descriptions, Divider } from 'antd';
+import { Col, Descriptions, Divider, Row } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
+import InfoCard from '../InfoCard';
+import InfoList from '../InfoList';
 
 export default function MemoryInfoItem({ siData }) {
   const translate = useLanguage();
-  const [meminfo, setmeminfo] = useState(null);
-  const [memLayout, setmemLayout] = useState(null);
+  const [meminfo, setMeminfo] = useState(null);
+  const [memLayout, setMemLayout] = useState(null);
 
   function formatBytes(bytes) {
     if (bytes < 1024) {
@@ -24,17 +26,17 @@ export default function MemoryInfoItem({ siData }) {
     }
   }
   useEffect(() => {
-    setmeminfo(
+    setMeminfo(
       Object.keys(siData.mem).map((key, index) => ({
         label: <b>{key.toUpperCase()}</b>,
-        children: formatBytes(siData.mem[key]),
+        value: formatBytes(siData.mem[key]),
         key: index + 1,
       }))
     );
 
     const mappedData = siData.memLayout.map((memory, index) => ({
       label: <b>{memory.bank}</b>,
-      children: (
+      value: (
         <div>
           <p>
             <strong>Type:</strong> {memory.type}
@@ -71,30 +73,23 @@ export default function MemoryInfoItem({ siData }) {
       key: index + 1,
     }));
 
-    setmemLayout(mappedData);
+    setMemLayout(mappedData);
   }, []);
 
   return (
     <>
-      <Descriptions
-        size='small'
-        className="custom-descriptions"
-        column={2}
-        title="Mem Info"
-        bordered
-        items={meminfo}
-        labelStyle={{ width: '25%' }}
-      />
-      <Divider />
-      <Descriptions
-        size='small'
-        className="custom-descriptions"
-        column={2}
-        title="Bank Details"
-        bordered
-        items={memLayout}
-        labelStyle={{ width: '25%' }}
-      />
+      <Row gutter={[16, 16]}>
+        <Col span={24}>
+          <InfoCard title={translate('mem_info')}>
+            <InfoList items={meminfo || []} />
+          </InfoCard>
+        </Col>
+        <Col span={24}>
+          <InfoCard title={translate('mem_layout')}>
+            <InfoList items={memLayout || []} />
+          </InfoCard>
+        </Col>
+      </Row>
     </>
   );
 }

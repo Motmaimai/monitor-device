@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-import { Button, Card, Col, Row, Table, Divider, Tag, Switch } from 'antd';
+import { Button, Card, Col, Row, Divider, Switch, Space, Tooltip, Typography, Flex } from 'antd';
 
 import { selectCurrentItem } from '@/redux/monitor/selectors';
 import { useSelector, useDispatch } from 'react-redux';
@@ -11,144 +11,155 @@ import { request } from '@/request';
 import { generate as uniqueId } from 'shortid';
 
 import './style.css';
-import { CheckSquareOutlined, ProductOutlined } from '@ant-design/icons';
+import {
+  AppstoreOutlined,
+  DownloadOutlined,
+  GlobalOutlined,
+  SettingOutlined,
+  ToolOutlined,
+  UsbOutlined,
+} from '@ant-design/icons';
 import SystemInfo from '@/components/System/SystemInfo';
+import DeviceHeaderCard from './DeviceHeaderCard';
+import DeviceKpiOverview from './DeviceKpiOverview';
+import { formatGB, formatUptime } from '@/utils/helpers';
+
+const { Text } = Typography;
 
 export default function MonitorDeviceItem({ config, selectedItem }) {
   const translate = useLanguage();
-  const [deviceName, setDeviceName] = useState('');
-  const [driverHost, setDriverHost] = useState('');
-
-  const { result: currentResult } = useSelector(selectCurrentItem);
-
-  useEffect(() => {
-    if (currentResult) {
-      if (currentResult.networkInterfaces) {
-        const network = currentResult.networkInterfaces.find((x) => {
-          return x.default;
-        });
-        setDriverHost(`http://${network.ip4}:1234`);
-        setDeviceName(`${translate('device')} : ${network._id}`);
-      }
-    }
-  }, [currentResult]);
-
-  return <ServerItem name={deviceName} url={driverHost} device={selectedItem} />;
+  return <ServerItem device={selectedItem} />;
 }
+
+const policyActions = [
+  {
+    key: 'block-setting',
+    label: 'Settings',
+    icon: <SettingOutlined />,
+    value: 'blockSetting',
+  },
+  {
+    key: 'block-install',
+    label: 'Install',
+    icon: <DownloadOutlined />,
+    value: 'blockInstall',
+  },
+  {
+    key: 'block-task-manager',
+    label: 'Task Manager',
+    icon: <ToolOutlined />,
+    value: 'blockTaskManager',
+  },
+  {
+    key: 'block-usb',
+    label: 'USB',
+    icon: <UsbOutlined />,
+    value: 'blockUsb',
+  },
+];
 
 function Action({ deviceSystem, deviceProgram, disabled = false, device }) {
   const translate = useLanguage();
 
   const handelChangeBlockAction = (checked, key) => {
-    if (checked) {
-      request.post({ entity: `device/${key}/${device._id}` });
-    } else {
-      request.post({ entity: `device/un${key}/${device._id}` });
-    }
+    request.post({
+      entity: `device/${checked ? key : `un${key}`}/${device._id}`,
+    });
   };
 
   return (
-    <div>
-      <Switch
-        checkedChildren={translate('block-setting')}
-        unCheckedChildren={translate('unblock-setting')}
-        defaultChecked={device?.options?.blockSetting}
-        onChange={(checked) => {
-          handelChangeBlockAction(checked, 'block-setting');
-        }}
-      />
-      <Switch
-        checkedChildren={translate('block-install')}
-        unCheckedChildren={translate('unblock-install')}
-        defaultChecked={device?.options?.blockInstall}
-        onChange={(checked) => {
-          handelChangeBlockAction(checked, 'block-install');
-        }}
-      />
-      <Switch
-        checkedChildren={translate('block-task-manager')}
-        unCheckedChildren={translate('unblock-task-manager')}
-        defaultChecked={device?.options?.blockTaskManager}
-        onChange={(checked) => {
-          handelChangeBlockAction(checked, 'block-task-manager');
-        }}
-      />
-      <Switch
-        checkedChildren={translate('block-usb')}
-        unCheckedChildren={translate('unblock-usb')}
-        defaultChecked={device?.options?.blockUsb}
-        onChange={(checked) => {
-          handelChangeBlockAction(checked, 'block-usb');
-        }}
-      />
-      <Button
-        onClick={deviceSystem}
-        disabled={disabled}
-        key={`${uniqueId()}`}
-        icon={<CheckSquareOutlined />}
-      >
-        {translate('check_network')}
-      </Button>
-      <Button
-        onClick={deviceProgram}
-        disabled={disabled}
-        key={`${uniqueId()}`}
-        icon={<ProductOutlined />}
-      >
-        {translate('check_program')}
-      </Button>
-    </div>
+    <Card
+      bordered={false}
+      style={{
+        borderRadius: 12,
+      }}
+    >
+      {/* POLICY SECTION */}
+      <Flex justify="space-between">
+        <Text type="secondary">⚙️ Device Policies</Text>
+
+        <Space wrap size="large">
+          {policyActions.map((item) => (
+            <Space key={item.key}>
+              <Tooltip title={`Block ${item.label}`}>{item.icon}</Tooltip>
+
+              <Switch
+                size="small"
+                checked={device?.options?.[item.value]}
+                onChange={(checked) => handelChangeBlockAction(checked, item.key)}
+              />
+
+              <Text style={{ color: '#e5e7eb' }}>{item.label}</Text>
+            </Space>
+          ))}
+        </Space>
+      </Flex>
+
+      <Divider />
+      {/* DIAGNOSTIC SECTION */}
+
+      <Flex justify="space-between">
+        <Text type="secondary">🔍 Diagnostics</Text>
+
+        <Space>
+          <Button icon={<GlobalOutlined />} onClick={deviceSystem} disabled={disabled}>
+            {translate('check_network')}
+          </Button>
+
+          <Button icon={<AppstoreOutlined />} onClick={deviceProgram} disabled={disabled}>
+            {translate('check_program')}
+          </Button>
+        </Space>
+      </Flex>
+    </Card>
   );
 }
 
-function ServerItem({ url = 'http://localhost:1234', device = null }) {
+function ServerItem({ device = null }) {
   const translate = useLanguage();
   const dispatch = useDispatch();
 
-  const [message, setMessage] = useState('');
-
+  const [networkDefault, setNetworkDefault] = useState();
+  const [disk, setDisk] = useState({});
   const [systemInfo, setSystemInfo] = useState();
-  const [loading, setLoading] = useState(true);
 
   const getSysteminformation = () => {
-    setLoading(true);
     let entity = `device/systeminformation/${device._id}`;
     request.get({ entity: entity }).then((response) => {
       setSystemInfo(response?.result);
-      setLoading(false);
     });
   };
 
   const getInstalledApps = () => {
-    setLoading(true);
     let entity = `device/installed-apps/${device._id}`;
     request.get({ entity: entity }).then((response) => {
       setSystemInfo({ ...systemInfo, program: response?.result });
-      setLoading(false);
     });
-  };
-
-  const checkActive = () => {
-    setMessage(translate('connecting_device'));
-    let entity = `device/check-online/${device._id}`;
-    request
-      .get({ entity: entity })
-      .then((response) => {
-        if (response.result?.active) {
-          setMessage(translate('device_active'));
-        } else {
-          setMessage(translate('device_not_active'));
-        }
-      })
-      .catch(() => {
-        setMessage(translate('device_not_active'));
-      });
   };
 
   useEffect(() => {
     setSystemInfo(device);
-    setLoading(false);
-    checkActive();
+    if (device) {
+      if (device.networkInterfaces) {
+        const network = device.networkInterfaces.find((x) => {
+          return x.default;
+        });
+        setNetworkDefault(network);
+      }
+      if (device.fsSize) {
+        let total = 0;
+        let used = 0;
+        device.fsSize.forEach((disk) => {
+          total += disk.size;
+          used += disk.used;
+        });
+
+        setDisk({
+          total: total,
+          used: used,
+        });
+      }
+    }
   }, [device]);
 
   const deviceSystem = () => {
@@ -161,24 +172,51 @@ function ServerItem({ url = 'http://localhost:1234', device = null }) {
 
   return (
     <div>
-      <Card
-        title={`${translate('ip_address')} : ${loading ? translate('loading') : url} - ${message}`}
-        loading={loading}
-        extra={
+      <Row style={{ marginBottom: 10 }} gutter={[16, 16]}>
+        <Col span={24}>
+          <DeviceHeaderCard
+            device={{
+              name: device.osInfo.hostname,
+              status: device.isOnline ? 'online' : 'offline', // online | offline | warning
+              ip: networkDefault?.ip4,
+              lastSeen: '2s ago',
+              factory: device.info.factory.name,
+              part: device.info.part.name,
+              os: device.osInfo.distro,
+            }}
+          />
+        </Col>
+
+        <Col span={24}>
+          <DeviceKpiOverview
+            metrics={{
+              cpu: Number(device?.currentLoad.currentLoad).toFixed(2),
+              ramUsed: formatGB(device.mem.used),
+              ramTotal: formatGB(device.mem.total),
+              ramPercent: 75,
+              disk: ((disk.used / disk.total) * 100).toFixed(2),
+              network: device.networkStats || [],
+              uptime: formatUptime(device.time?.uptime),
+              version: device.info.version,
+            }}
+          />
+        </Col>
+
+        <Col span={24}>
           <Action
             deviceSystem={deviceSystem}
             deviceProgram={deviceProgram}
             disabled={false}
             device={device}
           />
-        }
-      >
-        <Row>
-          <Col span={24}>
-            <NetworkInfo systemInfo={systemInfo} />
-          </Col>
-        </Row>
-      </Card>
+        </Col>
+      </Row>
+
+      <Row>
+        <Col span={24}>
+          <NetworkInfo systemInfo={systemInfo} />
+        </Col>
+      </Row>
     </div>
   );
 }
@@ -188,33 +226,6 @@ const NetworkInfo = ({ systemInfo }) => {
 
   return (
     <>
-      <Row gutter={5}>
-        <Col span={5}>
-          <Card size="small" title={translate('username')} variant="borderless">
-            {systemInfo?.info?.username}
-          </Card>
-        </Col>
-        <Col span={5}>
-          <Card size="small" title={translate('server-connect')} variant="borderless">
-            {systemInfo?.info?.server}
-          </Card>
-        </Col>
-        <Col span={5}>
-          <Card size="small" title={translate('factory')} variant="borderless">
-            {systemInfo?.info?.factory?.name}
-          </Card>
-        </Col>
-        <Col span={5}>
-          <Card size="small" title={translate('part')} variant="borderless">
-            {systemInfo?.info?.part?.name}
-          </Card>
-        </Col>
-        <Col span={4}>
-          <Card size="small" title={translate('version')} variant="borderless">
-            {systemInfo?.info?.version}
-          </Card>
-        </Col>
-      </Row>
       <Divider orientation="left">{translate('system-information')} </Divider>
       <SystemInfo systemInfo={systemInfo} position="top" />
     </>

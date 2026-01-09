@@ -90,7 +90,13 @@ const deviceSchema = new mongoose.Schema({
   diskLayout: {
     type: Object,
   },
+  fsSize: {
+    type: Object,
+  },
   networkInterfaces: {
+    type: Object,
+  },
+  networkStats: {
     type: Object,
   },
   networkGatewayDefault: {
@@ -124,6 +130,9 @@ const deviceSchema = new mongoose.Schema({
     type: Object,
   },
   usb: {
+    type: Object,
+  },
+  time: {
     type: Object,
   },
   program: {

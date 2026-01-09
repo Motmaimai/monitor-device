@@ -170,6 +170,16 @@ export function secondToHouse(second) {
   return `${hours} hours : ${minutes} minutes`;
 }
 
+export function formatUptime(seconds) {
+  const days = Math.floor(seconds / (24 * 3600));
+  seconds %= 24 * 3600;
+  const hours = Math.floor(seconds / 3600);
+  seconds %= 3600;
+  const minutes = Math.floor(seconds / 60);
+
+  return `${days}d ${hours}h ${minutes}m`;
+}
+
 export function timeTicksToHours(timeTicks) {
   // Convert TimeTicks to seconds
   const seconds = timeTicks / 100.0;

@@ -32,7 +32,7 @@ const summaryTopInstallSoftWare = async (req, res) => {
       { $limit: 10 },
     ]);
 
-    const countPromise = Model.find({ removed: false }).countDocuments({ removed: false });
+    const countPromise = Model.countDocuments({ removed: false });
     const [result, count] = await Promise.all([resultsPromise, countPromise]);
     const report = { list: result, total: count };
 

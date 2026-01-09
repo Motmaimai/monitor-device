@@ -96,7 +96,9 @@ const SI_OBJECT = {
   uuid: '*',
   versions: '*',
   diskLayout: '*',
+  fsSize: '*',
   networkInterfaces: '*',
+  networkStats: '*',
   networkGatewayDefault: '*',
   networkInterfaceDefault: '*',
   wifiNetworks: '*',
@@ -107,7 +109,8 @@ const SI_OBJECT = {
   audio: '*',
   bluetoothDevices: '*',
   printer: '*',
-  usb: '*'
+  usb: '*',
+  time: '*',
 };
 
 const collectInventory = async () => {

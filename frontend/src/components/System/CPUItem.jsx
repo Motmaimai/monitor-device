@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { Descriptions, Divider } from 'antd';
+import { Col, Descriptions, Divider, Row } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
+import InfoCard from '../InfoCard';
+import InfoList from '../InfoList';
 
 export default function CPUItem({ siData }) {
   const translate = useLanguage();
-  const [cpuinfo, setcpuinfo] = useState(null);
-  const [cpucache, setcpucache] = useState(null);
+  const [cpuinfo, setCpuinfo] = useState(null);
+  const [cpuCache, setCpuCache] = useState(null);
 
   function formatBytes(bytes) {
     if (bytes < 1024) {
@@ -22,12 +24,12 @@ export default function CPUItem({ siData }) {
   }
 
   useEffect(() => {
-    setcpuinfo(
+    setCpuinfo(
       Object.keys(siData.cpu)
         .filter((key) => key !== 'cache')
         .map((key, index) => ({
           label: <b>{key.toUpperCase()}</b>,
-          children:
+          value:
             siData.cpu[key] === false
               ? 'No'
               : JSON.stringify(key).includes('speed')
@@ -37,12 +39,12 @@ export default function CPUItem({ siData }) {
         }))
     );
 
-    setcpucache(
+    setCpuCache(
       Object.keys(siData.cpuCache)
         .filter((key) => key !== 'cache')
         .map((key, index) => ({
           label: <b>{key.toUpperCase()}</b>,
-          children:
+          value:
             siData.cpuCache[key] === false
               ? 'No'
               : JSON.stringify(key).includes('speed')
@@ -52,31 +54,21 @@ export default function CPUItem({ siData }) {
         }))
     );
   }, []);
-  useEffect(() => {
-    console.log(siData);
-  }, [cpuinfo]);
 
   return (
     <>
-      <Descriptions
-        size='small'
-        className="custom-descriptions"
-        column={2}
-        title="CPU Info"
-        bordered
-        items={cpuinfo}
-        labelStyle={{ width: '25%' }}
-      />
-      <Divider />
-      <Descriptions
-        size='small'
-        className="custom-descriptions"
-        column={2}
-        title="Cache lvls Info"
-        bordered
-        items={cpucache}
-        labelStyle={{ width: '25%' }}
-      />
+      <Row gutter={[16, 16]}>
+        <Col span={24}>
+          <InfoCard title={translate('cpu')}>
+            <InfoList items={cpuinfo || []} />
+          </InfoCard>
+        </Col>
+        <Col span={24}>
+          <InfoCard title={translate('cpu_cache')}>
+            <InfoList items={cpuCache || []} />
+          </InfoCard>
+        </Col>
+      </Row>
     </>
   );
 }

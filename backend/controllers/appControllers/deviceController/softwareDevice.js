@@ -101,8 +101,10 @@ const softwareDevice = async (req, res) => {
               },
             },
           },
+          factoryId: '$factoryInfo._id',
           factory: '$factoryInfo.name',
           part: '$partInfo.name',
+          partId: '$partInfo._id',
           appPublisher: '$program.Publisher',
           rawName: { $ifNull: ['$program.DisplayName', '$program.appName'] },
           appIdentifier: '$program.appIdentifier',
@@ -148,6 +150,8 @@ const softwareDevice = async (req, res) => {
       if (item.deviceId) {
         entry.devices.set(String(item.deviceId), {
           deviceId: String(item.deviceId),
+          factoryId: String(item.factoryId),
+          partId: String(item.partId),
           hostname: item.hostname,
           ip4: item.ip4,
           factory: item.factory,

@@ -8,6 +8,7 @@ import {
   CloseCircleOutlined,
   DisconnectOutlined,
   HistoryOutlined,
+  MenuFoldOutlined,
   SwapOutlined,
 } from '@ant-design/icons';
 import { formatDatetime, formatGB } from '@/utils/helpers';
@@ -283,6 +284,12 @@ export default function Device() {
       label: translate('device_change'),
       key: 'device_change',
       icon: <SwapOutlined />,
+    },
+    {
+      label: translate('export_excel_by_part'),
+      key: 'export_excel_by_part',
+      icon: <MenuFoldOutlined />,
+      role: 'admin',
     },
   ];
 

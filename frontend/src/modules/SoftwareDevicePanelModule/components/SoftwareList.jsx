@@ -7,6 +7,7 @@ import {
   ClearOutlined,
   DownloadOutlined,
   FileExcelOutlined,
+  MenuFoldOutlined,
   SearchOutlined,
   WindowsOutlined,
 } from '@ant-design/icons';
@@ -57,13 +58,10 @@ export default function SoftwareList() {
     );
   };
 
-  const handelExportExcel = () => {
-    let col = columns.filter((element) => element.key !== 'hide' && element.key !== 'action');
-
-    const excel = new Excel();
+  const transferData = (data) => {
     const MAX_DEVICES_PER_ROW = 50;
 
-    const data = dataSource.flatMap((x) => {
+    return data.flatMap((x) => {
       // 🔥 sanitize toàn bộ row trước
       const safeX = Object.fromEntries(
         Object.entries(x).map(([key, value]) => [
@@ -103,6 +101,53 @@ export default function SoftwareList() {
         };
       });
     });
+  };
+
+  const handelExportExcel = () => {
+    let col = columns.filter((element) => element.key !== 'hide' && element.key !== 'action');
+
+    const excel = new Excel();
+    const data = transferData(dataSource);
+    // const data = dataSource.flatMap((x) => {
+    //   // 🔥 sanitize toàn bộ row trước
+    //   const safeX = Object.fromEntries(
+    //     Object.entries(x).map(([key, value]) => [
+    //       key,
+    //       typeof value === 'string' ? cleanExcelText(value) : value,
+    //     ])
+    //   );
+
+    //   if (!Array.isArray(x.devices) || x.devices.length === 0) {
+    //     return [
+    //       {
+    //         ...safeX,
+    //         devices: '',
+    //         count: 0,
+    //       },
+    //     ];
+    //   }
+
+    //   const chunks = [];
+    //   for (let i = 0; i < x.devices.length; i += MAX_DEVICES_PER_ROW) {
+    //     chunks.push(x.devices.slice(i, i + MAX_DEVICES_PER_ROW));
+    //   }
+
+    //   return chunks.map((chunk, index) => {
+    //     const devicesText = cleanExcelText(chunk.map((d) => `${d.hostname} - ${d.ip4}`).join('\n'));
+
+    //     return {
+    //       ...safeX,
+    //       ...(index > 0
+    //         ? {
+    //             name: '',
+    //             version: '',
+    //           }
+    //         : {}),
+    //       devices: devicesText,
+    //       count: chunk.length, // count theo block
+    //     };
+    //   });
+    // });
 
     excel
       .addSheet('software')
@@ -111,6 +156,45 @@ export default function SoftwareList() {
         str2Percent: true,
       })
       .saveAs('software.xlsx');
+  };
+
+  const handelExportExcelByPart = async () => {
+    let col = columns.filter((element) => element.key !== 'hide' && element.key !== 'action');
+
+    const factories = await request.listAll({ entity: 'factory' });
+    if (factories.success) {
+      for (const factory of factories.result || []) {
+        const options = { factory: factory._id };
+        const parts = await request.listAll({ entity: 'part', options });
+        if (parts.success) {
+          for (const part of parts.result || []) {
+            const options = {
+              factory: factory._id,
+              part: part._id,
+            };
+            await request
+              .get({ entity: 'device/software-device', options: options })
+              .then((res) => {
+                const dataSource = res.result.map((x, i) => {
+                  return {
+                    ...x,
+                    key: i,
+                  };
+                });
+                const data = transferData(dataSource);
+                const excel = new Excel();
+                excel
+                  .addSheet('software')
+                  .addColumns(col)
+                  .addDataSource(data, {
+                    str2Percent: true,
+                  })
+                  .saveAs(`software_${factory.name}_${part.name}.xlsx`);
+              });
+          }
+        }
+      }
+    }
   };
 
   const onSubmit = (fieldsValue) => {
@@ -206,6 +290,34 @@ export default function SoftwareList() {
       });
     }
   }, [options]);
+
+  const buttonActions = () => {
+    let actions = [
+      <Button key={uniqueId()} icon={<DownloadOutlined />}>
+        {translate('number_of_installations_on_device')} - {totalDevice}
+      </Button>,
+      <Button key={uniqueId()} icon={<WindowsOutlined />}>
+        {translate('sort_ware')} - {totalSortWare}
+      </Button>,
+      <Button key={uniqueId()} onClick={handelExportExcel} icon={<FileExcelOutlined />}>
+        {translate('export_excel')}
+      </Button>,
+    ];
+    if (authCurrent.role === 'admin') {
+      actions.push(
+        <Button
+          key={uniqueId()}
+          onClick={async () => {
+            await handelExportExcelByPart();
+          }}
+          icon={<MenuFoldOutlined />}
+        >
+          {translate('export_excel_by_part')}
+        </Button>
+      );
+    }
+    return actions;
+  };
 
   useEffect(() => {
     if (authCurrent.option.length > 0) {
@@ -303,21 +415,7 @@ export default function SoftwareList() {
           showSizeChanger: true,
           pageSizeOptions: ['20', '50', '100'],
         }}
-        toolBarRender={() => [
-          // eslint-disable-next-line react/jsx-key
-          <Button icon={<DownloadOutlined />}>
-            {translate('number_of_installations_on_device')} - {totalDevice}
-          </Button>,
-          // eslint-disable-next-line react/jsx-key
-          <Button icon={<WindowsOutlined />}>
-            {translate('sort_ware')} - {totalSortWare}
-          </Button>,
-          // eslint-disable-next-line react/jsx-key
-          <Button onClick={handelExportExcel}>
-            <FileExcelOutlined />
-            {translate('export_excel')}
-          </Button>,
-        ]}
+        toolBarRender={() => buttonActions()}
         expandable={{
           expandedRowRender: (record) => (
             <>

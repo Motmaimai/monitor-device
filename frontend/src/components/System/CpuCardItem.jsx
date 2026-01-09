@@ -5,10 +5,6 @@ import { Col, Row } from 'antd';
 export default function CpuCardItem({ data }) {
   const translate = useLanguage();
 
-  useEffect(() => {
-    console.log('data : ', data);
-  }, [data]);
-
   return (
     <>
       <Row gutter={5}>

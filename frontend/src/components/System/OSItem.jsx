@@ -1,20 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { Descriptions, Divider } from 'antd';
+import { Col, Descriptions, Divider, Row } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
+import InfoCard from '../InfoCard';
+import InfoList from '../InfoList';
 
 export default function OSItem({ siData }) {
   const translate = useLanguage();
-  const [osinfo, setosinfo] = useState(null);
-  const [osuuid, setosuuid] = useState(null);
-  const [osshell, setosshell] = useState(null);
+  const [osInfo, setOsInfo] = useState(null);
+  const [osUuid, setOsUuid] = useState(null);
+  const [osShell, setOsShell] = useState(null);
 
   useEffect(() => {
-    setosinfo(
+    setOsInfo(
       Object.keys(siData.osInfo).map((key, index) => ({
         label: <b>{key.toUpperCase()}</b>,
-        children:
+        value:
           siData.osInfo[key] === false
             ? 'No'
             : siData.osInfo[key] === true
@@ -24,10 +26,10 @@ export default function OSItem({ siData }) {
       }))
     );
 
-    setosuuid(
+    setOsUuid(
       Object.keys(siData.uuid).map((key, index) => ({
         label: <b>{key.toUpperCase()}</b>,
-        children:
+        value:
           siData.uuid[key] === false ? 'No' : siData.uuid[key] === true ? 'Yes' : siData.uuid[key],
         key: index + 1,
       }))
@@ -37,44 +39,32 @@ export default function OSItem({ siData }) {
       .filter((key) => siData.versions[key] !== '')
       .map((key, index) => ({
         label: <b>{key.toUpperCase()}</b>,
-        children: siData.versions[key],
+        value: siData.versions[key],
         key: index + 1,
       }));
 
-    setosshell(filteredData);
+    setOsShell(filteredData);
   }, []);
 
   return (
     <>
-      <Descriptions
-        size='small'
-        className="custom-descriptions"
-        column={2}
-        title="OS Info"
-        bordered
-        items={osinfo}
-        labelStyle={{ width: '25%' }}
-      />
-      <Divider />
-      <Descriptions
-        size='small'
-        className="custom-descriptions"
-        column={2}
-        title="OS UUID"
-        bordered
-        items={osuuid}
-        labelStyle={{ width: '25%' }}
-      />
-      <Divider />
-      <Descriptions
-        size='small'
-        className="custom-descriptions"
-        column={2}
-        title="OS INSTALLED SYSTEM APPS VERSIONS"
-        bordered
-        items={osshell}
-        labelStyle={{ width: '25%' }}
-      />
+      <Row gutter={[16, 16]}>
+        <Col span={24}>
+          <InfoCard title={translate('os_info')}>
+            <InfoList items={osInfo || []} />
+          </InfoCard>
+        </Col>
+        <Col span={24}>
+          <InfoCard title={translate('os_uuid')}>
+            <InfoList items={osUuid || []} />
+          </InfoCard>
+        </Col>
+        <Col span={24}>
+          <InfoCard title={translate('os_shell')}>
+            <InfoList items={osShell || []} />
+          </InfoCard>
+        </Col>
+      </Row>
     </>
   );
 }
