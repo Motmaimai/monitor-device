@@ -62,6 +62,7 @@
           ]
         }
       ],
+      "requestedExecutionLevel": "requireAdministrator",
       "icon": "public/logo192.png"
     },
     "nsis": {
