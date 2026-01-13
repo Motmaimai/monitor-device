@@ -27,8 +27,8 @@ const api = axios.create({
   timeout: 15000
 });
 
-const post = (url, data) => api.post(url, data).then((res) => console.log(res)).catch((er) => console.log(er));
-const get  = (url) => api.get(url).then((res) => console.log(res)).catch((er) => console.log(er));
+const post = (url, data) => api.post(url, data);
+const get  = (url) => api.get(url);
 
 /* ======================== UTIL ======================== */
 

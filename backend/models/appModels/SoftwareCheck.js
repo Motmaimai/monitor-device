@@ -16,6 +16,15 @@ const softwareCheckSchema = new mongoose.Schema({
     trim: true,
     default: true,
   },
+  levelViolation: {
+    type: String,
+    default: 'none',
+    enum: ['none', 'low_rick', 'medium_rick', 'high_rick', 'critical'],
+  },
+  note: {
+    type: String,
+    required: false,
+  },
   created: {
     type: Date,
     default: Date.now,

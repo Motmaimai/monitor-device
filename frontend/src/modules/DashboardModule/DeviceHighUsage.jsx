@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Layout, Card, Progress, Tag, Table, Button } from 'antd';
+import { Card, Progress, Tag, Table, Button } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { monitor } from '@/redux/monitor/actions';
 import { ArrowRightOutlined } from '@ant-design/icons';
-
-const { Content } = Layout;
 
 const getStatus = (ram) => {
   const max = Math.max(ram);

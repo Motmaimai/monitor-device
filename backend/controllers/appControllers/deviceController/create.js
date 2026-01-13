@@ -1,12 +1,17 @@
 const mongoose = require('mongoose');
-const Model = mongoose.model('Device');
+const axios = require('axios');
+const { ObjectId } = require('mongodb');
+
+const Device = mongoose.model('Device');
 const SoftwareCheck = mongoose.model('SoftwareCheck');
 const DeviceInfringing = mongoose.model('DeviceInfringing');
 const DeviceHistory = mongoose.model('DeviceHistory');
-const ObjectID = require('mongodb').ObjectId;
-const axios = require('axios');
 
 const DEFAULT_TIMEOUT = 2000;
+
+/* -------------------- Utils -------------------- */
+
+const escapeRegExp = (text = '') => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const notifyViolation = (ip4, software) => {
   axios
@@ -23,187 +28,171 @@ const notifyViolation = (ip4, software) => {
     });
 };
 
+/* -------------------- Violation Check -------------------- */
+
 const getViolationApps = async (deviceId, ip4, program, softwareChecks) => {
   let hasViolation = false;
+
   const installedApps = program.map((p) => p.DisplayName);
   const bannedApps = softwareChecks.map((s) => s.identify);
 
-  const violation = installedApps.filter((app) =>
+  const violations = installedApps.filter((app) =>
     bannedApps.some((ban) => app.toLowerCase().includes(ban.toLowerCase()))
   );
 
-  if (deviceId) {
-    const keepIds = [];
+  if (!deviceId) {
+    return violations.length > 0;
+  }
 
-    for (const app of violation) {
-      const safeRegex = new RegExp(escapeRegExp(app.toLowerCase().trim()), 'i');
+  const keepIds = [];
 
-      const existing = await DeviceInfringing.find({
-        removed: false,
-        device: new ObjectID(deviceId),
-        infringingSoftware: { $regex: safeRegex },
+  for (const app of violations) {
+    const safeRegex = new RegExp(escapeRegExp(app.toLowerCase().trim()), 'i');
+
+    const existing = await DeviceInfringing.find({
+      device: new ObjectId(deviceId),
+      removed: false,
+      infringingSoftware: { $regex: safeRegex },
+    });
+
+    keepIds.push(...existing.map((i) => i._id));
+
+    if (existing.length === 0) {
+      await DeviceInfringing.create({
+        device: deviceId,
+        infringingSoftware: app,
       });
-
-      keepIds.push(...existing.map((i) => i._id));
-
-      if (existing.length === 0) {
-        await new DeviceInfringing({
-          device: deviceId,
-          infringingSoftware: app,
-        }).save();
-        notifyViolation(ip4, app);
-        hasViolation = true;
-      } else {
-        for (const item of existing) {
-          if (!item.confirm) {
-            notifyViolation(ip4, app);
-            hasViolation = true;
-          }
-        }
-      }
-    }
-
-    if (keepIds.length > 0) {
-      await DeviceInfringing.updateMany(
-        {
-          device: new ObjectID(deviceId),
-          removed: false,
-          _id: { $nin: keepIds },
-        },
-        {
-          $set: {
-            removed: true,
-            updated: new Date(),
-          },
-        }
-      );
-    }
-  } else {
-    if (violation.length > 0) {
+      notifyViolation(ip4, app);
       hasViolation = true;
+    } else {
+      existing.forEach((item) => {
+        if (!item.confirm) {
+          notifyViolation(ip4, app);
+          hasViolation = true;
+        }
+      });
     }
+  }
+
+  if (keepIds.length) {
+    await DeviceInfringing.updateMany(
+      {
+        device: new ObjectId(deviceId),
+        removed: false,
+        _id: { $nin: keepIds },
+      },
+      {
+        $set: {
+          removed: true,
+          updated: new Date(),
+        },
+      }
+    );
   }
 
   return hasViolation;
 };
 
-const escapeRegExp = (text) => {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/* -------------------- Save Device + History -------------------- */
+
+const saveDeviceAndHistory = async (query, body) => {
+  try {
+    const device = await Device.findOneAndUpdate(
+      query,
+      {
+        $set: body,
+        $setOnInsert: {
+          created: new Date(),
+        },
+      },
+      {
+        upsert: true,
+        new: true,
+      }
+    );
+
+    await DeviceHistory.create({
+      ...body,
+      device: device._id,
+    });
+
+    return device;
+  } catch (error) {
+    // Nếu trúng unique index (2 request song song)
+    if (error.code === 11000) {
+      return Device.findOne(query);
+    }
+    throw error;
+  }
 };
+
+/* -------------------- Main Handler -------------------- */
 
 const createW10 = async (req, res) => {
   try {
-    const listCheck = await SoftwareCheck.find({ removed: false, isCheck: true });
-
-    let body = req.body;
-    let result;
-    // Creating a new document in the collection
-    const id = body.info?.device;
-    delete body.info.device;
-    const serial = body.osInfo?.serial;
-    const network = body.networkInterfaces.find((x) => {
-      return x.default;
+    const softwareChecks = await SoftwareCheck.find({
+      removed: false,
+      isCheck: true,
     });
-    const mac = network.mac;
+
+    const body = { ...req.body, isOnline: true };
+
+    const deviceId = body.info?.device;
+    delete body.info?.device;
+
+    const serial = body.osInfo?.serial;
+    const network = body.networkInterfaces.find((n) => n.default);
+    const { mac, ip4 } = network;
+    body.primaryMac = mac;
     const program = body.program;
 
-    body.isOnline = true;
+    let deviceQuery;
 
-    if (id) {
-      let device = await Model.findOne({ _id: new ObjectID(id), removed: false });
-      if (!device) {
-        body.softwareInfringement = await getViolationApps(null, network.ip4, program, listCheck);
-        result = await new Model(body).save();
-        await DeviceHistory.create({
-          ...body,
-          device: result._id,
-        });
-      } else {
-        body.softwareInfringement = await getViolationApps(
-          device._id,
-          network.ip4,
-          program,
-          listCheck
-        );
-        result = await Model.findOneAndUpdate(
-          { _id: new ObjectID(device._id) },
-          { $set: body },
-          {
-            new: true,
-          }
-        ).exec();
-        await DeviceHistory.create({
-          ...body,
-          device: result._id,
-        });
-      }
+    if (deviceId) {
+      deviceQuery = { _id: new ObjectId(deviceId), removed: false };
     } else {
-      let device = await Model.findOne({
+      deviceQuery = {
         'osInfo.serial': serial,
         networkInterfaces: {
-          $elemMatch: {
-            mac: mac,
-            default: true,
-          },
+          $elemMatch: { mac, default: true },
         },
         removed: false,
-      });
-
-      if (!device) {
-        body.softwareInfringement = await getViolationApps(null, network.ip4, program, listCheck);
-        result = await new Model(body).save();
-        await DeviceHistory.create({
-          ...body,
-          device: result._id,
-        });
-      } else {
-        body.softwareInfringement = await getViolationApps(
-          device._id,
-          network.ip4,
-          program,
-          listCheck
-        );
-        result = await Model.findOneAndUpdate(
-          { _id: new ObjectID(device._id) },
-          { $set: body },
-          {
-            new: true,
-          }
-        ).exec();
-        await DeviceHistory.create({
-          ...body,
-          device: result._id,
-        });
-      }
+      };
     }
 
-    // Returning successfull response
+    const existingDevice = await Device.findOne(deviceQuery);
+
+    body.softwareInfringement = await getViolationApps(
+      existingDevice?._id || null,
+      ip4,
+      program,
+      softwareChecks
+    );
+
+    const result = await saveDeviceAndHistory(deviceQuery, body);
+
     return res.status(200).json({
       success: true,
-      result: result,
+      result,
       message: 'Device created successfully',
     });
   } catch (error) {
-    // If error is thrown by Mongoose due to required validations
-    if (error.name == 'ValidationError') {
+    if (error.name === 'ValidationError') {
       return res.status(400).json({
         success: false,
         result: null,
         message: 'Required fields are not supplied',
       });
-    } else {
-      // Server Error
-      return res.status(500).json({
-        success: false,
-        result: null,
-        message: error.message,
-      });
     }
+
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: error.message,
+    });
   }
 };
 
-const create = async (req, res) => {
-  createW10(req, res);
+module.exports = async (req, res) => {
+  await createW10(req, res);
 };
-
-module.exports = create;

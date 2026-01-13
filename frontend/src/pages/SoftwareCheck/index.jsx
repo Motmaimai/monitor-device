@@ -3,7 +3,7 @@ import React from 'react';
 import useLanguage from '@/locale/useLanguage';
 import CrudModule from '@/modules/CrudModule/CrudModule';
 import SoftwareCheckForm from '@/forms/SoftwareCheckForm';
-import { Switch } from 'antd';
+import { Select, Switch } from 'antd';
 import { useDispatch } from 'react-redux';
 import { monitor } from '@/redux/monitor/actions';
 import SoftwareCheckSearchForm from '@/forms/SoftwareCheckSearchForm';
@@ -28,6 +28,13 @@ export default function SoftwareCheck() {
       dataIndex: 'isCheck',
       render: (_, record) => {
         return <SwitchIsCheck data={record} />;
+      },
+    },
+    {
+      title: translate('level_violation'),
+      dataIndex: 'levelViolation',
+      render: (_, record) => {
+        return <LevelViolation data={record} />;
       },
     },
   ];
@@ -77,4 +84,32 @@ function SwitchIsCheck({ data }) {
     );
   };
   return <Switch defaultChecked={data.isCheck} onChange={onChange} />;
+}
+
+function LevelViolation({ data }) {
+  const translate = useLanguage();
+  const dispatch = useDispatch();
+  const onChange = (value) => {
+    dispatch(
+      monitor.update({
+        entity: 'software-check',
+        id: data._id,
+        jsonData: { levelViolation: value },
+      })
+    );
+  };
+  return (
+    <Select
+      defaultValue={data.levelViolation}
+      style={{ width: 120 }}
+      onChange={onChange}
+      options={[
+        { value: 'none', label: translate('none') },
+        { value: 'low_rick', label: translate('low_rick') },
+        { value: 'medium_rick', label: translate('medium_rick') },
+        { value: 'high_rick', label: translate('high_rick') },
+        { value: 'critical', label: translate('critical') },
+      ]}
+    />
+  );
 }

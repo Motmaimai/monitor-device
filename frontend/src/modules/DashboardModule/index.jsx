@@ -13,6 +13,10 @@ import FactoryDeviceTable from './FactoryDeviceTable';
 import DeviceStatus from './DeviceStatus';
 import DeviceHighUsage from './DeviceHighUsage';
 import TopInstalledSoftware from './TopInstalledSoftware';
+import TopInstalledWindow from './TopInstalledWindow';
+import TopInstalledOffice from './TopInstalledOffice';
+import ViolationDonutChart from './components/ViolationDonutChart';
+import ViolationBarChart from './components/ViolationBarChart';
 
 export default function DashboardModule() {
   const translate = useLanguage();
@@ -21,6 +25,10 @@ export default function DashboardModule() {
   const [reportStatus, setReportStatus] = useState({});
   const [reportAlert, setReportAlert] = useState([]);
   const [reportTopInstallSoftware, setReportTopInstallSoftware] = useState([]);
+  const [reportTopInstallWindow, setReportTopInstallWindow] = useState([]);
+  const [reportTopInstallOffice, setReportTopInstallOffice] = useState([]);
+  const [reportSoftwareViolation, setReportSoftwareViolation] = useState([]);
+  const [chartViolation, setChartViolation] = useState([]);
   const getReportData = async () => {
     await request.get({ entity: 'device/summary-report' }).then((result) => {
       if (result.success) {
@@ -53,17 +61,73 @@ export default function DashboardModule() {
     });
   };
 
+  const getTopInstallWindow = async () => {
+    await request.get({ entity: 'device/summary-top-install-window' }).then((result) => {
+      if (result.success) {
+        setReportTopInstallWindow(result.result);
+      }
+    });
+  };
+
+  const getTopInstallOffice = async () => {
+    await request.get({ entity: 'device/summary-top-install-office' }).then((result) => {
+      if (result.success) {
+        setReportTopInstallOffice(result.result);
+      }
+    });
+  };
+
+  const getReportSoftwareViolation = async () => {
+    await request.get({ entity: 'device/summary-software-violation' }).then((result) => {
+      if (result.success) {
+        setReportSoftwareViolation(result.result);
+      }
+    });
+  };
+
   useEffect(() => {
-    getTopInstallSoftWare();
     getReportAlert();
     getReportData();
     getReportStatus();
+    getTopInstallSoftWare();
+    getTopInstallWindow();
+    getTopInstallOffice();
+    // getReportSoftwareViolation();
   }, []);
+
+  // useEffect(() => {
+  //   if (reportSoftwareViolation) {
+  //     let low_rick = 0;
+  //     let medium_rick = 0;
+  //     let high_rick = 0;
+  //     let critical = 0;
+  //     reportSoftwareViolation.forEach((element) => {
+  //       if (element.levelViolation === 'low_rick') {
+  //         low_rick += element.deviceCount;
+  //       }
+  //       if (element.levelViolation === 'medium_rick') {
+  //         medium_rick += element.deviceCount;
+  //       }
+  //       if (element.levelViolation === 'high_rick') {
+  //         high_rick += element.deviceCount;
+  //       }
+  //       if (element.levelViolation === 'critical') {
+  //         critical += element.deviceCount;
+  //       }
+  //     });
+  //     setChartViolation([
+  //       { key: 'low_rick', type: 'Low Risk', value: low_rick },
+  //       { key: 'medium_rick', type: 'Medium Risk', value: medium_rick },
+  //       { key: 'high_rick', type: 'High Risk', value: high_rick },
+  //       { key: 'critical', type: 'Critical', value: critical },
+  //     ]);
+  //   }
+  // }, [reportSoftwareViolation]);
 
   return (
     <>
-      <Card title={translate('system_check_info_device')} bordered={false}>
-        <Row gutter={16} style={{ marginTop: '20px' }}>
+      <Card title={translate('system_check_info_device')}>
+        <Row gutter={[16, 16]} style={{ marginTop: '20px' }}>
           <Col span={4}>
             <Card
               cover={<Image preview={false} className="icon-card" src={icon_device} />}
@@ -86,14 +150,33 @@ export default function DashboardModule() {
           </Col>
           <Col span={20}>
             <DeviceStatus data={reportStatus} />
-            <Row gutter={16}>
-              <Col span={12}>
-                <TopInstalledSoftware data={reportTopInstallSoftware} />
+            <Row gutter={[16, 16]}>
+              {/* <Col span={12}>
+                <ViolationDonutChart data={chartViolation} />
               </Col>
               <Col span={12}>
+                <ViolationBarChart data={reportSoftwareViolation} />
+              </Col> */}
+              <Col span={24}>
                 <DeviceHighUsage data={reportAlert} />
               </Col>
+
+              <Col span={8}>
+                <TopInstalledSoftware data={reportTopInstallSoftware} />
+              </Col>
+              <Col span={8}>
+                <TopInstalledWindow data={reportTopInstallWindow} />
+              </Col>
+              <Col span={8}>
+                <TopInstalledOffice data={reportTopInstallOffice} />
+              </Col>
             </Row>
+          </Col>
+        </Row>
+      </Card>
+      <Card title={translate('device_part')} style={{ marginTop: '20px' }}>
+        <Row gutter={[16, 16]}>
+          <Col span={24}>
             <DeviceFactory data={reportData} />
           </Col>
         </Row>

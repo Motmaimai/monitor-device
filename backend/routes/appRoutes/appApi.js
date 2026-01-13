@@ -64,6 +64,15 @@ router
   .route('/device/summary-top-install-softWare')
   .get(hasPermission('read'), catchErrors(deviceController.summaryTopInstallSoftWare));
 router
+  .route('/device/summary-top-install-window')
+  .get(hasPermission('read'), catchErrors(deviceController.summaryTopInstallWindow));
+router
+  .route('/device/summary-top-install-office')
+  .get(hasPermission('read'), catchErrors(deviceController.summaryTopInstallOffice));
+router
+  .route('/device/summary-software-violation')
+  .get(hasPermission('read'), catchErrors(deviceController.summarySoftwareViolation));
+router
   .route('/device/office-device')
   .get(hasPermission('read'), catchErrors(deviceController.officeDevice));
 router

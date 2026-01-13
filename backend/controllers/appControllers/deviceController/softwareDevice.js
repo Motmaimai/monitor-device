@@ -1,14 +1,19 @@
 const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
+const SoftwareCheck = mongoose.model('SoftwareCheck');
 const ObjectID = require('mongodb').ObjectId;
 
+/**
+ * Chuẩn hoá tên phần mềm (dùng cho cả device & softwarecheck)
+ */
 function normalizeAppName(name = '') {
   return name
     .toLowerCase()
     .trim()
     .replace(/\s*v?\d+(\.\d+)*$/, '') // bỏ version cuối
-    .replace(/\s+\(.*\)$/, '') // bỏ phần trong ngoặc
-    .replace(/[^a-z0-9\s\-\_\.]/g, ''); // bỏ ký tự lạ
+    .replace(/\s+\(.*\)$/, '') // bỏ nội dung trong ngoặc
+    .replace(/[^a-z0-9\s\-\_\.]/g, '') // bỏ ký tự lạ
+    .replace(/\s+/g, ' ');
 }
 
 const ignorePublishers = [
@@ -34,6 +39,40 @@ const ignoreKeywords = [
   'vc_redist',
   'ni ',
 ];
+
+/**
+ * Load danh sách phần mềm cần check vi phạm
+ */
+async function loadSoftwareChecks() {
+  const checks = await SoftwareCheck.find({
+    removed: false,
+    isCheck: true,
+  }).lean();
+
+  return checks.map((c) => ({
+    ...c,
+    normalizedIdentify: normalizeAppName(c.identify),
+  }));
+}
+
+function matchSoftware(appName, softwareChecks) {
+  if (!appName) return null;
+
+  const normalizedApp = normalizeAppName(appName);
+
+  for (const check of softwareChecks) {
+    if (!check.normalizedIdentify) continue;
+
+    // Match contains 2 chiều
+    if (
+      normalizedApp.includes(check.normalizedIdentify) ||
+      check.normalizedIdentify.includes(normalizedApp)
+    ) {
+      return check;
+    }
+  }
+  return null;
+}
 
 const softwareDevice = async (req, res) => {
   try {
@@ -160,15 +199,29 @@ const softwareDevice = async (req, res) => {
       }
     }
 
+    const softwareChecks = await loadSoftwareChecks();
+
     // Chuyển Set → Array, Map → Array
-    const result = Array.from(uniqueApps.values()).map((app) => ({
-      name: app.name,
-      publisher: app.publisher,
-      identifiers: Array.from(app.identifiers),
-      samples: Array.from(app.samples),
-      devices: Array.from(app.devices.values()),
-      count: app.devices.size,
-    }));
+    const result = Array.from(uniqueApps.values()).map((app) => {
+      const matched = matchSoftware(app.name, softwareChecks);
+
+      return {
+        name: app.name,
+        publisher: app.publisher,
+        identifiers: Array.from(app.identifiers),
+        samples: Array.from(app.samples),
+        devices: Array.from(app.devices.values()),
+        count: app.devices.size,
+        softwareCheck: matched
+          ? {
+              softwareCheckId: matched._id,
+              identify: matched.identify,
+              levelViolation: matched.levelViolation,
+            }
+          : null,
+      };
+    });
+
     return res.status(200).json({
       success: true,
       result,

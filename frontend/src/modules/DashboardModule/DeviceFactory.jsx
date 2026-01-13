@@ -30,7 +30,7 @@ const FactoryInfo = ({ factory }) => {
       let html = [];
       factory.child.forEach((element) => {
         html.push(
-          <Col span={3} key={`${uniqueId()}`}>
+          <Col span={2} key={`${uniqueId()}`}>
             <Card title={element.part}>
               <div className="info-device" key={`${uniqueId()}`}>
                 <Image

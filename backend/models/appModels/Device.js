@@ -18,6 +18,10 @@ const deviceSchema = new mongoose.Schema({
     type: Boolean,
     default: false, // false no violation : true violation
   },
+  primaryMac: {
+    type: String,
+    index: true,
+  },
   info: {
     username: {
       type: String,
@@ -175,7 +179,9 @@ const deviceSchema = new mongoose.Schema({
 
 deviceSchema.pre('save', function (next) {
   this.updated = new Date();
-  this.created = new Date();
+  if (!this.created) {
+    this.created = new Date();
+  }
   next();
 });
 
@@ -183,6 +189,19 @@ deviceSchema.pre('findOneAndUpdate', function (next) {
   this.set({ updated: new Date() });
   next();
 });
+
+deviceSchema.index(
+  {
+    'osInfo.serial': 1,
+    primaryMac: 1,
+  },
+  {
+    unique: true,
+    partialFilterExpression: {
+      removed: false,
+    },
+  }
+);
 
 deviceSchema.plugin(require('mongoose-autopopulate'));
 module.exports = mongoose.model('Device', deviceSchema);

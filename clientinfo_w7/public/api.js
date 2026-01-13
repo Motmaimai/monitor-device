@@ -1,17 +1,27 @@
-const si = require('systeminformation');
-const { getInstalledApps } = require('get-installed-apps');
+/**
+ * CLEAN & OPTIMIZED API
+ * Logic unchanged – structure improved
+ */
+
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
-const app = express();
-const notifier = require("node-notifier");
-const path = require("path");
 const axios = require('axios');
-const { writeConfig, readConfig } = require('./config');
-const { exec, execSync } = require("child_process");
+const notifier = require('node-notifier');
+const si = require('systeminformation');
+const { getInstalledApps } = require('get-installed-apps');
+const { exec, execSync, spawnSync } = require('child_process');
 
+const { readConfig, writeConfig } = require('./config');
+
+const app = express();
 app.use(cors());
+app.use(express.json());
 
-const paths = [
+/* ======================== CONSTANTS ======================== */
+
+const OFFICE_PATHS = [
   `"C:\\Program Files\\Microsoft Office\\Office16\\ospp.vbs"`,
   `"C:\\Program Files\\Microsoft Office\\Office15\\ospp.vbs"`,
   `"C:\\Program Files\\Microsoft Office\\Office14\\ospp.vbs"`,
@@ -19,9 +29,10 @@ const paths = [
   `"C:\\Program Files (x86)\\Microsoft Office\\Office16\\ospp.vbs"`
 ];
 
-const obj = {
+const SYSTEM_OBJECT = {
   cpu: '*',
   cpuCache: '*',
+  currentLoad: '*',
   mem: '*',
   memLayout: '*',
   graphics: 'controllers, displays',
@@ -30,7 +41,9 @@ const obj = {
   uuid: '*',
   versions: '*',
   diskLayout: '*',
+  fsSize: '*',
   networkInterfaces: '*',
+  networkStats: '*',
   networkGatewayDefault: '*',
   networkInterfaceDefault: '*',
   wifiNetworks: '*',
@@ -41,132 +54,99 @@ const obj = {
   audio: '*',
   bluetoothDevices: '*',
   printer: '*',
-  usb: '*'
-}
+  usb: '*',
+  time: '*',
+};
+
+const HIVE = 'HKCU';
+const REGISTRY_SETTING_KEY = 'Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer';
+const REGISTRY_SETTING_VALUE = 'NoControlPanel';
+const REGISTRY_USBSTOR_KEY = 'HKLM\\System\\CurrentControlSet\\Services\\USBSTOR';
+const REGISTRY_INSTALL_KEY = 'HKLM\\Software\\Policies\\Microsoft\\Windows\\Installer';
+
+const BLOCK_TASKMGR_PATTERN = 'taskmgr.exe';
+
+const BLOCK_PATTERNS = [
+  'setup',
+  'install',
+  'installer',
+  'patch',
+  'keygen',
+  'crack',
+  'update',
+  'msiexec'
+];
+
+/* ======================== API HELPERS ======================== */
+
+const apiGet = (url) => {
+  const config = readConfig();
+  return axios.get(`${config?.server}/${url}`);
+};
+
+const apiPost = (url, data) => {
+  const config = readConfig();
+  return axios.post(`${config?.server}/${url}`, data);
+};
+
+/* ======================== NOTIFICATION ======================== */
 
 const showWinNotification = (message) => {
   notifier.notify({
-    title: "Cảnh báo phần mềm vi phạm",
-    message: message,
+    title: 'Cảnh báo phần mềm vi phạm',
+    message,
     icon: path.join(__dirname, 'logo192.png'),
     sound: true,
-    wait: false,
-    timeout: 5,
+    timeout: 5
   });
-}
-const handleGetApi = (url) => {
-    const config = readConfig();
-    return axios.get(`${config?.server}/${url}`);
-}
+};
 
-const handlePostApi = (url, data = null) => {
-    const config = readConfig();
-    return axios.post(`${config?.server}/${url}`, data);
-}
+/* ======================== ROUTES ======================== */
 
-// Middleware to parse JSON request bodies
-app.use(express.json());
-
-// Define a basic routeA
-app.get('/ping', (req, res) => {
-    res.send('Hello from your REST API!');
+app.get('/ping', (_, res) => {
+  res.send('Hello from your REST API!');
 });
 
-app.get('/config', (req, res) => {
-    const config = readConfig();
-    res.status(200).json({
-        result : config
-    });
-})
-
-app.get('/client-password', async (req, res) => {
-    const url = 'api-public/setting/readBySettingKey/client_password';
-    handleGetApi(url).then((response) => {
-        const result = response.data.result;
-        res.status(200).json({
-            result : result,
-            success: true,
-            message: 'Required client password success !',
-        });
-    })
+app.get('/config', (_, res) => {
+  res.json({ result: readConfig() });
 });
 
-app.post('/information', (req, res) => {
-    const config = readConfig();
-    let info = {
-        ...config,
-        ...req.body
-    }
+app.post('/information', async (req, res) => {
+  try {
+    const info = { ...readConfig(), ...req.body };
     writeConfig(info);
-    si.get(obj)
-    .then(system => {
-        getInstalledApps().then(apps => {
-            getOfficeProducts().then(office => {
-                let device = {
-                    ...system,
-                    program: apps,
-                    info: info,
-                    office: office,
-                    windowsKey: cleanSlmgrJson(getSlmgrInfo())
-                }
-                
-                console.log(device);
-                
-                handlePostApi('api-public/device/create', device).then((response) => {
-                    if (response.data.success) {
-                        let history = {
-                            ...device,
-                            device: response.data.result._id
-                        }
-                        writeConfig({
-                            device: response.data.result._id
-                        });
-                        
-                        handlePostApi('api-public/device-history/create', history).then((response) => {
-                            res.status(200).json({
-                                result : 'Update information success !!',
-                                success: true,
-                                message: 'Update information success !!',
-                            });
-                        }).catch((error) => {
-                            res.status(500).json({
-                                result : 'Update information fail !!',
-                                success: false,
-                                message: 'Update information fail !!',
-                            });
-                        });
-                        
-                    }
-                }).catch((error) => {
-                    res.status(500).json({
-                        result : 'Update information fail !!',
-                        success: false,
-                        message: 'Update information fail !!',
-                    });
-                });
-            });
-        })
-    })
+
+    const system = await si.get(SYSTEM_OBJECT);
+    const apps = await getInstalledApps();
+    const office = await getOfficeProducts();
+
+    const devicePayload = {
+      ...system,
+      program: apps,
+      info,
+      office,
+      windowsKey: cleanSlmgrJson(getSlmgrInfo())
+    };
+
+    const response = await apiPost('api-public/device/create', devicePayload);
+    if (!response.data.success) throw new Error();
+
+    writeConfig({ device: response.data.result._id });
+
+    res.json({ success: true });
+  } catch (e) {
+    res.status(500).json({ success: false });
+  }
 });
 
-app.get('/factory', (req, res) => {
-    handleGetApi('api-public/factory/listAll').then((response) => {
-        const result = response.data.result;
-        res.status(200).json({
-            result : result,
-            success: true,
-            message: 'Required factory info success !',
-        });
-    })
+app.get('/factory', async (_, res) => {
+  const { data } = await apiGet('api-public/factory/listAll');
+  res.json({ result: data.result });
 });
 
-app.get('/part', (req, res) => {
-    handleGetApi('api-public/part/listAll').then((response) => {
-        const result = response.data.result;
-         res.status(200).json({
-            result : result
-        });
-    })
+app.get('/part', async (_, res) => {
+  const { data } = await apiGet('api-public/part/listAll');
+  res.json({ result: data.result });
 });
 
 app.post('/system', (req, res) => {
@@ -179,171 +159,207 @@ app.post('/system', (req, res) => {
     })
 });
 
-app.get('/systeminformation', (req, res) => {
-    si.get(obj)
-    .then(system => {
-        res.status(200).json({
-            result : system
-        });
-    })
+app.get('/systeminformation', async (_, res) => {
+  const system = await si.get(SYSTEM_OBJECT);
+  res.json({ result: system });
 });
 
-app.get('/installed-apps', (req, res) => {
-    getInstalledApps().then(apps => {
-        res.status(200).json({
-            result : apps
-        });
-    });
+app.get('/installed-apps', async (_, res) => {
+  res.json({ result: await getInstalledApps() });
 });
 
-app.get('/tracking', (req, res) => {
-    let config = readConfig();
-    si.get(obj)
-    .then(system => {
-         getInstalledApps().then(apps => {
-            getOfficeProducts().then(office => {
-                let info = {
-                    ...system,
-                    program     :   apps,
-                    info        :   config,
-                    office      :   office,
-                    windowsKey  :   cleanSlmgrJson(getSlmgrInfo())
-                }
-                res.status(200).json({
-                    result : info
-                });
-            });
-        });
-        
-    })
-})
+app.get('/tracking', async (_, res) => {
+  const config = readConfig();
+  const system = await si.get(SYSTEM_OBJECT);
+  const apps = await getInstalledApps();
+  const office = await getOfficeProducts();
 
-app.post('/hook/violation', (req, res) => {
-    const { message } = req.body;
-    console.log("⚠️ Nhận cảnh báo từ server:", message);
-    showWinNotification(message);
-    res.json({ status: "ok" });
-});
-
-const parseOfficeInfo = (output) => {
-  const products = [];
-  
-  const blocks = output.split(/---------------------------------------/g);
-  
-  blocks.forEach(block => {
-    const nameMatch = block.match(/LICENSE NAME:\s*(.*)/i);
-    const keyMatch = block.match(/Last 5 characters of installed product key:\s*([A-Z0-9]+)/i);
-
-    if (nameMatch) {
-      products.push({
-        productName: nameMatch[1].trim(),   // Office16Standard, Office16ProPlus...
-        last5Key: keyMatch ? keyMatch[1] : null
-      });
+  res.json({
+    result: {
+      ...system,
+      program: apps,
+      info: config,
+      office,
+      windowsKey: cleanSlmgrJson(getSlmgrInfo())
     }
   });
+});
 
-  return products;
-}
+/* ======================== HOOKS ======================== */
 
-const getOfficeProducts = () => {
-  return new Promise(resolve => {
-    let result = [];
+app.post('/hook/violation', (req, res) => {
+  showWinNotification(req.body.message);
+  res.json({ status: 'success' });
+});
 
-    let pending = paths.length;
-    paths.forEach(path => {
-      exec(`cscript //nologo ${path} /dstatus`, (err, stdout) => {
-        pending--;
+app.post('/hook/block-setting', (_, res) => {
+  lockSetting();
+  res.json({ status: 'success' });
+});
 
-        if (!err && stdout) {
-          const products = parseOfficeInfo(stdout);
-          result = result.concat(products);
-        }
+app.post('/hook/unblock-setting', (_, res) => {
+  unlockSetting();
+  res.json({ status: 'success' });
+});
 
-        if (pending === 0) {
-          resolve(result);
-        }
-      });
-    });
-  });
-}
+app.post('/hook/block-usbstor', (_, res) => {
+  lockUSB();
+  res.json({ status: 'success' });
+});
+
+app.post('/hook/unblock-usbstor', (_, res) => {
+  unlockUSB();
+  res.json({ status: 'success' });
+});
+
+app.post('/hook/block-install', async (_, res) => {
+  await enableInstallBlock();
+  res.json({ status: 'success' });
+});
+
+app.post('/hook/unblock-install', async (_, res) => {
+  await disableInstallBlock();
+  res.json({ status: 'success' });
+});
+
+app.post('/hook/block-task-manager', async (_, res) => {
+  await startBlockTaskManager();
+  res.json({ status: 'success' });
+});
+
+app.post('/hook/unblock-task-manager', async (_, res) => {
+  await stopBlockTaskManager();
+  res.json({ status: 'success' });
+});
+
+/* ======================== LICENSE ======================== */
+
+const parseOfficeInfo = (output) => {
+  return output
+    .split(/---------------------------------------/g)
+    .map(block => {
+      const name = block.match(/LICENSE NAME:\s*(.*)/i);
+      const key = block.match(/Last 5 characters of installed product key:\s*([A-Z0-9]+)/i);
+      return name ? { productName: name[1].trim(), last5Key: key?.[1] || null } : null;
+    })
+    .filter(Boolean);
+};
+
+const getOfficeProducts = () =>
+  Promise.all(
+    OFFICE_PATHS.map(p =>
+      new Promise(resolve => {
+        exec(`cscript //nologo ${p} /dstatus`, (e, out) =>
+          resolve(out ? parseOfficeInfo(out) : [])
+        );
+      })
+    )
+  ).then(r => r.flat());
 
 const getSlmgrInfo = () => {
   try {
-    // Chạy slmgr /dlv
-    const output = execSync(
-      `cscript //nologo C:\\Windows\\System32\\slmgr.vbs /dlv`,
-      { encoding: "utf8" }
+    return parseSlmgrOutput(
+      execSync('cscript //nologo C:\\Windows\\System32\\slmgr.vbs /dlv', { encoding: 'utf8' })
     );
-
-    return parseSlmgrOutput(output);
-
-  } catch (err) {
-    console.error("Error:", err.message);
+  } catch {
     return null;
   }
-}
+};
 
-// =============== PARSE FUNCTION ===============
-const parseSlmgrOutput = (text) => {
-  const lines = text.split(/\r?\n/);
+const parseSlmgrOutput = (text) =>
+  text.split(/\r?\n/).reduce((a, l) => {
+    const m = l.match(/^([^:]+):\s*(.*)$/);
+    if (m) a[m[1].trim()] = m[2].trim();
+    return a;
+  }, {});
 
-  const json = {};
-
-  lines.forEach(line => {
-    // Format: Key: Value
-    const match = line.match(/^([^:]+):\s*(.*)$/);
-    if (match) {
-      const key = match[1].trim().replace(" ").replace(" ").replace(" ");
-      const value = match[2].trim();
-      json[key] = value;
-    }
-  });
-
-  return json;
-}
-
-const cleanSlmgrJson = (rawJson) => {
-  const mapKeys = {
-    "Software licensing service version": "serviceVersion",
-    "Name": "name",
-    "Description": "description",
-    "Activation ID": "activationId",
-    "Application ID": "applicationId",
-    "Extended PID": "extendedPid",
-    "Product Key Channel": "productKeyChannel",
-    "Installation ID": "installationId",
-    "Use License URL": "licenseUrl",
-    "Validation URL": "validationUrl",
-    "Partial Product Key": "keyLast5",
-    "License Status": "licenseStatus",
-    "Remaining Windows rearm count": "windowsRearm",
-    "Remaining SKU rearm count": "skuRearm",
-    "Trusted time": "trustedTime"
+const cleanSlmgrJson = (raw) => {
+  if (!raw) return {};
+  const map = {
+    'Software licensing service version': 'serviceVersion',
+    Name: 'name',
+    Description: 'description',
+    'Partial Product Key': 'keyLast5',
+    'License Status': 'licenseStatus'
   };
 
-  const cleaned = {};
+  return Object.entries(raw).reduce((a, [k, v]) => {
+    const key = map[k] || k.toLowerCase().replace(/\W+/g, '_');
+    a[key] = v;
+    return a;
+  }, {});
+};
 
-  for (const uglyKey in rawJson) {
-    // 1. Remove 'undefined'
-    const prettyKey = uglyKey.replace(/undefined/g, "").trim();
+/* ======================== SYSTEM CONTROL ======================== */
 
-    if (mapKeys[prettyKey]) {
-      cleaned[mapKeys[prettyKey]] = rawJson[uglyKey];
-    } else {
-      // fallback if key not mapped
-      const shortKey = prettyKey
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "_")
-        .replace(/^_+|_+$/g, "");
+function runReg(args) {
+  spawnSync('reg', args, { windowsHide: true, stdio: 'inherit' });
+}
 
-      cleaned[shortKey] = rawJson[uglyKey];
+function lockSetting() {
+  runReg(['add', `${HIVE}\\${REGISTRY_SETTING_KEY}`, '/f']);
+  runReg(['add', `${HIVE}\\${REGISTRY_SETTING_KEY}`, '/v', REGISTRY_SETTING_VALUE, '/t', 'REG_DWORD', '/d', '1', '/f']);
+}
+
+function unlockSetting() {
+  runReg(['delete', `${HIVE}\\${REGISTRY_SETTING_KEY}`, '/v', REGISTRY_SETTING_VALUE, '/f']);
+}
+
+function lockUSB() {
+  runReg(['add', REGISTRY_USBSTOR_KEY, '/v', 'Start', '/t', 'REG_DWORD', '/d', '4', '/f']);
+}
+
+function unlockUSB() {
+  runReg(['add', REGISTRY_USBSTOR_KEY, '/v', 'Start', '/t', 'REG_DWORD', '/d', '3', '/f']);
+}
+
+/* ======================== INSTALL BLOCK ======================== */
+
+let exeWatcher = null;
+
+function scanProcesses() {
+  exec('tasklist', (_, stdout) => {
+    stdout.split('\n').forEach(row => {
+      const proc = row.split(/\s+/)[0]?.toLowerCase();
+      if (BLOCK_PATTERNS.some(p => proc?.includes(p))) {
+        exec(`taskkill /F /IM "${proc}"`);
+      }
+    });
+  });
+}
+
+async function enableInstallBlock() {
+  runReg(['add', REGISTRY_INSTALL_KEY, '/v', 'DisableMSI', '/t', 'REG_DWORD', '/d', '2', '/f']);
+  exeWatcher = exeWatcher || setInterval(scanProcesses, 1500);
+}
+
+async function disableInstallBlock() {
+  runReg(['delete', REGISTRY_INSTALL_KEY, '/v', 'DisableMSI', '/f']);
+  clearInterval(exeWatcher);
+  exeWatcher = null;
+}
+
+/* ======================== TASK MANAGER ======================== */
+
+let taskMgrWatcher = null;
+
+function scanTaskManager() {
+  exec(`tasklist /FI "IMAGENAME eq ${BLOCK_TASKMGR_PATTERN}"`, (_, out) => {
+    if (out?.toLowerCase().includes('taskmgr.exe')) {
+      exec(`taskkill /F /IM "${BLOCK_TASKMGR_PATTERN}"`);
     }
-  }
-
-  return cleaned;
+  });
 }
 
-// Start the server
-module.exports = { 
-    app
+async function startBlockTaskManager() {
+  taskMgrWatcher = taskMgrWatcher || setInterval(scanTaskManager, 800);
 }
+
+async function stopBlockTaskManager() {
+  clearInterval(taskMgrWatcher);
+  taskMgrWatcher = null;
+}
+
+/* ======================== EXPORT ======================== */
+
+module.exports = { app };

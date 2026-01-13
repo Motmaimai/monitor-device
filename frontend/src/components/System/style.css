@@ -4,6 +4,7 @@
 
 .system-tabs .ant-tabs-tab {
   padding: 8px 16px;
+  justify-content: center !important;
 }
 
 .tab-label {

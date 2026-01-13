@@ -1,15 +1,27 @@
 // Module to control the application lifecycle and the native browser window.
 const { app, BrowserWindow, protocol, ipcMain, shell, screen, Tray, Menu  } = require("electron");
 const { autoUpdater } = require("electron-updater");
-const os = require('os');
+const si = require('systeminformation');
 const path = require("path");
 const { exec } = require("child_process");
 const { readConfig, writeConfig } = require("./config");
 const { writeFileSync } = require("fs");
+const axios = require('axios');
+
 let mainWindow;
 
+// ⚠️ PHẢI ĐẶT TRƯỚC MỌI THỨ
+app.commandLine.appendSwitch('disable-gpu');
+app.commandLine.appendSwitch('disable-gpu-compositing');
+app.commandLine.appendSwitch('disable-software-rasterizer');
+app.commandLine.appendSwitch('disable-dev-shm-usage');
+app.commandLine.appendSwitch('no-sandbox');
+
+app.disableHardwareAcceleration();
+
 function createTaskScheduler() {
-  const old = "ITTeamTrackingTool";
+  
+  const old = "ITTeamTrackingToolStart";
 
   exec(`schtasks /Query /TN "${old}"`, (err) => {
     if (!err) {
@@ -25,8 +37,8 @@ function createTaskScheduler() {
       return;
     }
   });
-  
-  const taskName = "ITTeamTrackingToolStart";
+
+  const taskName = "ITTeamTrackingToolOnWinLogon";
   
   exec(`schtasks /Query /TN "${taskName}"`, (err) => {
     if (!err) {
@@ -58,10 +70,7 @@ function createTaskScheduler() {
   });
   });
   
-  
 }
-
-// Create the native browser window.
 
 function createWindow() {
   const { width: screenWidth, height: screenHeight } = screen.getPrimaryDisplay().workAreaSize
@@ -133,19 +142,14 @@ function createWindow() {
   ]));
 
   ipcMain.handle('information-computer', async (event, args) => {
-    const networkInterfaces = os.networkInterfaces();
+    const networkInterfaces = await si.networkInterfaces();
     let localIp = null;
-
-    for (const interfaceName in networkInterfaces) {
-      const networkInterface = networkInterfaces[interfaceName];
-      for (const details of networkInterface) {
-          // Check for IPv4 address that is not internal (loopback)
-          if (details.family === 'IPv4' && !details.internal) {
-            localIp = details.address;
-            // Assuming the first non-internal IPv4 address is the desired local IP
-          }
+    networkInterfaces.forEach(element => {
+      if (element.default) {
+        localIp = element.ip4;
       }
-    }
+    });
+   
     return {
       localIp : localIp,
     }; 
@@ -222,7 +226,7 @@ function setupLocalFilesNormalizerProxy() {
     },
   );
 }
- 
+
 // This method will be called when Electron has finished its initialization and
 // is ready to create the browser windows.
 // Some APIs can only be used after this event occurs.
@@ -241,6 +245,15 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) {
       createWindow();
     }
+    const config = readConfig();
+    if(config?.device){
+      const url = `${config?.server}/api-public/device/status/${config.device}`
+      axios.post(url, { online: true }).then((response) => {
+        console.log('Update status device online success !!');
+      }).catch((error) => {
+        console.error('Update status device online fall !!');
+      });
+    }
   });
 
 });
@@ -254,5 +267,17 @@ app.on("window-all-closed", function () {
   }
 });
  
+app.on('before-quit', () => {
+  const config = readConfig();
+  if(config?.device){
+    const url = `${config?.server}/api-public/device/status/${config.device}`
+    axios.post(url, { online: false }).then((response) => {
+     console.log('Update status device offline success !!');
+    }).catch((error) => {
+     console.error('Update status device offline fall !!');
+    });
+  }
+});
+
 // In this file you can include the rest of your app's specific main process
 // code. You can also put them in separate files and require them here.

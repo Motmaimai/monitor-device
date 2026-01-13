@@ -91,6 +91,7 @@ app.use((req, res, next) => {
 });
 // Serve uploaded files (Electron will fetch update files from here)
 app.use('/updates', express.static(path.join(__dirname, 'uploads')));
+app.use('/updates-win7', express.static(path.join(__dirname, 'uploads_win7')));
 app.use('/McTrackingEquipment', express.static(path.join(__dirname, 'McTrackingEquipment')));
 
 // Site Url

@@ -4,31 +4,72 @@ const path = require("path");
 const pjson = require('../package.json');
 
 function getConfigPath() {
+  try {
   const folder = app.getPath("userData");
   return path.join(folder, "config.json");
+  } catch (err) {
+    return null;
+  }
 }
 
 function readConfig() {
-  const configFile = getConfigPath();
-  if (!fs.existsSync(configFile)) {
-    return {};
+  try {
+    const configFile = getConfigPath();
+    if (!configFile) return {};
+
+    if (!fs.existsSync(configFile)) {
+      return {};
+    }
+
+    const raw = fs.readFileSync(configFile, "utf8");
+
+    if (!raw) return {};
+
+    return JSON.parse(raw);
+  } catch (err) {
+    return {}; // ⚠️ KHÔNG throw
   }
-  return JSON.parse(fs.readFileSync(configFile, "utf8"));
 }
 
-function writeConfig(data) {
-  console.log('Save data : ', data);
-  
-  const configFile = getConfigPath();
-  const old = readConfig();
-  fs.writeFileSync(configFile, JSON.stringify({...old, ...data}, null, 2));
+function writeConfig(data = {}) {
+  try {
+    const configFile = getConfigPath();
+    if (!configFile) return false;
+
+    const oldConfig = readConfig();
+
+    const newConfig = {
+      ...oldConfig,
+      ...data,
+      updatedAt: new Date().toISOString(),
+    };
+
+    // ✅ ghi file an toàn (atomic write)
+    const tempFile = configFile + ".tmp";
+
+    fs.writeFileSync(
+      tempFile,
+      JSON.stringify(newConfig, null, 2),
+      "utf8"
+    );
+
+    fs.renameSync(tempFile, configFile);
+
+    return true;
+  } catch (err) {
+    return false;
+  }
 }
 
 function init() {
-  writeConfig({
-    server: 'http://100.100.155.248:8000',
-    version: pjson.version
-  })
+  try {
+    writeConfig({
+      server: "http://100.100.155.248:8000",
+      version: pjson.version,
+    });
+  } catch (err) {
+    console.error("init config failed", err);
+  }
 }
 
 module.exports = { readConfig, writeConfig, init };

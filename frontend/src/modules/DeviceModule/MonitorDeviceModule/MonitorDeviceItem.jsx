@@ -76,7 +76,7 @@ function Action({ deviceSystem, deviceProgram, disabled = false, device }) {
     >
       {/* POLICY SECTION */}
       <Flex justify="space-between">
-        <Text type="secondary">⚙️ Device Policies</Text>
+        <Text type="secondary">⚙️ {translate('device_policies')}</Text>
 
         <Space wrap size="large">
           {policyActions.map((item) => (
@@ -99,7 +99,7 @@ function Action({ deviceSystem, deviceProgram, disabled = false, device }) {
       {/* DIAGNOSTIC SECTION */}
 
       <Flex justify="space-between">
-        <Text type="secondary">🔍 Diagnostics</Text>
+        <Text type="secondary">🔍 {translate('diagnostics')}</Text>
 
         <Space>
           <Button icon={<GlobalOutlined />} onClick={deviceSystem} disabled={disabled}>

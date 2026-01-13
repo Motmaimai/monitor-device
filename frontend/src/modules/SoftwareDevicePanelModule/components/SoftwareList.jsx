@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Card, Col, Form, Image, Input, List, Row, Space } from 'antd';
+import { Button, Card, Col, Form, Image, Input, List, Row, Space, Tag } from 'antd';
 import { request } from '@/request';
 import useLanguage from '@/locale/useLanguage';
 import { generate as uniqueId } from 'shortid';
@@ -58,6 +58,38 @@ export default function SoftwareList() {
     );
   };
 
+  const mapColorLevel = (value) => {
+    switch (value) {
+      case 'none':
+        return '';
+      case 'low_rick':
+        return 'green';
+      case 'medium_rick':
+        return 'volcano';
+      case 'high_rick':
+        return 'red';
+      case 'critical':
+        return 'orange';
+      default:
+        return '';
+    }
+  };
+  const mapTitleLevel = (value) => {
+    switch (value) {
+      case 'none':
+        return '';
+      case 'low_rick':
+        return translate('low_rick');
+      case 'medium_rick':
+        return translate('medium_rick');
+      case 'high_rick':
+        return translate('high_rick');
+      case 'critical':
+        return translate('critical');
+      default:
+        return '';
+    }
+  };
   const transferData = (data) => {
     const MAX_DEVICES_PER_ROW = 50;
 
@@ -108,46 +140,6 @@ export default function SoftwareList() {
 
     const excel = new Excel();
     const data = transferData(dataSource);
-    // const data = dataSource.flatMap((x) => {
-    //   // 🔥 sanitize toàn bộ row trước
-    //   const safeX = Object.fromEntries(
-    //     Object.entries(x).map(([key, value]) => [
-    //       key,
-    //       typeof value === 'string' ? cleanExcelText(value) : value,
-    //     ])
-    //   );
-
-    //   if (!Array.isArray(x.devices) || x.devices.length === 0) {
-    //     return [
-    //       {
-    //         ...safeX,
-    //         devices: '',
-    //         count: 0,
-    //       },
-    //     ];
-    //   }
-
-    //   const chunks = [];
-    //   for (let i = 0; i < x.devices.length; i += MAX_DEVICES_PER_ROW) {
-    //     chunks.push(x.devices.slice(i, i + MAX_DEVICES_PER_ROW));
-    //   }
-
-    //   return chunks.map((chunk, index) => {
-    //     const devicesText = cleanExcelText(chunk.map((d) => `${d.hostname} - ${d.ip4}`).join('\n'));
-
-    //     return {
-    //       ...safeX,
-    //       ...(index > 0
-    //         ? {
-    //             name: '',
-    //             version: '',
-    //           }
-    //         : {}),
-    //       devices: devicesText,
-    //       count: chunk.length, // count theo block
-    //     };
-    //   });
-    // });
 
     excel
       .addSheet('software')
@@ -268,6 +260,28 @@ export default function SoftwareList() {
       dataIndex: 'devices',
       hidden: true,
     },
+    {
+      title: translate('software_check'),
+      dataIndex: 'softwareCheck',
+      key: 'hide',
+      render: (record) => {
+        return (
+          <>
+            <Tag key={record.softwareCheckId} color={mapColorLevel(record.levelViolation)}>
+              {mapTitleLevel(record.levelViolation)}
+            </Tag>
+          </>
+        );
+      },
+    },
+    {
+      title: translate('software_check'),
+      dataIndex: 'softwareCheck',
+      hidden: true,
+      render: (record) => {
+        return <>{mapTitleLevel(record?.levelViolation)}</>;
+      },
+    },
   ];
 
   useEffect(() => {
@@ -341,6 +355,8 @@ export default function SoftwareList() {
 
   useEffect(() => {
     if (dataSource) {
+      console.log('dataSource : ', dataSource);
+
       const totalCount = dataSource.reduce((sum, item) => sum + (item.count || 0), 0);
       setTotalDevice(totalCount);
       setTotalSortWare(dataSource.length);

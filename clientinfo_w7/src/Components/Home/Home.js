@@ -22,62 +22,19 @@ const Home = () => {
     const [loading, setLoading] = useState(false);
     const [connecting, setConnecting] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [isAdmin, setIsAdmin] = useState(false);
     const [html, setHtml] = useState();
     const [factory, setFactory] = useState();
     const [part, setPart] = useState();
     const [config, setConfig] = useState();
     const [information, setInformation] = useState({});
     const [form] = Form.useForm();
-    const [formAdmin] = Form.useForm();
 
-    const obj = {
-        cpu: '*',
-        cpuCache: '*',
-        mem: '*',
-        memLayout: '*',
-        graphics: 'controllers, displays',
-        battery: '*',
-        osInfo: '*',
-        uuid: '*',
-        versions: '*',
-        diskLayout: '*',
-        networkInterfaces: '*',
-        networkGatewayDefault: '*',
-        networkInterfaceDefault: '*',
-        wifiNetworks: '*',
-        system: '*',
-        bios: '*',
-        baseboard: '*',
-        chassis: '*',
-        audio: '*',
-        bluetoothDevices: '*',
-        printer: '*',
-        usb: '*'
-    }
-   
     const onFinish = (values) => {
         setLoading(true);
         request.post({entity: 'information', jsonData: values}).then((result)=>{
             setLoading(false);
         })
     };
-
-    const onCheckAdmin = (values) => {
-        request.get({entity: 'client-password', isUrl: true}).then((result)=>{
-            const data = result.result;
-            if(values.password !== data.settingValue){
-                formAdmin.setFields([
-                    {
-                        name: 'password',
-                        errors: ['Password is incorrect, please re-enter.']
-                    }
-                ]);
-            }else{
-                setIsAdmin(true);
-            }
-        });
-    }
 
     const onFinishFailed = (errorInfo) => {
         console.log('Failed:', errorInfo);
@@ -167,7 +124,6 @@ const Home = () => {
         window.clientAPI.informationComputer().then(result => {
             setInformation(result)
         });
-        
     }
 
     useEffect(() => {
@@ -184,18 +140,6 @@ const Home = () => {
             }, 3000)
         }
     },[config])
-
-    useEffect(() => {
-        const time = 1000 * 60 * 30;
-        const timerId = setInterval(() => {
-            setIsAdmin(false);
-            // setConfig(readConfig());
-        }, time);
-
-        return () => {
-            clearInterval(timerId);
-        };
-    }, []);
 
     useEffect(() => {
         window.clientAPI.requestConfig().then(config => {
@@ -428,28 +372,6 @@ const Home = () => {
 
             <Modal width={800} title="Information" open={isModalOpen} onCancel={cloneModal} okButtonProps={{ style: { display: 'none' } }}>
                 {html}
-            </Modal>
-
-             <Modal
-                title="ADMIN PASSWORD"
-                open={!isAdmin}
-                footer={null}
-                centered
-            >
-                <Form
-                    name="basic"
-                    onFinish={onCheckAdmin}
-                    initialValues={{ remember: true }}
-                    form={formAdmin} 
-                    >
-                    <Form.Item
-                        label="PASSWORD"
-                        name="password"
-                        rules={[{ required: true, message: 'Please input your password!' }]}
-                    >
-                        <Input.Password placeholder='PASSWORD'/>
-                    </Form.Item>
-                </Form>
             </Modal>
         </div>
     )

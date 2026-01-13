@@ -16,23 +16,34 @@ const { Header, Content, Footer } = Layout;
 const { Title, Paragraph, Text } = Typography;
 
 const HomePage = () => {
-  const [tool, setTool] = useState(null);
+  const [toolW10, setToolW10] = useState(null);
+  const [toolW7, setToolW7] = useState(null);
 
   const getLastVersion = () => {
-    axios.get(BASE_URL + 'api-public/tool-version/last-version').then(({ data }) => {
-      setTool(data.result);
-    });
+    axios
+      .get(BASE_URL + 'api-public/tool-version/last-version?windows=windows10')
+      .then(({ data }) => {
+        setToolW10(data.result);
+      });
+    axios
+      .get(BASE_URL + 'api-public/tool-version/last-version?windows=windows7')
+      .then(({ data }) => {
+        setToolW7(data.result);
+      });
   };
 
   useEffect(() => {
     getLastVersion();
   }, []);
 
-  const handleDownloadWin64 = () => {
+  const handleDownloadWin10 = () => {
     // TODO: Thay đường dẫn này bằng link thực tế file cài đặt của bạn
-    window.location.href = BASE_URL + tool?.file;
+    window.location.href = BASE_URL + toolW10?.file;
   };
-
+  const handleDownloadWin7 = () => {
+    // TODO: Thay đường dẫn này bằng link thực tế file cài đặt của bạn
+    window.location.href = BASE_URL + toolW7?.file;
+  };
   const handleDownloadGuide = () => {
     // TODO: Link tới file PDF / trang hướng dẫn cài đặt
     window.open(doc, '_blank');
@@ -65,8 +76,11 @@ const HomePage = () => {
               <Button type="text">
                 <Link to={'/login'}>Đăng nhập</Link>
               </Button>
-              <Button type="primary" icon={<DownloadOutlined />} onClick={handleDownloadWin64}>
-                Tải ngay
+              <Button type="primary" icon={<DownloadOutlined />} onClick={handleDownloadWin7}>
+                Tải ngay Windows 7
+              </Button>
+              <Button type="primary" icon={<DownloadOutlined />} onClick={handleDownloadWin10}>
+                Tải ngay Windows 10
               </Button>
             </Space>
           </Col>
@@ -81,7 +95,7 @@ const HomePage = () => {
             <Space direction="vertical" size="large" style={{ width: '100%' }}>
               <Space direction="vertical" size={12}>
                 <Tag color="blue" style={{ borderRadius: 999 }}>
-                  Phiên bản mới • {tool?.version}
+                  Phiên bản mới • {toolW10?.version}
                 </Tag>
                 <Title level={1} style={{ marginBottom: 0 }}>
                   Ứng dụng quản lý & theo dõi thiết bị cho IT Team
@@ -99,9 +113,17 @@ const HomePage = () => {
                     type="primary"
                     size="large"
                     icon={<WindowsOutlined />}
-                    onClick={handleDownloadWin64}
+                    onClick={handleDownloadWin7}
                   >
-                    Tải cho Windows 10/11 64/32-bit
+                    Windows 7 64/32-bit
+                  </Button>
+                  <Button
+                    type="primary"
+                    size="large"
+                    icon={<WindowsOutlined />}
+                    onClick={handleDownloadWin10}
+                  >
+                    Windows 10/11 64/32-bit
                   </Button>
                   <Button
                     size="large"

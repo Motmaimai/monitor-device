@@ -3,9 +3,23 @@ const mongoose = require('mongoose');
 const Model = mongoose.model('ToolVersion');
 
 const read = async (req, res) => {
+  const sort = parseInt(req.query.sort) || 'desc';
+  let params = req.query;
+  let search = { $and: [] };
   try {
+    for (let param in params) {
+      if (param != 'updated') {
+        search.$and.push({ [param]: { $regex: new RegExp(params[param], 'i') } });
+      } else {
+        let value = params[param];
+      }
+    }
+
+    if (search.$and.length == 0) {
+      search = {};
+    }
     // Find document by id
-    const result = await Model.findOne({ removed: false }).sort({ created: 'desc' });
+    const result = await Model.where('removed', false).findOne(search).sort({ created: sort });
     // If no results found, return document not found
     if (!result) {
       return res.status(404).json({

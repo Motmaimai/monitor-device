@@ -12,7 +12,6 @@ const notifier = require('node-notifier');
 const si = require('systeminformation');
 const { getInstalledApps } = require('get-installed-apps');
 const { exec, execSync, spawnSync } = require('child_process');
-const { XMLParser, XMLBuilder } = require('fast-xml-parser');
 
 const { readConfig, writeConfig } = require('./config');
 
@@ -21,9 +20,6 @@ app.use(cors());
 app.use(express.json());
 
 /* ======================== CONSTANTS ======================== */
-
-const XML_FILE = './applocker.xml';
-const OUTPUT_FILE = './block.xml';
 
 const OFFICE_PATHS = [
   `"C:\\Program Files\\Microsoft Office\\Office16\\ospp.vbs"`,
@@ -151,6 +147,16 @@ app.get('/factory', async (_, res) => {
 app.get('/part', async (_, res) => {
   const { data } = await apiGet('api-public/part/listAll');
   res.json({ result: data.result });
+});
+
+app.post('/system', (req, res) => {
+    const obj = req.body;
+    si.get(obj)
+    .then(system => {
+        res.status(200).json({
+            result : system
+        });
+    })
 });
 
 app.get('/systeminformation', async (_, res) => {
