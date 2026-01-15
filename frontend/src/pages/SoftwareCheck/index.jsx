@@ -37,6 +37,21 @@ export default function SoftwareCheck() {
         return <LevelViolation data={record} />;
       },
     },
+    {
+      title: translate('keywords'),
+      dataIndex: 'keywords',
+      render: (data) => {
+        let text = [];
+        data.forEach((element) => {
+          text.push(`${element.tag}, `);
+        });
+        return text;
+      },
+    },
+    {
+      title: translate('note'),
+      dataIndex: 'note',
+    },
   ];
 
   const readColumns = [

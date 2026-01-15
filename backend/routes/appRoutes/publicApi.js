@@ -17,6 +17,7 @@ router.route('/device-history/create').post(catchErrors(deviceHistoryController.
 router.route('/device/create').post(catchErrors(deviceController.create));
 router.route('/device/read/:id').get(catchErrors(deviceController.read));
 router.route('/device/update-info-agent/:mac').get(catchErrors(deviceController.updateInfoAgent));
+router.route('/device/heartbeat/:id').post(catchErrors(deviceController.heartbeatDevice));
 router.route('/device/status/:id').post(catchErrors(deviceController.statusDevice));
 // //_________________________________ API for tool version _____________________
 router.route('/tool-version/last-version').get(catchErrors(toolVersionController.lastVersion));

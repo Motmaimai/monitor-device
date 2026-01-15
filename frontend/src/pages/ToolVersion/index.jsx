@@ -55,6 +55,10 @@ export default function ToolVersion() {
         };
       },
     },
+    {
+      title: translate('windows'),
+      dataIndex: 'windows',
+    },
   ];
 
   const readColumns = [

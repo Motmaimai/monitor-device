@@ -1,0 +1,243 @@
+doctype html
+html
+  head
+    meta(charset="utf-8")
+    title model Asset Report
+    style.
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 12px;
+        color: #1f1f1f;
+      }
+
+      /* ===== HEADER ===== */
+      .header {
+        border-bottom: 3px solid #1890ff;
+        padding-bottom: 10px;
+        margin-bottom: 20px;
+      }
+      .header-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .header-left {
+        font-size: 18px;
+        font-weight: bold;
+        color: #1890ff;
+      }
+      .header-right {
+        text-align: right;
+        font-size: 11px;
+        color: #555;
+      }
+
+      /* ===== SECTION ===== */
+      .section {
+        margin-bottom: 24px;
+      }
+      .section-title {
+        font-size: 14px;
+        font-weight: bold;
+        color: #1890ff;
+        border-left: 4px solid #1890ff;
+        padding-left: 8px;
+        margin-bottom: 8px;
+      }
+
+      /* ===== TABLE ===== */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th, td {
+        border: 1px solid #e0e0e0;
+        padding: 6px 8px;
+        vertical-align: top;
+      }
+      th {
+        background: #fafafa;
+        width: 30%;
+        font-weight: normal;
+        color: #555;
+      }
+
+      /* ===== BADGE ===== */
+      .badge {
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 11px;
+        color: #fff;
+        display: inline-block;
+      }
+      .online { background: #52c41a; }
+      .offline { background: #ff4d4f; }
+
+      /* ===== LIST TABLE ===== */
+      .list th {
+        background: #f0f5ff;
+        color: #1f1f1f;
+        font-weight: bold;
+      }
+
+      /* ===== FOOTER ===== */
+      .footer {
+        margin-top: 40px;
+        font-size: 10px;
+        color: #888;
+        text-align: center;
+        border-top: 1px solid #e0e0e0;
+        padding-top: 8px;
+      }
+
+      .page-break {
+        page-break-before: always;
+      }
+
+  body
+    // ===== HEADER =====
+    .header
+      table.header-table
+        tr
+          td.header-left
+            | ITTracking TOOL
+            br
+            span(style="font-size:12px;color:#555") Device Asset Report
+          td.header-right
+            | Generated at:
+            br
+            | #{new Date().toLocaleString()}
+            br
+            | DEVICE ID: #{model._id}
+
+    // ===== GENERAL =====
+    .section
+      .section-title General Information
+      table
+        tr
+          th Hostname
+          td #{model.osInfo ? model.osInfo.hostname : ''}
+        tr
+          th IP Address
+          td #{utils.getDefaultIp4(model.networkInterfaces)}
+        tr
+          th MAC Address
+          td #{model.primaryMac || ''}
+        tr
+          th Status
+          td
+            span.badge(class=model.isOnline ? 'online' : 'offline')
+              | #{model.isOnline ? 'ONLINE' : 'OFFLINE'}
+        tr
+          th Operating System
+          td #{model.osInfo ? model.osInfo.distro : ''}
+
+    // ===== USER / ASSIGNMENT =====
+    .section
+      .section-title User & Assignment Information
+      table
+        tr
+          th User Name
+          td #{model.info ? model.info.username : ''}
+        tr
+          th Department
+          td #{model.info && model.info.part ? model.info.part.name || model.info.part : ''}
+        tr
+          th Factory / Location
+          td #{model.info && model.info.factory ? model.info.factory.name || model.info.factory : ''}
+        tr
+          th Agent Version
+          td #{model.info ? model.info.version : ''}
+        tr
+          th Management Server
+          td #{model.info ? model.info.server : ''}
+
+    // ===== HARDWARE =====
+    .section
+      .section-title Hardware Information
+      table
+        tr
+          th Manufacturer
+          td #{model.system ? model.system.manufacturer : ''}
+        tr
+          th Model
+          td #{model.system ? model.system.model : ''}
+        tr
+          th Serial Number
+          td #{model.system ? model.system.serial : ''}
+
+    // ===== CPU / MEMORY =====
+    .section
+      .section-title CPU & Memory
+      table
+        tr
+          th CPU
+          td #{model.cpu ? model.cpu.brand : ''}
+        tr
+          th Cores / Threads
+          td #{model.cpu ? model.cpu.physicalCores + ' / ' + model.cpu.cores : ''}
+        tr
+          th Total RAM
+          td #{utils.bytesToGB(model.mem ? model.mem.total : 0)}
+        tr
+          th Used RAM
+          td #{utils.bytesToGB(model.mem ? model.mem.used : 0)}
+
+    // ===== DISK =====
+    .section
+      .section-title Disk Information
+      table.list
+        tr
+          th #
+          th Name
+          th Type
+          th Size
+        if model.diskLayout && model.diskLayout.length
+          each disk, index in model.diskLayout
+            tr
+              td #{index + 1}
+              td #{disk.name}
+              td #{disk.type}
+              td #{utils.bytesToGB(disk.size)}
+        else
+          tr
+            td(colspan="4") No disk information
+
+    .page-break
+
+    // ===== SOFTWARE =====
+    .section
+      .section-title Installed Software
+      table.list
+        tr
+          th #
+          th Name
+          th Version
+          th Publisher
+        if model.program && model.program.length
+          each app, index in model.program.slice(0, 30)
+            tr
+              td #{index + 1}
+              td #{app.DisplayName || ''}
+              td #{app.DisplayVersion || ''}
+              td #{app.Publisher || ''}
+        else
+          tr
+            td(colspan="4") No software information
+
+    // ===== LICENSE =====
+    .section
+      .section-title License & Compliance
+      table
+        tr
+          th Windows Edition
+          td #{model.windowsKey ? model.windowsKey.name : ''}
+        tr
+          th License Channel
+          td #{model.windowsKey ? model.windowsKey.productkeychannel : ''}
+        tr
+          th License Status
+          td #{model.windowsKey ? model.windowsKey.licensestatus : ''}
+
+    // ===== FOOTER =====
+    .footer
+      | ITTracking TOOL – Internal IT Asset Report

@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 const axios = require('axios');
-const { ObjectId } = require('mongodb');
+const ObjectID = require('mongodb').ObjectId;
 
 const Device = mongoose.model('Device');
 const SoftwareCheck = mongoose.model('SoftwareCheck');
@@ -30,54 +30,77 @@ const notifyViolation = (ip4, software) => {
 
 /* -------------------- Violation Check -------------------- */
 
-const getViolationApps = async (deviceId, ip4, program, softwareChecks) => {
-  let hasViolation = false;
+const normalizeName = (name = '') => {
+  return name
+    .toLowerCase()
+    .replace(/\(.*?\)/g, '') // bỏ (x64), (32bit)
+    .replace(/[^\w\s]/g, ' ') // bỏ ký tự đặc biệt
+    .replace(/\s+/g, ' ')
+    .trim();
+};
 
-  const installedApps = program.map((p) => p.DisplayName);
-  const bannedApps = softwareChecks.map((s) => s.identify);
+const isSameApp = (a, b) => includeApp(normalizeName(a), normalizeName(b));
 
-  const violations = installedApps.filter((app) =>
-    bannedApps.some((ban) => app.toLowerCase().includes(ban.toLowerCase()))
-  );
+const includeApp = (rule, app) => {
+  if (rule && app) if (rule.includes(app) || app.includes(rule)) return true;
+  return false;
+};
+
+const getViolationApps = async (deviceId, ip4, programs, softwareChecks) => {
+  const installedApps = programs.map((p) => ({
+    raw: p.DisplayName || '',
+    name: normalizeName(p.DisplayName || ''),
+  }));
+
+  const rules = softwareChecks.map((s) => ({
+    id: s._id,
+    name: normalizeName(s.identify),
+    keywords: s.keywords.map((k) => normalizeName(k.tag)),
+  }));
+
+  // Detect violations (in-memory)
+  const detected = [];
+
+  for (const app of installedApps) {
+    for (const rule of rules) {
+      if (
+        rule.keywords.some((k) => includeApp(k.tag, app.name)) ||
+        includeApp(rule.name, app.name)
+      ) {
+        detected.push({
+          device: deviceId,
+          infringingSoftware: app.raw,
+        });
+        break;
+      }
+    }
+  }
 
   if (!deviceId) {
-    return violations.length > 0;
+    return detected.length > 0;
   }
 
   const keepIds = [];
 
-  for (const app of violations) {
-    const safeRegex = new RegExp(escapeRegExp(app.toLowerCase().trim()), 'i');
+  const detectedRegexes = detected.map((v) => new RegExp(escapeRegExp(v.infringingSoftware), 'i'));
+  // Load existing violations once
+  const existing = await DeviceInfringing.find({
+    device: deviceId,
+    removed: false,
+    $or: detectedRegexes.map((r) => ({
+      infringingSoftware: { $regex: r },
+    })),
+  });
+  const toInsert = detected.filter((d) => {
+    return !existing.some((e) => isSameApp(e.infringingSoftware, d.infringingSoftware));
+  });
 
-    const existing = await DeviceInfringing.find({
-      device: new ObjectId(deviceId),
-      removed: false,
-      infringingSoftware: { $regex: safeRegex },
-    });
+  keepIds.push(...existing.map((i) => i._id));
 
-    keepIds.push(...existing.map((i) => i._id));
-
-    if (existing.length === 0) {
-      await DeviceInfringing.create({
-        device: deviceId,
-        infringingSoftware: app,
-      });
-      notifyViolation(ip4, app);
-      hasViolation = true;
-    } else {
-      existing.forEach((item) => {
-        if (!item.confirm) {
-          notifyViolation(ip4, app);
-          hasViolation = true;
-        }
-      });
-    }
-  }
-
-  if (keepIds.length) {
+  if (keepIds.length > 0) {
     await DeviceInfringing.updateMany(
       {
-        device: new ObjectId(deviceId),
+        device: new ObjectID(deviceId),
         removed: false,
         _id: { $nin: keepIds },
       },
@@ -88,6 +111,24 @@ const getViolationApps = async (deviceId, ip4, program, softwareChecks) => {
         },
       }
     );
+  }
+
+  if (toInsert.length > 0) {
+    await DeviceInfringing.insertMany(toInsert);
+    hasViolation = true;
+
+    toInsert.forEach((v) => {
+      notifyViolation(ip4, v.infringingSoftware);
+    });
+  }
+
+  if (existing.length > 0) {
+    for (const item of existing) {
+      if (!item.confirm) {
+        notifyViolation(ip4, item.infringingSoftware);
+        hasViolation = true;
+      }
+    }
   }
 
   return hasViolation;
@@ -149,7 +190,7 @@ const createW10 = async (req, res) => {
     let deviceQuery;
 
     if (deviceId) {
-      deviceQuery = { _id: new ObjectId(deviceId), removed: false };
+      deviceQuery = { _id: new ObjectID(deviceId), removed: false };
     } else {
       deviceQuery = {
         'osInfo.serial': serial,
@@ -177,6 +218,8 @@ const createW10 = async (req, res) => {
       message: 'Device created successfully',
     });
   } catch (error) {
+    console.log(error);
+
     if (error.name === 'ValidationError') {
       return res.status(400).json({
         success: false,

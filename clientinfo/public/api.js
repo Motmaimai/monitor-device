@@ -11,8 +11,7 @@ const axios = require('axios');
 const notifier = require('node-notifier');
 const si = require('systeminformation');
 const { getInstalledApps } = require('get-installed-apps');
-const { exec, execSync, spawnSync } = require('child_process');
-
+const { exec, execSync, spawnSync, spawn } = require('child_process');
 const { readConfig, writeConfig } = require('./config');
 
 const app = express();
@@ -108,7 +107,7 @@ app.get('/ping', (_, res) => {
 });
 
 app.get('/config', (_, res) => {
-  res.json({ result: readConfig() });
+  res.status(200).json({ success: true, result: readConfig() });
 });
 
 app.post('/information', async (req, res) => {
@@ -133,7 +132,7 @@ app.post('/information', async (req, res) => {
 
     writeConfig({ device: response.data.result._id });
 
-    res.json({ success: true });
+    res.status(200).json({ success: true });
   } catch (e) {
     res.status(500).json({ success: false });
   }
@@ -141,12 +140,12 @@ app.post('/information', async (req, res) => {
 
 app.get('/factory', async (_, res) => {
   const { data } = await apiGet('api-public/factory/listAll');
-  res.json({ result: data.result });
+  res.status(200).json({ success: true, result: data.result });
 });
 
 app.get('/part', async (_, res) => {
   const { data } = await apiGet('api-public/part/listAll');
-  res.json({ result: data.result });
+  res.status(200).json({ success: true, result: data.result });
 });
 
 app.post('/system', (req, res) => {
@@ -161,7 +160,7 @@ app.post('/system', (req, res) => {
 
 app.get('/systeminformation', async (_, res) => {
   const system = await si.get(SYSTEM_OBJECT);
-  res.json({ result: system });
+  res.json({ success: true, result: system });
 });
 
 app.get('/installed-apps', async (_, res) => {
@@ -175,6 +174,7 @@ app.get('/tracking', async (_, res) => {
   const office = await getOfficeProducts();
 
   res.json({
+    success: true,
     result: {
       ...system,
       program: apps,
@@ -189,48 +189,126 @@ app.get('/tracking', async (_, res) => {
 
 app.post('/hook/violation', (req, res) => {
   showWinNotification(req.body.message);
-  res.json({ status: 'success' });
+  res.json({ success: true, message: 'Hooking action success !' });
 });
 
 app.post('/hook/block-setting', (_, res) => {
   lockSetting();
-  res.json({ status: 'success' });
+  res.json({ success: true, message: 'Hooking action success !' });
 });
 
 app.post('/hook/unblock-setting', (_, res) => {
   unlockSetting();
-  res.json({ status: 'success' });
+  res.json({ success: true, message: 'Hooking action success !' });
 });
 
 app.post('/hook/block-usbstor', (_, res) => {
   lockUSB();
-  res.json({ status: 'success' });
+  res.json({ success: true, message: 'Hooking action success !' });
 });
 
 app.post('/hook/unblock-usbstor', (_, res) => {
   unlockUSB();
-  res.json({ status: 'success' });
+  res.json({ success: true, message: 'Hooking action success !' });
 });
 
 app.post('/hook/block-install', async (_, res) => {
   await enableInstallBlock();
-  res.json({ status: 'success' });
+  res.json({ success: true, message: 'Hooking action success !' });
 });
 
 app.post('/hook/unblock-install', async (_, res) => {
   await disableInstallBlock();
-  res.json({ status: 'success' });
+  res.json({ success: true, message: 'Hooking action success !' });
 });
 
 app.post('/hook/block-task-manager', async (_, res) => {
   await startBlockTaskManager();
-  res.json({ status: 'success' });
+  res.json({ success: true, message: 'Hooking action success !' });
 });
 
 app.post('/hook/unblock-task-manager', async (_, res) => {
   await stopBlockTaskManager();
-  res.json({ status: 'success' });
+  res.json({ success: true, message: 'Hooking action success !' });
 });
+
+app.post('/hook/exec-cmd', async (req, res) => {
+  const { cmd, cwd, timeout } = req.body;
+
+  if (!cmd) {
+    return res.status(400).json({ message: "cmd is required" });
+  }
+
+  try {
+    const result = await executeCmd({ cmd, cwd, timeout });
+    res.json({
+      success: true,
+      result,
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      message: err.message,
+    });
+  }
+});
+
+/* ======================== EXEC CMD ======================== */
+
+function executeCmd({ cmd, cwd, timeout = 20000 }) {
+  return new Promise((resolve, reject) => {
+    if (isBlockedCommand(cmd)) {
+      return reject(new Error("Command is not allowed"));
+    }
+
+    const child = spawn("cmd.exe", ["/c", cmd], {
+      cwd: cwd || process.cwd(),
+      windowsHide: true,
+    });
+
+    let stdout = "";
+    let stderr = "";
+
+    const timer = setTimeout(() => {
+      child.kill("SIGTERM");
+      reject(new Error("Command timeout"));
+    }, timeout);
+
+    child.stdout.on("data", (data) => {
+      stdout += data.toString();
+    });
+
+    child.stderr.on("data", (data) => {
+      stderr += data.toString();
+    });
+
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve({
+        stdout,
+        stderr,
+        exitCode: code,
+      });
+    });
+
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+  });
+}
+
+function isBlockedCommand(cmd) {
+  const blacklist = [
+    "format",
+    "shutdown",
+    "reboot",
+    "rm ",
+    "del /f",
+    "poweroff",
+  ];
+  return blacklist.some((c) => cmd.toLowerCase().includes(c));
+}
 
 /* ======================== LICENSE ======================== */
 

@@ -336,8 +336,7 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
     const factories = await request.listAll({ entity: 'factory' });
     if (factories.success) {
       for (const factory of factories.result || []) {
-        const options = { factory: factory._id };
-        const parts = await request.listAll({ entity: 'part', options });
+        const parts = await request.listAll({ entity: 'part' });
         if (parts.success) {
           for (const part of parts.result || []) {
             const devices = await request.listAll({
@@ -345,18 +344,20 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
               options: { factory: factory._id, part: part._id },
             });
             if (devices.success) {
-              const data3 = devices.result;
-              let columns = tableColumns.filter(function (element) {
-                return element.key != 'hide' && element.key != 'action';
-              });
-              const excel = new Excel();
-              excel
-                .addSheet(`${entity}`)
-                .addColumns(columns)
-                .addDataSource(data3, {
-                  str2Percent: true,
-                })
-                .saveAs(`${entity}_${factory.name}_${part.name}.xlsx`);
+              const dataExcel = devices.result;
+              if (dataExcel.length > 0) {
+                let columns = tableColumns.filter(function (element) {
+                  return element.key != 'hide' && element.key != 'action';
+                });
+                const excel = new Excel();
+                excel
+                  .addSheet(`${entity}`)
+                  .addColumns(columns)
+                  .addDataSource(dataSource, {
+                    str2Percent: true,
+                  })
+                  .saveAs(`${entity}_${factory.name}_${part.name}.xlsx`);
+              }
             }
           }
         }

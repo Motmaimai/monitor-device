@@ -90,6 +90,7 @@ export default function SoftwareList() {
         return '';
     }
   };
+
   const transferData = (data) => {
     const MAX_DEVICES_PER_ROW = 50;
 
@@ -156,8 +157,7 @@ export default function SoftwareList() {
     const factories = await request.listAll({ entity: 'factory' });
     if (factories.success) {
       for (const factory of factories.result || []) {
-        const options = { factory: factory._id };
-        const parts = await request.listAll({ entity: 'part', options });
+        const parts = await request.listAll({ entity: 'part' });
         if (parts.success) {
           for (const part of parts.result || []) {
             const options = {
@@ -167,21 +167,23 @@ export default function SoftwareList() {
             await request
               .get({ entity: 'device/software-device', options: options })
               .then((res) => {
-                const dataSource = res.result.map((x, i) => {
+                const dataExcel = res.result.map((x, i) => {
                   return {
                     ...x,
                     key: i,
                   };
                 });
-                const data = transferData(dataSource);
-                const excel = new Excel();
-                excel
-                  .addSheet('software')
-                  .addColumns(col)
-                  .addDataSource(data, {
-                    str2Percent: true,
-                  })
-                  .saveAs(`software_${factory.name}_${part.name}.xlsx`);
+                if (dataExcel.length > 0) {
+                  const data = transferData(dataExcel);
+                  const excel = new Excel();
+                  excel
+                    .addSheet('software')
+                    .addColumns(col)
+                    .addDataSource(data, {
+                      str2Percent: true,
+                    })
+                    .saveAs(`software_${factory.name}_${part.name}.xlsx`);
+                }
               });
           }
         }

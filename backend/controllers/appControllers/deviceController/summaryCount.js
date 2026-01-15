@@ -131,15 +131,21 @@ const summaryCount = async (req, res) => {
     if (search.$and.length == 0) {
       search = {};
     }
-    const countOnline = await Model.find(search).countDocuments({
+    const countOnlinePromise = await Model.find(search).countDocuments({
       isOnline: true,
       removed: false,
     });
 
-    const countInfringement = await Model.find(search).countDocuments({
+    const countInfringementPromise = await Model.find(search).countDocuments({
       softwareInfringement: true,
       removed: false,
     });
+
+    const [countOnline, countInfringement] = await Promise.all([
+      countOnlinePromise,
+      countInfringementPromise,
+    ]);
+
     return res.status(200).json({
       success: true,
       result: {

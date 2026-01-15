@@ -9,7 +9,7 @@ module.exports = downloadPdf = async (req, res, { directory, id }) => {
       throw new Error(`Model '${modelName}' does not exist`);
     }
     const Model = mongoose.model(modelName);
-    const result = await Model.findById(ObjectId(id)).exec();
+    const result = await Model.findById(new ObjectId(id)).exec();
 
     // Throw error if no result
     if (!result) {

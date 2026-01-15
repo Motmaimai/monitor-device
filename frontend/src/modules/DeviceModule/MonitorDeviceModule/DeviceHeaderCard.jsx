@@ -1,10 +1,16 @@
-import { Card, Tag, Space, Typography, Divider } from 'antd';
+import { Card, Tag, Space, Typography, Divider, Button } from 'antd';
 import {
   DesktopOutlined,
   CheckCircleFilled,
   ClockCircleOutlined,
   EnvironmentOutlined,
+  CheckOutlined,
+  CloseOutlined,
+  DownloadOutlined,
 } from '@ant-design/icons';
+import useLanguage from '@/locale/useLanguage';
+import { DOWNLOAD_BASE_URL } from '@/config/serverApiConfig';
+import { formatDatetime } from '@/utils/helpers';
 const { Title, Text } = Typography;
 
 const statusConfig = {
@@ -24,8 +30,28 @@ const statusConfig = {
   },
 };
 
+const violationConfig = {
+  violation: {
+    color: 'red',
+    icon: <CloseOutlined />,
+    label: 'violation',
+  },
+  noViolation: {
+    color: 'green',
+    icon: <CheckOutlined />,
+    label: 'No violation',
+  },
+};
+
 const DeviceHeaderCard = ({ device }) => {
+  const entity = 'device';
+  const translate = useLanguage();
   const status = statusConfig[device.status];
+  const violation = violationConfig[device.violation];
+
+  const handleDownload = () => {
+    window.open(`${DOWNLOAD_BASE_URL}${entity}/${entity}-${device._id}.pdf`, '_blank');
+  };
 
   return (
     <Card
@@ -45,16 +71,35 @@ const DeviceHeaderCard = ({ device }) => {
             </Title>
 
             <Space size="small">
-              <Text type="secondary">IP: {device.ip}</Text>
+              <Text type="secondary">
+                {translate('ip')}: {device.ip}
+              </Text>
               <Divider type="vertical" />
-              <Text type="secondary">Last seen: {device.lastSeen}</Text>
+              <Text type="secondary">
+                {translate('last_seen')} : {formatDatetime(device.lastSeen)}
+              </Text>
             </Space>
           </div>
         </Space>
-
-        <Tag icon={status.icon} color={status.color} style={{ fontSize: 14, padding: '4px 12px' }}>
-          {status.label}
-        </Tag>
+        <Space>
+          <Button icon={<DownloadOutlined />} onClick={handleDownload}>
+            {translate('download_pdf')}
+          </Button>
+          <Tag
+            icon={violation.icon}
+            color={violation.color}
+            style={{ fontSize: 14, padding: '4px 12px' }}
+          >
+            {violation.label}
+          </Tag>
+          <Tag
+            icon={status.icon}
+            color={status.color}
+            style={{ fontSize: 14, padding: '4px 12px' }}
+          >
+            {status.label}
+          </Tag>
+        </Space>
       </Space>
 
       <Divider style={{ margin: '12px 0' }} />

@@ -31,6 +31,9 @@ router.route('/device/filter').get(hasPermission('read'), catchErrors(deviceCont
 router.route('/device/listAll').get(hasPermission('read'), catchErrors(deviceController.listAll));
 router.route('/device/ping/:id').get(hasPermission('read'), catchErrors(deviceController.ping));
 router
+  .route('/device/exec-cmd/:id')
+  .post(hasPermission('read'), catchErrors(deviceController.execCmd));
+router
   .route('/device/systeminformation/:id')
   .get(hasPermission('read'), catchErrors(deviceController.systeminformation));
 router
@@ -78,7 +81,6 @@ router
 router
   .route('/device/windows-device')
   .get(hasPermission('read'), catchErrors(deviceController.windowsDevice));
-
 router
   .route('/device/block-install/:id')
   .post(hasPermission('create'), catchErrors(deviceController.blockInstall));
@@ -91,7 +93,6 @@ router
 router
   .route('/device/block-usb/:id')
   .post(hasPermission('create'), catchErrors(deviceController.blockUSB));
-
 router
   .route('/device/unblock-install/:id')
   .post(hasPermission('create'), catchErrors(deviceController.unblockInstall));

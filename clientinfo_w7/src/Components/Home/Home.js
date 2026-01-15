@@ -99,26 +99,31 @@ const Home = () => {
     }
 
     const getData = async () => {
-        setConnecting(true);
-        await request.get({entity: 'factory', isUrl : true}).then((result)=>{
-            const data = result.result;
-            setFactory(data.map((x) => {
-                return {
-                    value: x._id,
-                    label: x.name
-                }
-            }))
-        });
-        request.get({entity: 'part',  isUrl : true}).then((result)=>{
-            const data = result.result;
-            setPart(data.map((x) => {
-                return {
-                    value: x._id,
-                    label: x.name
-                }
-            }))
-        });
-    }
+        try {
+            setConnecting(true);
+
+            const [factoryRes, partRes] = await Promise.all([
+                request.get({ entity: 'factory', isUrl: true }),
+                request.get({ entity: 'part', isUrl: true }),
+            ]);
+
+            setFactory(
+                factoryRes.result.map(({ _id, name }) => ({
+                    value: _id,
+                    label: name,
+                }))
+            );
+
+            setPart(
+                partRes.result.map(({ _id, name }) => ({
+                    value: _id,
+                    label: name,
+                }))
+            );
+        } catch (error) {
+            setConnecting(false);
+        } 
+    };
 
     const getInformation = async () => {
         window.clientAPI.informationComputer().then(result => {

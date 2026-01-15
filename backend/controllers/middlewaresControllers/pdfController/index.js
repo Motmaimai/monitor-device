@@ -2,6 +2,7 @@ let pdf = require('html-pdf');
 const pug = require('pug');
 const fs = require('fs');
 const moment = require('moment');
+const utils = require('../../../utils/format');
 
 exports.generatePdf = async (
   modelName,
@@ -21,11 +22,12 @@ exports.generatePdf = async (
 
     // render pdf html
 
-    const pugFiles = ['invoice', 'offer', 'quote', 'payment', 'quote', 'supplierOrder'];
+    const pugFiles = ['invoice', 'offer', 'quote', 'payment', 'quote', 'supplierOrder', 'device'];
     if (pugFiles.includes(modelName.toLowerCase())) {
       const html = pug.renderFile('views/pdf/' + modelName + '.pug', {
         model: result,
         moment: moment,
+        utils,
       });
 
       await pdf
@@ -40,6 +42,8 @@ exports.generatePdf = async (
         });
     }
   } catch (error) {
+    console.log(error);
+
     throw new Error('Something went wrong! generatePdf');
   }
 };

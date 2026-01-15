@@ -162,42 +162,69 @@ class CronManager {
   /* =======================
    * VIOLATION LOGIC
    * ======================= */
+  isSameApp = (a, b) => includeApp(this.normalizeName(a), this.normalizeName(b));
+
+  includeApp = (rule, app) => {
+    if (rule && app) if (rule.includes(app) || app.includes(rule)) return true;
+    return false;
+  };
+
+  normalizeName = (name = '') => {
+    return name
+      .toLowerCase()
+      .replace(/\(.*?\)/g, '') // bỏ (x64), (32bit)
+      .replace(/[^\w\s]/g, ' ') // bỏ ký tự đặc biệt
+      .replace(/\s+/g, ' ')
+      .trim();
+  };
 
   async getViolationApps(deviceId, ip4, programs, softwareChecks) {
-    let hasViolation = false;
+    const installedApps = programs.map((p) => ({
+      raw: p.DisplayName || '',
+      name: this.normalizeName(p.DisplayName || ''),
+    }));
 
-    const installedApps = programs.map((p) => p.DisplayName || '');
-    const bannedApps = softwareChecks.map((s) => s.identify.toLowerCase());
+    const rules = softwareChecks.map((s) => ({
+      id: s._id,
+      name: this.normalizeName(s.identify),
+      keywords: s.keywords.map((k) => this.normalizeName(k.tag)),
+    }));
 
-    const violations = installedApps.filter((app) =>
-      bannedApps.some((ban) => app.toLowerCase().includes(ban))
-    );
+    // Detect violations (in-memory)
+    const detected = [];
 
-    const keepIds = [];
-
-    for (const app of violations) {
-      const regex = new RegExp(this.escapeRegExp(app), 'i');
-
-      const existing = await DeviceInfringing.find({
-        device: new ObjectID(deviceId),
-        removed: false,
-        infringingSoftware: { $regex: regex },
-      });
-
-      keepIds.push(...existing.map((e) => e._id));
-
-      if (existing.length === 0) {
-        await DeviceInfringing.create({
-          device: deviceId,
-          infringingSoftware: app,
-        });
-        this.notifyViolation(ip4, app);
-        hasViolation = true;
-      } else if (existing.some((e) => !e.confirm)) {
-        this.notifyViolation(ip4, app);
-        hasViolation = true;
+    for (const app of installedApps) {
+      for (const rule of rules) {
+        if (
+          rule.keywords.some((k) => this.includeApp(k.tag, app.name)) ||
+          this.includeApp(rule.name, app.name)
+        ) {
+          detected.push({
+            device: deviceId,
+            infringingSoftware: app.raw,
+          });
+          break;
+        }
       }
     }
+    const keepIds = [];
+
+    const detectedRegexes = detected.map(
+      (v) => new RegExp(this.escapeRegExp(v.infringingSoftware), 'i')
+    );
+    // Load existing violations once
+    const existing = await DeviceInfringing.find({
+      device: deviceId,
+      removed: false,
+      $or: detectedRegexes.map((r) => ({
+        infringingSoftware: { $regex: r },
+      })),
+    });
+    const toInsert = detected.filter((d) => {
+      return !existing.some((e) => this.isSameApp(e.infringingSoftware, d.infringingSoftware));
+    });
+
+    keepIds.push(...existing.map((i) => i._id));
 
     if (keepIds.length > 0) {
       await DeviceInfringing.updateMany(
@@ -215,8 +242,81 @@ class CronManager {
       );
     }
 
+    if (toInsert.length > 0) {
+      await DeviceInfringing.insertMany(toInsert);
+      hasViolation = true;
+
+      toInsert.forEach((v) => {
+        this.notifyViolation(ip4, v.infringingSoftware);
+      });
+    }
+
+    if (existing.length > 0) {
+      for (const item of existing) {
+        if (!item.confirm) {
+          this.notifyViolation(ip4, item.infringingSoftware);
+          hasViolation = true;
+        }
+      }
+    }
+
     return hasViolation;
   }
+
+  // async getViolationApps(deviceId, ip4, programs, softwareChecks) {
+  //   let hasViolation = false;
+
+  //   const installedApps = programs.map((p) => p.DisplayName || '');
+  //   const bannedApps = softwareChecks.map((s) => s.identify.toLowerCase());
+
+  //   const violations = installedApps.filter((app) =>
+  //     bannedApps.some((ban) => app.toLowerCase().includes(ban))
+  //   );
+
+  //   const keepIds = [];
+
+  //   for (const app of violations) {
+  //     const regex = new RegExp(this.escapeRegExp(app), 'i');
+
+  //     const existing = await DeviceInfringing.find({
+  //       device: new ObjectID(deviceId),
+  //       removed: false,
+  //       infringingSoftware: { $regex: regex },
+  //     });
+
+  //     keepIds.push(...existing.map((e) => e._id));
+
+  //     if (existing.length === 0) {
+  //       await DeviceInfringing.create({
+  //         device: deviceId,
+  //         infringingSoftware: app,
+  //       });
+  //       this.notifyViolation(ip4, app);
+  //       hasViolation = true;
+  //     } else if (existing.some((e) => !e.confirm)) {
+  //       this.notifyViolation(ip4, app);
+  //       hasViolation = true;
+  //     }
+  //   }
+
+  //   if (keepIds.length > 0) {
+  //     await DeviceInfringing.updateMany(
+  //       {
+  //         device: new ObjectID(deviceId),
+  //         removed: false,
+  //         _id: { $nin: keepIds },
+  //       },
+  //       {
+  //         $set: {
+  //           removed: true,
+  //           updated: new Date(),
+  //         },
+  //       }
+  //     );
+  //   }
+
+  //   return hasViolation;
+  // }
 
   notifyViolation(ip4, software) {
     axios

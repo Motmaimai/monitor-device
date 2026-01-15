@@ -200,14 +200,20 @@ const request = {
       return errorHandler(error);
     }
   },
-  get: async ({ entity, options = {} }) => {
+  get: async ({ entity, options = {}, responseType }) => {
     try {
       let query = '?';
       for (var key in options) {
         query += key + '=' + options[key] + '&';
       }
       query = query.slice(0, -1);
-      const response = await axios.get(entity + query);
+      let type = null;
+      if (responseType) {
+        type = {
+          responseType: responseType,
+        };
+      }
+      const response = await axios.get(entity + query, type);
       return response.data;
     } catch (error) {
       return errorHandler(error);

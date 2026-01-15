@@ -25,6 +25,14 @@ const softwareCheckSchema = new mongoose.Schema({
     type: String,
     required: false,
   },
+  keywords: [
+    {
+      tag: {
+        type: String,
+        required: false,
+      },
+    },
+  ],
   created: {
     type: Date,
     default: Date.now,

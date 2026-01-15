@@ -23,6 +23,7 @@ import SystemInfo from '@/components/System/SystemInfo';
 import DeviceHeaderCard from './DeviceHeaderCard';
 import DeviceKpiOverview from './DeviceKpiOverview';
 import { formatGB, formatUptime } from '@/utils/helpers';
+import CmdConsole from '@/components/CmdConsole';
 
 const { Text } = Typography;
 
@@ -176,18 +177,20 @@ function ServerItem({ device = null }) {
         <Col span={24}>
           <DeviceHeaderCard
             device={{
+              _id: device._id,
               name: device.osInfo.hostname,
               status: device.isOnline ? 'online' : 'offline', // online | offline | warning
               ip: networkDefault?.ip4,
-              lastSeen: '2s ago',
+              lastSeen: device.lastSeen,
               factory: device.info.factory.name,
               part: device.info.part.name,
               os: device.osInfo.distro,
+              violation: device.softwareInfringement ? 'violation' : 'noViolation', // violation | noViolation | warning
             }}
           />
         </Col>
 
-        <Col span={24}>
+        <Col span={12}>
           <DeviceKpiOverview
             metrics={{
               cpu: Number(device?.currentLoad?.currentLoad).toFixed(2),
@@ -200,6 +203,9 @@ function ServerItem({ device = null }) {
               version: device.info.version,
             }}
           />
+        </Col>
+        <Col span={12}>
+          <CmdConsole device={device} />
         </Col>
 
         <Col span={24}>

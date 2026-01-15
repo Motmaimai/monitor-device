@@ -6,7 +6,6 @@ import { useAppContext } from '@/context/appContext';
 
 import useLanguage from '@/locale/useLanguage';
 import logoIcon from '@/style/images/logo.png';
-import logoText from '@/style/images/logo-text.svg';
 import { useNavigate } from 'react-router-dom';
 
 import {
@@ -172,15 +171,7 @@ function Sidebar({ collapsible }) {
       theme={'light'}
     >
       <div className="logo" onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>
-        <img src={companyLogo} alt="Logo" style={{ height: '40px' }} />
-
-        {!showLogoApp && (
-          <img
-            src={logoText}
-            alt="Logo"
-            style={{ marginTop: '3px', marginLeft: '10px', height: '29px' }}
-          />
-        )}
+        <img src={companyLogo} alt="Logo" style={{ width: '100%' }} />
       </div>
       <Menu
         items={current.role === 'tracker' ? trackerItems : adminItems}

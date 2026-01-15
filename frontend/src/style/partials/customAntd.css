@@ -126,6 +126,20 @@ h6 {
   width: 220px;
   justify-content: space-between;
 }
+
+.ant-card-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ant-card-body::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+
+.ant-card-body::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
 @media (max-width: 768px) {
   .tabContent
     :where(.css-dev-only-do-not-override-2i2tap).ant-tabs-right

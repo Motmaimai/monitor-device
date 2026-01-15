@@ -56,8 +56,7 @@ const runCmd = (cmd, timeout = 7000) =>
 const heartbeat = safe(async () => {
   if (!config.device) return;
 
-  await post(`api-public/device/status/${config.device}`, {
-    info: config,
+  await post(`api-public/device/heartbeat/${config.device}`, {
     online: true,
   });
 });
@@ -241,10 +240,10 @@ const registerDevice = safe(async () => {
 
 /* ======================== CRON ======================== */
 
-cron.schedule('*/5 * * * *', heartbeat);        // 5 phút
-cron.schedule('0,30 * * * *', inventoryJob);    // 30 phút
-cron.schedule('0 * * * *', licenseJob);         // 1 giờ
-cron.schedule('0 * * * *', updateInformation);  // 1 giờ
+cron.schedule('*/5 * * * *', heartbeat);       
+cron.schedule('10,40 * * * *', inventoryJob);  
+cron.schedule('20 * * * *', licenseJob);        
+cron.schedule('35 * * * *', updateInformation); 
 
 /* ======================== START ======================== */
 

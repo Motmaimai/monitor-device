@@ -247,7 +247,7 @@ app.whenReady().then(() => {
     }
     const config = readConfig();
     if(config?.device){
-      const url = `${config?.server}/api-public/device/status/${config.device}`
+      const url = `${config?.server}/api-public/device/heartbeat/${config.device}`
       axios.post(url, { online: true }).then((response) => {
         console.log('Update status device online success !!');
       }).catch((error) => {
@@ -270,7 +270,7 @@ app.on("window-all-closed", function () {
 app.on('before-quit', () => {
   const config = readConfig();
   if(config?.device){
-    const url = `${config?.server}/api-public/device/status/${config.device}`
+    const url = `${config?.server}/api-public/device/heartbeat/${config.device}`
     axios.post(url, { online: false }).then((response) => {
      console.log('Update status device offline success !!');
     }).catch((error) => {
