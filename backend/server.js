@@ -36,6 +36,7 @@ if (process.env.NODE_ENV == 'production') {
   cronJob.startTrackingDevice();
   cronJob.startAuditLogBackupJob();
   cronJob.startDeviceHistoryLogBackupJob();
+  cronJob.startCheckDeviceOnlineJob();
 }
 
 // Start our app!

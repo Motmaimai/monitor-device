@@ -16,6 +16,7 @@ const Setting = mongoose.model('Setting');
 const DeviceInfringing = mongoose.model('DeviceInfringing');
 
 const DEFAULT_TIMEOUT = 2000;
+const OFFLINE_TIMEOUT = 10 * 60 * 1000; // 10 phút
 
 class CronManager {
   constructor() {
@@ -107,6 +108,24 @@ class CronManager {
     });
   }
 
+  async startCheckDeviceOnlineJob() {
+    const cronTime = await this.getCronTime(
+      'check_device_online',
+      '*/2 * * * *' // mặc định mỗi 2 phút
+    );
+
+    this.startJob('check_device_online', cronTime, async () => {
+      console.log('[CRON] Start check device online status');
+
+      try {
+        await this.checkDeviceOnlineStatus();
+      } catch (error) {
+        console.error('[CRON] Check device online FAILED', error);
+      }
+
+      console.log('[CRON] End check device online status');
+    });
+  }
   /* =======================
    * TRACKING DEVICE
    * ======================= */
@@ -263,60 +282,27 @@ class CronManager {
     return hasViolation;
   }
 
-  // async getViolationApps(deviceId, ip4, programs, softwareChecks) {
-  //   let hasViolation = false;
+  async checkDeviceOnlineStatus() {
+    const threshold = new Date(Date.now() - OFFLINE_TIMEOUT);
 
-  //   const installedApps = programs.map((p) => p.DisplayName || '');
-  //   const bannedApps = softwareChecks.map((s) => s.identify.toLowerCase());
+    const result = await Device.updateMany(
+      {
+        removed: false,
+        isOnline: true,
+        lastSeen: { $lt: threshold },
+      },
+      {
+        $set: {
+          isOnline: false,
+          updated: new Date(),
+        },
+      }
+    );
 
-  //   const violations = installedApps.filter((app) =>
-  //     bannedApps.some((ban) => app.toLowerCase().includes(ban))
-  //   );
-
-  //   const keepIds = [];
-
-  //   for (const app of violations) {
-  //     const regex = new RegExp(this.escapeRegExp(app), 'i');
-
-  //     const existing = await DeviceInfringing.find({
-  //       device: new ObjectID(deviceId),
-  //       removed: false,
-  //       infringingSoftware: { $regex: regex },
-  //     });
-
-  //     keepIds.push(...existing.map((e) => e._id));
-
-  //     if (existing.length === 0) {
-  //       await DeviceInfringing.create({
-  //         device: deviceId,
-  //         infringingSoftware: app,
-  //       });
-  //       this.notifyViolation(ip4, app);
-  //       hasViolation = true;
-  //     } else if (existing.some((e) => !e.confirm)) {
-  //       this.notifyViolation(ip4, app);
-  //       hasViolation = true;
-  //     }
-  //   }
-
-  //   if (keepIds.length > 0) {
-  //     await DeviceInfringing.updateMany(
-  //       {
-  //         device: new ObjectID(deviceId),
-  //         removed: false,
-  //         _id: { $nin: keepIds },
-  //       },
-  //       {
-  //         $set: {
-  //           removed: true,
-  //           updated: new Date(),
-  //         },
-  //       }
-  //     );
-  //   }
-
-  //   return hasViolation;
-  // }
+    if (result.modifiedCount > 0) {
+      console.log(`[CRON] Set offline ${result.modifiedCount} devices`);
+    }
+  }
 
   notifyViolation(ip4, software) {
     axios

@@ -22,7 +22,7 @@ import {
 import SystemInfo from '@/components/System/SystemInfo';
 import DeviceHeaderCard from './DeviceHeaderCard';
 import DeviceKpiOverview from './DeviceKpiOverview';
-import { formatGB, formatUptime } from '@/utils/helpers';
+import { formatGB, formatUptime, statusDevice } from '@/utils/helpers';
 import CmdConsole from '@/components/CmdConsole';
 
 const { Text } = Typography;
@@ -179,13 +179,13 @@ function ServerItem({ device = null }) {
             device={{
               _id: device._id,
               name: device.osInfo.hostname,
-              status: device.isOnline ? 'online' : 'offline', // online | offline | warning
+              status: statusDevice(device.isOnline, device.lastSeen) ? 'online' : 'offline', // online | offline
               ip: networkDefault?.ip4,
               lastSeen: device.lastSeen,
               factory: device.info.factory.name,
               part: device.info.part.name,
               os: device.osInfo.distro,
-              violation: device.softwareInfringement ? 'violation' : 'noViolation', // violation | noViolation | warning
+              violation: device.softwareInfringement ? 'violation' : 'noViolation', // violation | noViolation
             }}
           />
         </Col>

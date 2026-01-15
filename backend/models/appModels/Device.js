@@ -207,5 +207,16 @@ deviceSchema.index(
   }
 );
 
+deviceSchema.index(
+  {
+    removed: 1,
+    isOnline: 1,
+    lastSeen: 1,
+  },
+  {
+    name: 'idx_device_online_lastSeen',
+  }
+);
+
 deviceSchema.plugin(require('mongoose-autopopulate'));
 module.exports = mongoose.model('Device', deviceSchema);

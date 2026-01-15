@@ -269,3 +269,11 @@ export function switchReason(data) {
       return 'Excessive input voltage fluctuation';
   }
 }
+
+export function statusDevice(isOnline, lastSeen, timeoutMinutes = 10) {
+  if (isOnline) {
+    const diff = Date.now() - new Date(lastSeen).getTime();
+    return diff <= timeoutMinutes * 60 * 1000;
+  }
+  return isOnline;
+}
