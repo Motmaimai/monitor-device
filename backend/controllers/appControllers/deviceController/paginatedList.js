@@ -2,6 +2,14 @@ const ObjectID = require('mongodb').ObjectId;
 const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
 
+const normalizeMac = (mac) => {
+  return mac
+    .toLowerCase()
+    .replace(/[^a-f0-9]/g, '')
+    .match(/.{1,2}/g)
+    .join(':');
+};
+
 const paginatedList = async (req, res) => {
   let params = req.query;
   let search = { $and: [] };
@@ -79,10 +87,12 @@ const paginatedList = async (req, res) => {
           });
         }
         if (param == 'mac') {
+          let mac = normalizeMac(value.toLowerCase().trim());
+
           search.$and.push({
             networkInterfaces: {
               $elemMatch: {
-                mac: { $regex: new RegExp(value.toLowerCase().trim(), 'i') },
+                mac: { $regex: new RegExp(mac, 'i') },
                 default: true,
               },
             },

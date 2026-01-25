@@ -47,6 +47,7 @@ const includeApp = (rule, app) => {
 };
 
 const getViolationApps = async (deviceId, ip4, programs, softwareChecks) => {
+  let hasViolation = false;
   const installedApps = programs.map((p) => ({
     raw: p.DisplayName || '',
     name: normalizeName(p.DisplayName || ''),
@@ -81,16 +82,20 @@ const getViolationApps = async (deviceId, ip4, programs, softwareChecks) => {
   }
 
   const keepIds = [];
+  let existing = [];
 
   const detectedRegexes = detected.map((v) => new RegExp(escapeRegExp(v.infringingSoftware), 'i'));
   // Load existing violations once
-  const existing = await DeviceInfringing.find({
-    device: deviceId,
-    removed: false,
-    $or: detectedRegexes.map((r) => ({
-      infringingSoftware: { $regex: r },
-    })),
-  });
+  if (detectedRegexes.length > 0) {
+    existing = await DeviceInfringing.find({
+      device: deviceId,
+      removed: false,
+      $or: detectedRegexes.map((r) => ({
+        infringingSoftware: { $regex: r },
+      })),
+    });
+  }
+
   const toInsert = detected.filter((d) => {
     return !existing.some((e) => isSameApp(e.infringingSoftware, d.infringingSoftware));
   });
