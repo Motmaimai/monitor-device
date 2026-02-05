@@ -146,5 +146,15 @@ deviceHistorySchema.pre('findOneAndUpdate', function (next) {
   next();
 });
 
+deviceHistorySchema.index(
+  {
+    device: 1,
+    created: -1,
+  },
+  {
+    name: 'idx_device_created',
+  }
+);
+
 deviceHistorySchema.plugin(require('mongoose-autopopulate'));
 module.exports = mongoose.model('DeviceHistory', deviceHistorySchema);

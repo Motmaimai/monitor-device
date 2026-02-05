@@ -171,6 +171,9 @@ const deviceSchema = new mongoose.Schema({
       default: false,
     },
   },
+  latestInfo: {
+    type: Object,
+  },
   updated: {
     type: Date,
     default: Date.now,

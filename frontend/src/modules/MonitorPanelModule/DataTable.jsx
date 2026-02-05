@@ -347,7 +347,7 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
               const dataExcel = devices.result;
               if (dataExcel.length > 0) {
                 let columns = tableColumns.filter(function (element) {
-                  return element.key != 'hide' && element.key != 'action';
+                  return element.type != 'hide' && element.type != 'action';
                 });
                 const excel = new Excel();
                 excel
@@ -371,7 +371,7 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
       ? [
           {
             title: translate('action'),
-            key: 'action',
+            type: 'action',
             render: (_, record) => {
               return (
                 <Dropdown

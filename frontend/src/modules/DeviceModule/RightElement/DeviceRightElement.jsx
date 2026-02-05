@@ -4,6 +4,7 @@ import useLanguage from '@/locale/useLanguage';
 import FactoryItem from './FactoryItem';
 import { BankOutlined } from '@ant-design/icons';
 import { request } from '@/request';
+import AdditionalNote from './AdditionalNote';
 
 export default function DeviceRightElement() {
   const translate = useLanguage();
@@ -34,6 +35,7 @@ export default function DeviceRightElement() {
         <BankOutlined /> {translate('factory')} ({total})
       </h3>
       <FactoryItem data={reportData} />
+      <AdditionalNote />
     </div>
   );
 }

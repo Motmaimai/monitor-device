@@ -33,11 +33,27 @@ export default function DeviceHighUsage({ data }) {
       ellipsis: true,
     },
     {
+      title: 'CPU Usage',
+      dataIndex: 'cpu',
+      key: 'cpu',
+      render: (value) => (
+        <Progress
+          percent={value?.toFixed(0)}
+          size="small"
+          status={value >= 80 ? 'exception' : 'active'}
+        />
+      ),
+    },
+    {
       title: translate('ram_usage'),
       dataIndex: 'ram',
       key: 'ram',
       render: (value) => (
-        <Progress percent={value} size="small" status={value >= 80 ? 'exception' : 'active'} />
+        <Progress
+          percent={value?.toFixed(0)}
+          size="small"
+          status={value >= 80 ? 'exception' : 'active'}
+        />
       ),
     },
     {

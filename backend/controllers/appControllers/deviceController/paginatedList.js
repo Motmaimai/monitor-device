@@ -147,6 +147,60 @@ const paginatedList = async (req, res) => {
 
   try {
     //  Query the database for a list of all results
+    // const resultsPromise = await Model.aggregate([
+    //   { $match: search },
+
+    //   { $sort: { created: -1 } },
+    //   { $skip: skip },
+    //   { $limit: limit },
+
+    //   {
+    //     $lookup: {
+    //       from: 'devicehistories', // tên collection
+    //       let: { deviceId: '$_id' },
+    //       pipeline: [
+    //         {
+    //           $match: {
+    //             $expr: { $eq: ['$device', '$$deviceId'] },
+    //           },
+    //         },
+    //         { $sort: { created: -1 } },
+    //         { $limit: 10 },
+    //         {
+    //           $project: {
+    //             _id: 0,
+    //             osSerial: '$osInfo.serial',
+    //             created: 1,
+    //           },
+    //         },
+    //       ],
+    //       as: 'lastHistories',
+    //     },
+    //   },
+
+    //   {
+    //     $addFields: {
+    //       osSerialSet: {
+    //         $setUnion: ['$lastHistories.osSerial'],
+    //       },
+    //     },
+    //   },
+
+    //   {
+    //     $addFields: {
+    //       isWindowsReinstalled: {
+    //         $gt: [{ $size: '$osSerialSet' }, 1],
+    //       },
+    //     },
+    //   },
+
+    //   {
+    //     $project: {
+    //       osSerialSet: 0,
+    //     },
+    //   },
+    // ]);
+
     const resultsPromise = Model.find(search)
       .where('removed', false)
       .skip(skip)
@@ -154,6 +208,7 @@ const paginatedList = async (req, res) => {
       .allowDiskUse(true)
       .sort({ created: 'desc' })
       .populate();
+
     // Counting the total documents
     const countPromise = Model.find(search).countDocuments({ removed: false });
     // Resolving both promises

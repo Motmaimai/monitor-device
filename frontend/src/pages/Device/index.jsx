@@ -10,6 +10,7 @@ import {
   HistoryOutlined,
   MenuFoldOutlined,
   SwapOutlined,
+  WindowsOutlined,
 } from '@ant-design/icons';
 import { formatDatetime, formatGB } from '@/utils/helpers';
 import DeviceSearchForm from '@/modules/DeviceModule/Forms/DeviceSearchForm';
@@ -198,19 +199,29 @@ export default function Device() {
       },
     },
     {
-      title: translate('violate'),
+      title: translate('latest_info'),
       align: 'center',
-      dataIndex: 'softwareInfringement',
-      hideInTable: true,
-      render: (text) => {
-        return text ? translate('violate') : translate('no_violate');
+      dataIndex: 'latestInfo',
+      type: 'hide',
+      render: (_, record) => {
+        if (!record.latestInfo) return '';
+        return record.uuid.os === record.latestInfo?.uuid.os &&
+          record.uuid.hardware === record.latestInfo?.uuid.hardware ? (
+          <Tag color="green">
+            <WindowsOutlined />
+          </Tag>
+        ) : (
+          <Tag color="red">
+            <WindowsOutlined />
+          </Tag>
+        );
       },
     },
     {
       title: translate('online'),
       align: 'center',
       dataIndex: 'isOnline',
-      key: 'hide',
+      type: 'hide',
       render: (text) => {
         return text == true ? (
           <Tag color="green">
@@ -227,7 +238,7 @@ export default function Device() {
       title: translate('violate'),
       align: 'center',
       dataIndex: 'softwareInfringement',
-      key: 'hide',
+      type: 'hide',
       render: (text) => {
         return text == false ? (
           <Tag color="green">

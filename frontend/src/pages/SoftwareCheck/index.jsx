@@ -42,6 +42,7 @@ export default function SoftwareCheck() {
       dataIndex: 'keywords',
       render: (data) => {
         let text = [];
+        if (!data) return '';
         data.forEach((element) => {
           text.push(`${element.tag}, `);
         });

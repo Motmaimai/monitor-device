@@ -53,6 +53,7 @@ export default function MonitorPanel({ config, extra, headerAction, searchForm, 
           />
         </Col>
       </Row>
+
       <ChangeInfoModal />
       <SortWareCheckModal />
       <Delete config={config} isOpen={deleteModal.isOpen} />

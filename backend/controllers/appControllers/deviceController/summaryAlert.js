@@ -30,9 +30,14 @@ const summaryAlert = async (req, res) => {
           ram: {
             $multiply: [{ $divide: ['$mem.used', '$mem.total'] }, 100],
           },
+          cpu: { $round: ['$currentLoad.currentLoad', 0] },
         },
       },
-      { $match: { ram: { $gte: 80 } } },
+      {
+        $match: {
+          $or: [{ cpu: { $gte: 60 } }, { ram: { $gte: 60 } }],
+        },
+      },
     ]);
 
     return res.status(200).json({

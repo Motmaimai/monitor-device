@@ -143,6 +143,16 @@ const getViolationApps = async (deviceId, ip4, programs, softwareChecks) => {
 
 const saveDeviceAndHistory = async (query, body) => {
   try {
+    let deviceOld = await Device.findOne(query);
+
+    if (JSON.stringify(deviceOld?.uuid) !== JSON.stringify(body?.uuid)) {
+      const latestInfo = {
+        uuid: deviceOld?.uuid,
+        created: deviceOld?.created,
+      };
+      body.latestInfo = latestInfo;
+    }
+
     const device = await Device.findOneAndUpdate(
       query,
       {
