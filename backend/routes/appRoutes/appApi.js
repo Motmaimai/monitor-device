@@ -76,6 +76,9 @@ router
   .route('/device/summary-software-violation')
   .get(hasPermission('read'), catchErrors(deviceController.summarySoftwareViolation));
 router
+  .route('/device/summary-device-infringing')
+  .get(hasPermission('read'), catchErrors(deviceController.summaryDeviceInfringing));
+router
   .route('/device/office-device')
   .get(hasPermission('read'), catchErrors(deviceController.officeDevice));
 router

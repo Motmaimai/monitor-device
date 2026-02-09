@@ -17,6 +17,7 @@ import TopInstalledWindow from './TopInstalledWindow';
 import TopInstalledOffice from './TopInstalledOffice';
 import ViolationDonutChart from './components/ViolationDonutChart';
 import ViolationBarChart from './components/ViolationBarChart';
+import DeviceInfringing from './DeviceInfringing';
 
 export default function DashboardModule() {
   const translate = useLanguage();
@@ -28,6 +29,7 @@ export default function DashboardModule() {
   const [reportTopInstallWindow, setReportTopInstallWindow] = useState([]);
   const [reportTopInstallOffice, setReportTopInstallOffice] = useState([]);
   const [reportSoftwareViolation, setReportSoftwareViolation] = useState([]);
+  const [reportDeviceInfringing, setReportDeviceInfringing] = useState([]);
   const [chartViolation, setChartViolation] = useState([]);
   const getReportData = async () => {
     await request.get({ entity: 'device/summary-report' }).then((result) => {
@@ -85,6 +87,16 @@ export default function DashboardModule() {
     });
   };
 
+  const getReportDeviceInfringing = async () => {
+    await request.get({ entity: 'device/summary-device-infringing' }).then((result) => {
+      console.log(result);
+
+      if (result.success) {
+        setReportDeviceInfringing(result.result);
+      }
+    });
+  };
+
   useEffect(() => {
     getReportAlert();
     getReportData();
@@ -93,6 +105,7 @@ export default function DashboardModule() {
     getTopInstallWindow();
     getTopInstallOffice();
     // getReportSoftwareViolation();
+    getReportDeviceInfringing();
   }, []);
 
   // useEffect(() => {
@@ -160,7 +173,9 @@ export default function DashboardModule() {
               <Col span={24}>
                 <DeviceHighUsage data={reportAlert} />
               </Col>
-
+              <Col span={24}>
+                <DeviceInfringing data={reportDeviceInfringing} />
+              </Col>
               <Col span={8}>
                 <TopInstalledSoftware data={reportTopInstallSoftware} />
               </Col>
