@@ -205,8 +205,8 @@ export default function Device() {
       type: 'hide',
       render: (_, record) => {
         if (!record.latestInfo) return '';
-        return record.uuid.os === record.latestInfo?.uuid.os &&
-          record.uuid.hardware === record.latestInfo?.uuid.hardware ? (
+        return record.uuid?.os === record.latestInfo?.uuid?.os &&
+          record.uuid?.hardware === record.latestInfo?.uuid?.hardware ? (
           <Tag color="green">
             <WindowsOutlined />
           </Tag>
