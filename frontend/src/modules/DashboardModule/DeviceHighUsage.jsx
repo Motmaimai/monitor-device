@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Card, Progress, Tag, Table, Button } from 'antd';
+import { Card, Progress, Tag, Table, Button, Statistic, Modal, Flex } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { monitor } from '@/redux/monitor/actions';
-import { ArrowRightOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, WarningOutlined } from '@ant-design/icons';
 
-const getStatus = (ram) => {
-  const max = Math.max(ram);
+const getStatus = (cpu, ram) => {
+  const max = Math.max(cpu, ram);
 
   if (max >= 80) return { text: 'Critical', color: 'red' };
   if (max >= 60) return { text: 'Warning', color: 'orange' };
@@ -19,6 +19,16 @@ export default function DeviceHighUsage({ data }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const translate = useLanguage();
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const showModal = () => {
+    setIsModalOpen(true);
+  };
+
+  const handleCancel = () => {
+    setIsModalOpen(false);
+  };
+
   const columns = [
     {
       title: translate('hostname'),
@@ -33,7 +43,7 @@ export default function DeviceHighUsage({ data }) {
       ellipsis: true,
     },
     {
-      title: 'CPU Usage',
+      title: translate('CPU_usage'),
       dataIndex: 'cpu',
       key: 'cpu',
       render: (value) => (
@@ -60,7 +70,7 @@ export default function DeviceHighUsage({ data }) {
       title: translate('status'),
       key: 'status',
       render: (_, record) => {
-        const status = getStatus(record.ram);
+        const status = getStatus(record.cpu, record.ram);
         return <Tag color={status.color}>{status.text}</Tag>;
       },
     },
@@ -88,15 +98,38 @@ export default function DeviceHighUsage({ data }) {
   };
   return (
     <>
-      <Card
-        title={translate('high_resource_usage')}
-        style={{
-          borderRadius: 8,
-          boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-        }}
-      >
-        <Table rowKey="_id" columns={columns} dataSource={data} size="middle" />
+      <Card>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <Statistic
+            title={translate('high_resource_usage')}
+            value={data.length}
+            valueStyle={{ color: '#faad14', fontWeight: 600 }}
+            prefix={<WarningOutlined />}
+          />
+          <Button style={{ marginTop: 15 }} onClick={showModal} disabled={data.length === 0}>
+            {translate('view_details')}
+          </Button>
+        </div>
       </Card>
+      <Modal
+        title={translate('high_resource_usage_details')}
+        open={isModalOpen}
+        onCancel={handleCancel}
+        okButtonProps={{ style: { display: 'none' } }}
+        cancelButtonProps={{ style: { display: 'none' } }}
+        width={1200}
+      >
+        <Table
+          rowKey="_id"
+          columns={columns}
+          dataSource={data}
+          pagination={{
+            showSizeChanger: true,
+            pageSize: 20,
+          }}
+          size="small"
+        />
+      </Modal>
     </>
   );
 }

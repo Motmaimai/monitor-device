@@ -9,6 +9,11 @@ const {
   backupDeviceHistoryLastMonthLogs,
 } = require('./services/backupLogServices');
 
+const {
+  deleteDeviceHistoryLastMonthLogs,
+  deleteAuditLogLastMonthLogs,
+} = require('./services/logCleanup');
+
 const Device = mongoose.model('Device');
 const DeviceHistory = mongoose.model('DeviceHistory');
 const SoftwareCheck = mongoose.model('SoftwareCheck');

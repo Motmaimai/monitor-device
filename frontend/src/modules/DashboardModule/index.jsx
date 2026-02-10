@@ -141,6 +141,36 @@ export default function DashboardModule() {
     <>
       <Card title={translate('system_check_info_device')}>
         <Row gutter={[16, 16]} style={{ marginTop: '20px' }}>
+          <Col span={24}>
+            <DeviceStatus data={reportStatus} />
+            <Row gutter={[16, 16]}>
+              {/* <Col span={12}>
+                <ViolationDonutChart data={chartViolation} />
+              </Col>
+              <Col span={12}>
+                <ViolationBarChart data={reportSoftwareViolation} />
+              </Col> */}
+              <Col span={12}>
+                <DeviceHighUsage data={reportAlert} />
+              </Col>
+              <Col span={12}>
+                <DeviceInfringing data={reportDeviceInfringing} />
+              </Col>
+              <Col span={8}>
+                <TopInstalledSoftware data={reportTopInstallSoftware} />
+              </Col>
+              <Col span={8}>
+                <TopInstalledWindow data={reportTopInstallWindow} />
+              </Col>
+              <Col span={8}>
+                <TopInstalledOffice data={reportTopInstallOffice} />
+              </Col>
+            </Row>
+          </Col>
+        </Row>
+      </Card>
+      <Card title={translate('device_part')} style={{ marginTop: '20px' }}>
+        <Row gutter={[16, 16]}>
           <Col span={4}>
             <Card
               cover={<Image preview={false} className="icon-card" src={icon_device} />}
@@ -162,36 +192,6 @@ export default function DashboardModule() {
             <FactoryDeviceTable data={reportData} />
           </Col>
           <Col span={20}>
-            <DeviceStatus data={reportStatus} />
-            <Row gutter={[16, 16]}>
-              {/* <Col span={12}>
-                <ViolationDonutChart data={chartViolation} />
-              </Col>
-              <Col span={12}>
-                <ViolationBarChart data={reportSoftwareViolation} />
-              </Col> */}
-              <Col span={24}>
-                <DeviceHighUsage data={reportAlert} />
-              </Col>
-              <Col span={24}>
-                <DeviceInfringing data={reportDeviceInfringing} />
-              </Col>
-              <Col span={8}>
-                <TopInstalledSoftware data={reportTopInstallSoftware} />
-              </Col>
-              <Col span={8}>
-                <TopInstalledWindow data={reportTopInstallWindow} />
-              </Col>
-              <Col span={8}>
-                <TopInstalledOffice data={reportTopInstallOffice} />
-              </Col>
-            </Row>
-          </Col>
-        </Row>
-      </Card>
-      <Card title={translate('device_part')} style={{ marginTop: '20px' }}>
-        <Row gutter={[16, 16]}>
-          <Col span={24}>
             <DeviceFactory data={reportData} />
           </Col>
         </Row>
