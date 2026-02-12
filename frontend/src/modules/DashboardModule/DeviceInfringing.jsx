@@ -1,17 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import { Table, Card, Tag, Space, Button, Statistic, Modal } from 'antd';
 import useLanguage from '@/locale/useLanguage';
-import { ArrowRightOutlined, CloseSquareOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, CloseSquareOutlined, FileExcelOutlined } from '@ant-design/icons';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { monitor } from '@/redux/monitor/actions';
+import { Excel } from 'antd-table-saveas-excel';
 
 export default function DeviceInfringing({ data }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const translate = useLanguage();
   const [isModalOpen, setIsModalOpen] = useState(false);
-
+  const [pagination, setPagination] = useState({
+    current: 1,
+    pageSize: 20,
+    showSizeChanger: true,
+  });
   const showModal = () => {
     setIsModalOpen(true);
   };
@@ -21,6 +26,11 @@ export default function DeviceInfringing({ data }) {
   };
 
   const columns = [
+    {
+      title: translate('no'),
+      key: 'index',
+      render: (_, __, index) => (pagination.current - 1) * pagination.pageSize + index + 1,
+    },
     {
       title: translate('hostname'),
       dataIndex: 'hostname',
@@ -32,6 +42,7 @@ export default function DeviceInfringing({ data }) {
     {
       title: translate('infringing_software'),
       dataIndex: 'infringingSoftware',
+      key: 'hide',
       render: (list) => {
         if (!list?.length) return '-';
 
@@ -52,11 +63,30 @@ export default function DeviceInfringing({ data }) {
       },
     },
     {
+      title: translate('infringing_software'),
+      dataIndex: 'infringingSoftware',
+      hidden: true,
+      render: (list) => {
+        if (!list?.length) return '-';
+
+        const preview = list;
+        return preview.map((s) => `${s},`).toString();
+      },
+    },
+    {
       title: translate('software_count'),
       dataIndex: 'infringingSoftware',
       width: 100,
+      key: 'hide',
       sorter: (a, b) => (a.infringingSoftware?.length || 0) - (b.infringingSoftware?.length || 0),
       render: (list) => <Tag color="red">{list?.length || 0}</Tag>,
+    },
+    {
+      title: translate('software_count'),
+      dataIndex: 'infringingSoftware',
+      width: 100,
+      hidden: true,
+      render: (list) => list?.length,
     },
     {
       title: translate('action'),
@@ -76,6 +106,19 @@ export default function DeviceInfringing({ data }) {
     },
   ];
 
+  const handelExportExcel = async () => {
+    let columnEx = columns.filter(function (element) {
+      return element.key != 'hide' && element.key != 'action';
+    });
+    const excel = new Excel();
+    excel
+      .addSheet(`device-infringing`)
+      .addColumns(columnEx)
+      .addDataSource(data, {
+        str2Percent: true,
+      })
+      .saveAs(`device-infringing.xlsx`);
+  };
   const handleMonitor = (record) => {
     dispatch(monitor.currentItem({ data: record }));
     navigate(`/device/monitor/${record.deviceId}`);
@@ -104,15 +147,18 @@ export default function DeviceInfringing({ data }) {
         cancelButtonProps={{ style: { display: 'none' } }}
         width={1200}
       >
+        <Space style={{ float: 'right', marginBottom: 10 }}>
+          <Button icon={<FileExcelOutlined />} onClick={handelExportExcel}>
+            {translate('export_to_excel')}
+          </Button>
+        </Space>
         <Table
           rowKey="deviceId"
           columns={columns}
           dataSource={data}
-          pagination={{
-            showSizeChanger: true,
-            pageSize: 20,
-          }}
+          pagination={pagination}
           size="small"
+          onChange={(p) => setPagination(p)}
         />
       </Modal>
     </>

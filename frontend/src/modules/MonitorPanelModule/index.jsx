@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 import DataTable from './DataTable';
 
@@ -9,18 +9,19 @@ import { monitor } from '@/redux/monitor/actions';
 
 import { useMonitorContext } from '@/context/monitor';
 import ChangeInfoModal from '@/components/MonitorModal/ChangeInfoModal';
-import { Col, Row } from 'antd';
+import { Button, Card, Col, Row } from 'antd';
 import RightItem from './RightItem';
 import { selectAuth } from '@/redux/auth/selectors';
 import SortWareCheckModal from '@/components/MonitorModal/SortWareCheckModal';
 import SearchTable from './SearchTable';
+import { ArrowsAltOutlined, ShrinkOutlined } from '@ant-design/icons';
 
 export default function MonitorPanel({ config, extra, headerAction, searchForm, rightElement }) {
   const { current } = useSelector(selectAuth);
   const dispatch = useDispatch();
   const { state } = useMonitorContext();
   const { deleteModal } = state;
-
+  const [fullScreen, setFullScreen] = useState(false);
   const dispatcher = () => {
     dispatch(monitor.resetState());
   };
@@ -39,12 +40,22 @@ export default function MonitorPanel({ config, extra, headerAction, searchForm, 
         {current.role === 'tracker' ? (
           ''
         ) : (
-          <Col span={4}>
+          <Col span={fullScreen ? 0 : 4}>
             <RightItem config={config} rightElement={rightElement} />
           </Col>
         )}
 
-        <Col span={current.role === 'tracker' ? 24 : 20}>
+        <Col span={current.role === 'tracker' ? 24 : fullScreen ? 24 : 20}>
+          {current.role === 'tracker' ? (
+            ''
+          ) : (
+            <Card size="small">
+              <Button onClick={() => setFullScreen(!fullScreen)}>
+                {fullScreen ? <ShrinkOutlined /> : <ArrowsAltOutlined />}
+              </Button>
+            </Card>
+          )}
+
           <DataTable
             config={config}
             extra={extra}

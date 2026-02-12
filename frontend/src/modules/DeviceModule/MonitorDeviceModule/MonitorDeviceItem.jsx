@@ -182,8 +182,8 @@ function ServerItem({ device = null }) {
               status: statusDevice(device.isOnline, device.lastSeen) ? 'online' : 'offline', // online | offline
               ip: networkDefault?.ip4,
               lastSeen: device.lastSeen,
-              factory: device.info.factory.name,
-              part: device.info.part.name,
+              factory: device.info.factory?.name,
+              part: device.info.part?.name,
               os: device.osInfo.distro,
               violation: device.softwareInfringement ? 'violation' : 'noViolation', // violation | noViolation
             }}

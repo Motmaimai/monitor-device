@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Card, Progress, Tag, Table, Button, Statistic, Modal, Flex } from 'antd';
+import { Card, Progress, Tag, Table, Button, Statistic, Modal, Flex, Space } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { monitor } from '@/redux/monitor/actions';
-import { ArrowRightOutlined, WarningOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, FileExcelOutlined, WarningOutlined } from '@ant-design/icons';
+import { Excel } from 'antd-table-saveas-excel';
 
 const getStatus = (cpu, ram) => {
   const max = Math.max(cpu, ram);
@@ -20,6 +21,11 @@ export default function DeviceHighUsage({ data }) {
   const navigate = useNavigate();
   const translate = useLanguage();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [pagination, setPagination] = useState({
+    current: 1,
+    pageSize: 20,
+    showSizeChanger: true,
+  });
 
   const showModal = () => {
     setIsModalOpen(true);
@@ -30,6 +36,11 @@ export default function DeviceHighUsage({ data }) {
   };
 
   const columns = [
+    {
+      title: translate('no'),
+      key: 'index',
+      render: (_, __, index) => (pagination.current - 1) * pagination.pageSize + index + 1,
+    },
     {
       title: translate('hostname'),
       dataIndex: 'hostname',
@@ -45,7 +56,25 @@ export default function DeviceHighUsage({ data }) {
     {
       title: translate('CPU_usage'),
       dataIndex: 'cpu',
-      key: 'cpu',
+      key: 'hide',
+      render: (value) => (
+        <Progress
+          percent={value?.toFixed(0)}
+          size="small"
+          status={value >= 80 ? 'exception' : 'active'}
+        />
+      ),
+    },
+    {
+      title: translate('CPU_usage'),
+      dataIndex: 'cpu',
+      hidden: true,
+      render: (value) => value?.toFixed(0),
+    },
+    {
+      title: translate('ram_usage'),
+      dataIndex: 'ram',
+      key: 'hide',
       render: (value) => (
         <Progress
           percent={value?.toFixed(0)}
@@ -57,18 +86,12 @@ export default function DeviceHighUsage({ data }) {
     {
       title: translate('ram_usage'),
       dataIndex: 'ram',
-      key: 'ram',
-      render: (value) => (
-        <Progress
-          percent={value?.toFixed(0)}
-          size="small"
-          status={value >= 80 ? 'exception' : 'active'}
-        />
-      ),
+      hidden: true,
+      render: (value) => value?.toFixed(0),
     },
     {
       title: translate('status'),
-      key: 'status',
+      dataIndex: 'status',
       render: (_, record) => {
         const status = getStatus(record.cpu, record.ram);
         return <Tag color={status.color}>{status.text}</Tag>;
@@ -91,7 +114,19 @@ export default function DeviceHighUsage({ data }) {
       },
     },
   ];
-
+  const handelExportExcel = async () => {
+    let columnEx = columns.filter(function (element) {
+      return element.key != 'hide' && element.key != 'action';
+    });
+    const excel = new Excel();
+    excel
+      .addSheet(`device-high-usage`)
+      .addColumns(columnEx)
+      .addDataSource(data, {
+        str2Percent: true,
+      })
+      .saveAs(`device-high-usage.xlsx`);
+  };
   const handleMonitor = (record) => {
     dispatch(monitor.currentItem({ data: record }));
     navigate(`/device/monitor/${record._id}`);
@@ -119,15 +154,18 @@ export default function DeviceHighUsage({ data }) {
         cancelButtonProps={{ style: { display: 'none' } }}
         width={1200}
       >
+        <Space style={{ float: 'right', marginBottom: 10 }}>
+          <Button icon={<FileExcelOutlined />} onClick={handelExportExcel}>
+            {translate('export_to_excel')}
+          </Button>
+        </Space>
         <Table
           rowKey="_id"
           columns={columns}
           dataSource={data}
-          pagination={{
-            showSizeChanger: true,
-            pageSize: 20,
-          }}
           size="small"
+          pagination={pagination}
+          onChange={(p) => setPagination(p)}
         />
       </Modal>
     </>

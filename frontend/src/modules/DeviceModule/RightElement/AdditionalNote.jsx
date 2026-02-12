@@ -47,13 +47,13 @@ export default function AdditionalNote() {
           <Tag color="green">
             <CheckCircleOutlined />
           </Tag>
-          {translate('violate')}
+          {translate('no_violate')}
         </div>
         <div>
           <Tag color="red">
             <CloseCircleOutlined />
           </Tag>
-          {translate('no_violate')}
+          {translate('violate')}
         </div>
       </Space>
     </Card>

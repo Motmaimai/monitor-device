@@ -51,6 +51,8 @@ export default function SystemInfo({ systemInfo, position = 'left' }) {
   });
 
   const items = [
+    createTab('network_if', translate('network_if'), icon_computer_networks, NetworkInterfacesItem),
+    createTab('program', translate('program'), icon_program, ProgramItem),
     createTab('system_info', translate('system_info'), icon_system_info, SystemInfoItem),
     createTab('cpu', translate('cpu'), icon_cpu, CPUItem),
     createTab('memory', translate('memory'), icon_ram, MemoryInfoItem),
@@ -59,13 +61,11 @@ export default function SystemInfo({ systemInfo, position = 'left' }) {
     createTab('battery', translate('battery'), icon_battery, BatteryItem),
     createTab('os', translate('os'), icon_windows, OSItem),
     createTab('storage_devices', translate('storage_devices'), icon_hdd, StorageDevicesItem),
-    createTab('network_if', translate('network_if'), icon_computer_networks, NetworkInterfacesItem),
-    createTab('wifi_network', translate('wifi_network'), icon_wifi, WifiNetworksItem),
     createTab('audio', translate('audio'), icon_audio, AudioItem),
     createTab('bluetooth_devices', translate('bluetooth_devices'), icon_bluetooth, BluetoothItem),
     createTab('printers', translate('printers'), icon_printer, PrintersItem),
     createTab('usb_devices', translate('usb_devices'), icon_usb, USBItem),
-    createTab('program', translate('program'), icon_program, ProgramItem),
+    createTab('wifi_network', translate('wifi_network'), icon_wifi, WifiNetworksItem),
   ];
 
   return <Tabs className="system-tabs" tabPosition={position} items={items} />;
