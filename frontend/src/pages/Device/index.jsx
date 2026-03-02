@@ -71,7 +71,7 @@ export default function Device() {
               }
               let html = [];
               network.forEach((element) => {
-                html.push(`${element.ip4.toString().toUpperCase()} \n`);
+                html.push(`${element?.ip4?.toString()?.toUpperCase()} \n`);
               });
               return html.toString();
             } else {
@@ -104,7 +104,7 @@ export default function Device() {
                 if (Array.isArray(data)) {
                   let html = '';
                   data.forEach((element) => {
-                    html += `${formatGB(element.size)} \n`;
+                    html += `${formatGB(element?.size)} \n`;
                   });
                   return html;
                 }
@@ -118,7 +118,7 @@ export default function Device() {
                 if (Array.isArray(data)) {
                   let html = [];
                   data.forEach((element) => {
-                    html += `${element.type} \n`;
+                    html += `${element?.type} \n`;
                   });
                   return html;
                 }
@@ -205,8 +205,8 @@ export default function Device() {
       type: 'hide',
       render: (_, record) => {
         if (!record.latestInfo) return '';
-        return record.uuid?.os === record.latestInfo?.uuid?.os &&
-          record.uuid?.hardware === record.latestInfo?.uuid?.hardware ? (
+        return record.uuid?.os === record?.latestInfo?.uuid?.os &&
+          record.uuid?.hardware === record?.latestInfo?.uuid?.hardware ? (
           <Tag color="green">
             <WindowsOutlined />
           </Tag>

@@ -19,7 +19,7 @@ const softwareCheckSchema = new mongoose.Schema({
   levelViolation: {
     type: String,
     default: 'none',
-    enum: ['none', 'low_rick', 'medium_rick', 'high_rick', 'critical'],
+    enum: ['none', 'low_rick', 'medium_rick', 'high_rick', 'critical', 'undefined_rick'],
   },
   note: {
     type: String,

@@ -18,7 +18,7 @@ import { ProTable } from '@ant-design/pro-components';
 import AutoCompleteAsync from '@/components/AutoCompleteAsync';
 import { useSelector } from 'react-redux';
 import { selectAuth } from '@/redux/auth/selectors';
-import { Excel } from 'antd-table-saveas-excel';
+import { exportViolationReport } from '@/utils/helpers';
 
 export default function SoftwareList() {
   const { current: authCurrent } = useSelector(selectAuth);
@@ -70,6 +70,8 @@ export default function SoftwareList() {
         return 'red';
       case 'critical':
         return 'orange';
+      case 'undefined_rick':
+        return '#808080';
       default:
         return '';
     }
@@ -86,74 +88,18 @@ export default function SoftwareList() {
         return translate('high_rick');
       case 'critical':
         return translate('critical');
+      case 'undefined_rick':
+        return translate('undefined_rick');
       default:
         return '';
     }
   };
 
-  const transferData = (data) => {
-    const MAX_DEVICES_PER_ROW = 50;
-
-    return data.flatMap((x) => {
-      // 🔥 sanitize toàn bộ row trước
-      const safeX = Object.fromEntries(
-        Object.entries(x).map(([key, value]) => [
-          key,
-          typeof value === 'string' ? cleanExcelText(value) : value,
-        ])
-      );
-
-      if (!Array.isArray(x.devices) || x.devices.length === 0) {
-        return [
-          {
-            ...safeX,
-            devices: '',
-            count: 0,
-          },
-        ];
-      }
-
-      const chunks = [];
-      for (let i = 0; i < x.devices.length; i += MAX_DEVICES_PER_ROW) {
-        chunks.push(x.devices.slice(i, i + MAX_DEVICES_PER_ROW));
-      }
-
-      return chunks.map((chunk, index) => {
-        const devicesText = cleanExcelText(chunk.map((d) => `${d.hostname} - ${d.ip4}`).join('\n'));
-
-        return {
-          ...safeX,
-          ...(index > 0
-            ? {
-                name: '',
-                version: '',
-              }
-            : {}),
-          devices: devicesText,
-          count: chunk.length, // count theo block
-        };
-      });
-    });
-  };
-
   const handelExportExcel = () => {
-    let col = columns.filter((element) => element.key !== 'hide' && element.key !== 'action');
-
-    const excel = new Excel();
-    const data = transferData(dataSource);
-
-    excel
-      .addSheet('software')
-      .addColumns(col)
-      .addDataSource(data, {
-        str2Percent: true,
-      })
-      .saveAs('software.xlsx');
+    exportViolationReport(dataSource);
   };
 
   const handelExportExcelByPart = async () => {
-    let col = columns.filter((element) => element.key !== 'hide' && element.key !== 'action');
-
     const factories = await request.listAll({ entity: 'factory' });
     if (factories.success) {
       for (const factory of factories.result || []) {
@@ -167,22 +113,9 @@ export default function SoftwareList() {
             await request
               .get({ entity: 'device/software-device', options: options })
               .then((res) => {
-                const dataExcel = res.result.map((x, i) => {
-                  return {
-                    ...x,
-                    key: i,
-                  };
-                });
+                const dataExcel = res.result;
                 if (dataExcel.length > 0) {
-                  const data = transferData(dataExcel);
-                  const excel = new Excel();
-                  excel
-                    .addSheet('software')
-                    .addColumns(col)
-                    .addDataSource(data, {
-                      str2Percent: true,
-                    })
-                    .saveAs(`software_${factory.name}_${part.name}.xlsx`);
+                  exportViolationReport(dataExcel, factory.name + '-' + part.name);
                 }
               });
           }
@@ -263,7 +196,7 @@ export default function SoftwareList() {
       hidden: true,
     },
     {
-      title: translate('software_check'),
+      title: translate('level_of_violation'),
       dataIndex: 'softwareCheck',
       key: 'hide',
       render: (record) => {
@@ -277,11 +210,19 @@ export default function SoftwareList() {
       },
     },
     {
-      title: translate('software_check'),
+      title: translate('level_of_violation'),
       dataIndex: 'softwareCheck',
       hidden: true,
       render: (record) => {
         return <>{mapTitleLevel(record?.levelViolation)}</>;
+      },
+    },
+    {
+      title: translate('note'),
+      dataIndex: 'note',
+      hidden: true,
+      render: () => {
+        return '';
       },
     },
   ];

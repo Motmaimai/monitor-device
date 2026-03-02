@@ -18,6 +18,8 @@
     "buffer": "^6.0.3",
     "cross-env": "7.0.3",
     "currency.js": "2.0.4",
+    "exceljs": "^4.4.0",
+    "file-saver": "^2.0.5",
     "just-compare": "^2.3.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",

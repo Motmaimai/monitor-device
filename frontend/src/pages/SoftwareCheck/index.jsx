@@ -125,6 +125,7 @@ function LevelViolation({ data }) {
         { value: 'medium_rick', label: translate('medium_rick') },
         { value: 'high_rick', label: translate('high_rick') },
         { value: 'critical', label: translate('critical') },
+        { value: 'undefined_rick', label: translate('undefined_rick') },
       ]}
     />
   );

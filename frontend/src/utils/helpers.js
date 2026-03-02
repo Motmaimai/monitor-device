@@ -1,4 +1,6 @@
 import { Buffer } from 'buffer';
+import ExcelJS from 'exceljs';
+import { saveAs } from 'file-saver';
 
 export function get(obj, key) {
   return key.split('.').reduce(function (o, x) {
@@ -277,3 +279,214 @@ export function statusDevice(isOnline, lastSeen, timeoutMinutes = 10) {
   }
   return isOnline;
 }
+
+const setSummaryStyle = (cell, color) => {
+  cell.fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: color },
+  };
+
+  cell.font = { bold: true };
+
+  cell.alignment = {
+    horizontal: 'center',
+    vertical: 'middle',
+  };
+
+  cell.border = {
+    top: { style: 'thin' },
+    left: { style: 'thin' },
+    bottom: { style: 'thin' },
+    right: { style: 'thin' },
+  };
+};
+
+const formatSamples = (samples = []) => {
+  return samples.join('\n');
+};
+
+const formatLevelViolation = (levelViolation) => {
+  switch (levelViolation) {
+    case 'none':
+      return '';
+    case 'low_rick':
+      return 'Thấp';
+    case 'medium_rick':
+      return 'Trung bình';
+    case 'high_rick':
+      return 'Cao';
+    case 'critical':
+      return 'Khẩn cấp';
+    case 'undefined_rick':
+      return 'Không xác định được';
+    default:
+      return '';
+  }
+};
+
+const levelRowColorMap = {
+  low_rick: 'FFFFFF00', // vàng nhạt
+  medium_rick: 'FFFFC000', // cam nhạt
+  high_rick: 'FFFF0000', // đỏ nhạt
+  critical: 'FF92D050', // xanh lá nhạt
+  undefined_rick: 'FF808080', // xám nhạt
+};
+
+const fillRowByLevel = (row, level) => {
+  if (!level) return;
+  const color = levelRowColorMap[level];
+  if (!color) return;
+
+  row.eachCell((cell) => {
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: color },
+    };
+  });
+};
+
+const formatDevices = (devices = []) => {
+  return devices.map((d) => `${d.hostname} - ${d.ip4}`).join('\n');
+};
+
+export const exportViolationReport = async (data, fileName = 'software-report') => {
+  const formattedDate = new Date().toLocaleDateString('sv-SE').replaceAll('-', '.');
+
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('software');
+
+  // ================= TITLE BLOCK =================
+  ws.mergeCells('A1:F5');
+  const titleCell = ws.getCell('A1');
+  titleCell.value = `Kết quả kiểm tra chương trình vi phạm\nBộ phận : ${fileName}\nNgày kiểm tra: ${formattedDate}`;
+  titleCell.alignment = {
+    vertical: 'middle',
+    horizontal: 'center',
+    wrapText: true,
+  };
+  titleCell.font = { bold: true, size: 14 };
+
+  // ================= SUMMARY RIGHT =================
+  ws.getCell('G1').value = 'Thấp';
+  ws.getCell('H1').value = { formula: 'COUNTIF(G8:G252,G1)' };
+  setSummaryStyle(ws.getCell('G1'), 'FFFFFF00');
+  setSummaryStyle(ws.getCell('H1'), 'FFFFFFFF');
+
+  ws.getCell('G2').value = 'Trung bình';
+  ws.getCell('H2').value = { formula: 'COUNTIF($G$8:$G$91,G2)' };
+  setSummaryStyle(ws.getCell('G2'), 'FFFFC000');
+  setSummaryStyle(ws.getCell('H2'), 'FFFFFFFF');
+
+  ws.getCell('G3').value = 'Cao';
+  ws.getCell('H3').value = { formula: 'COUNTIF($G$8:$G$91,G3)' };
+  setSummaryStyle(ws.getCell('G3'), 'FFFF0000');
+  setSummaryStyle(ws.getCell('H3'), 'FFFFFFFF');
+
+  ws.getCell('G4').value = 'Kiểm tra mục đích sử dung';
+  ws.getCell('H4').value = { formula: 'COUNTIF(G8:G252,G4)' };
+  setSummaryStyle(ws.getCell('G4'), 'FF92D050');
+  setSummaryStyle(ws.getCell('H4'), 'FFFFFFFF');
+
+  ws.getCell('G5').value = 'Không xác định được';
+  ws.getCell('H5').value = { formula: 'COUNTIF(G8:G252,G5)' };
+  setSummaryStyle(ws.getCell('G5'), 'FF808080');
+  setSummaryStyle(ws.getCell('H5'), 'FFFFFFFF');
+
+  // ================= WARNING =================
+  ws.mergeCells('A6:F6');
+  ws.getCell('A6').value =
+    '⚠️ Riêng MS Windows + MS Office chưa xác định có vi phạm hay không, cần kiểm tra thêm.';
+
+  // ================= HEADER =================
+  const headerRow = ws.addRow([
+    'STT',
+    'Name',
+    'Publisher',
+    'Samples',
+    'Count',
+    'Devices',
+    'Level of violation',
+    'Note',
+  ]);
+
+  headerRow.eachCell((cell) => {
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FF8BC34A' },
+    };
+    cell.font = { bold: true };
+    cell.alignment = {
+      horizontal: 'center',
+      vertical: 'middle',
+      wrapText: true,
+    };
+    cell.border = {
+      top: { style: 'thin' },
+      left: { style: 'thin' },
+      bottom: { style: 'thin' },
+      right: { style: 'thin' },
+    };
+  });
+
+  // ================= DATA =================
+  data.forEach((item, index) => {
+    const row = ws.addRow([
+      index + 1,
+      item.name,
+      item.publisher,
+      formatSamples(item.samples),
+      item.devices?.length || 0,
+      formatDevices(item.devices),
+      formatLevelViolation(item.softwareCheck?.levelViolation),
+      item.note || '',
+    ]);
+
+    // wrap text cho cột multi-line
+    row.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+    row.getCell(2).alignment = { vertical: 'middle' };
+    row.getCell(3).alignment = { vertical: 'middle' };
+    row.getCell(4).alignment = { wrapText: true, vertical: 'middle' };
+    row.getCell(5).alignment = { horizontal: 'center', vertical: 'middle' };
+    row.getCell(6).alignment = {
+      wrapText: true,
+      vertical: 'middle',
+    };
+    row.getCell(7).alignment = { horizontal: 'center', vertical: 'middle' };
+    // ⭐⭐ QUAN TRỌNG: tô màu cả dòng
+    fillRowByLevel(row, item.softwareCheck?.levelViolation);
+
+    row.eachCell((cell) => {
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' },
+      };
+    });
+  });
+
+  // ================= FILTER =================
+  ws.autoFilter = {
+    from: 'A7',
+    to: 'H7',
+  };
+
+  // ================= WIDTH =================
+  ws.columns = [
+    { width: 6 },
+    { width: 25 },
+    { width: 25 },
+    { width: 35 },
+    { width: 10 },
+    { width: 35 },
+    { width: 20 },
+    { width: 20 },
+  ];
+
+  // ================= EXPORT =================
+  const buf = await wb.xlsx.writeBuffer();
+  saveAs(new Blob([buf]), `${fileName}.xlsx`);
+};
