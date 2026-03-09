@@ -302,10 +302,6 @@ const setSummaryStyle = (cell, color) => {
   };
 };
 
-const formatSamples = (samples = []) => {
-  return samples.join('\n');
-};
-
 const formatLevelViolation = (levelViolation) => {
   switch (levelViolation) {
     case 'none':
@@ -404,7 +400,7 @@ export const exportViolationReport = async (data, fileName = 'software-report') 
     'STT',
     'Name',
     'Publisher',
-    'Samples',
+    'RawName',
     'Count',
     'Devices',
     'Level of violation',
@@ -437,7 +433,7 @@ export const exportViolationReport = async (data, fileName = 'software-report') 
       index + 1,
       item.name,
       item.publisher,
-      formatSamples(item.samples),
+      item.rawName,
       item.devices?.length || 0,
       formatDevices(item.devices),
       formatLevelViolation(item.softwareCheck?.levelViolation),
@@ -490,3 +486,249 @@ export const exportViolationReport = async (data, fileName = 'software-report') 
   const buf = await wb.xlsx.writeBuffer();
   saveAs(new Blob([buf]), `${fileName}.xlsx`);
 };
+
+const formatDiskLayout = (data) => {
+  if (Array.isArray(data)) {
+    let html = [];
+    data.forEach((element) => {
+      html += `${formatSizeUnits(element.size)}\n`;
+    });
+    return html;
+  }
+  return null;
+};
+
+const formatDiskType = (data) => {
+  if (Array.isArray(data)) {
+    let html = [];
+    data.forEach((element) => {
+      html += `${element?.type} \n`;
+    });
+    return html;
+  }
+  return null;
+};
+
+const formatMemLayout = (data) => {
+  if (Array.isArray(data)) {
+    let html = [];
+    data.forEach((element) => {
+      html += `${formatSizeUnits(element.size)}\n`;
+    });
+    return html;
+  }
+  return null;
+};
+
+const formatMemType = (data) => {
+  if (Array.isArray(data)) {
+    let html = [];
+    data.forEach((element) => {
+      html += `${element.type} \n`;
+    });
+    return html;
+  }
+  return null;
+};
+
+export async function exportDevices(data) {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('device');
+
+  // =====================
+  // HEADER ROW 1
+  // =====================
+  ws.addRow([
+    'Information',
+    '',
+    '',
+    '',
+    'Hardware',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    'Software',
+    'Windows',
+    'Online',
+  ]);
+
+  // =====================
+  // HEADER ROW 2
+  // =====================
+  ws.addRow([
+    'Username',
+    'Factory',
+    'Part',
+    'Version',
+    'Type',
+    'Hostname',
+    'Ip4',
+    'Mac',
+    'Disk',
+    '',
+    'Memory',
+    '',
+    'Cpu',
+    'Gateway',
+    'Interface',
+    'App Name',
+    '',
+    '',
+  ]);
+
+  // =====================
+  // HEADER ROW 3
+  // =====================
+  ws.addRow([
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    'Size (GB)',
+    'Type',
+    'Size (GB)',
+    'Type',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+  ]);
+
+  // =====================
+  // MERGE CELLS (QUAN TRỌNG)
+  // =====================
+
+  // Information
+  ws.mergeCells('A1:D1');
+  ws.mergeCells('A2:A3');
+  ws.mergeCells('B2:B3');
+  ws.mergeCells('C2:C3');
+  ws.mergeCells('D2:D3');
+  // Hardware
+  ws.mergeCells('E1:O1');
+  ws.mergeCells('E2:E3');
+  ws.mergeCells('F2:F3');
+  ws.mergeCells('G2:G3');
+  ws.mergeCells('H2:H3');
+
+  ws.mergeCells('M2:M3');
+  ws.mergeCells('N2:N3');
+  ws.mergeCells('O2:O3');
+  // Disk
+  ws.mergeCells('I2:J2');
+
+  // Memory
+  ws.mergeCells('K2:L2');
+
+  // Software / Windows / Online
+  ws.mergeCells('P1:P3');
+  ws.mergeCells('Q1:Q3');
+  ws.mergeCells('R1:R3');
+
+  // Filter
+  ws.autoFilter = {
+    from: 'A2',
+    to: 'H2',
+  };
+  // =====================
+  // STYLE HEADER
+  // =====================
+  const GREEN_HEADER = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'FF8BC34A' }, // xanh lá giống ảnh
+  };
+
+  [1, 2, 3].forEach((rowNum) => {
+    const row = ws.getRow(rowNum);
+    row.height = 26;
+
+    row.eachCell((cell) => {
+      cell.alignment = {
+        vertical: 'middle',
+        horizontal: 'center',
+        wrapText: true,
+      };
+
+      cell.font = {
+        bold: true,
+        color: { argb: 'FF1F2937' }, // chữ đen đậm như hình
+      };
+
+      cell.fill = GREEN_HEADER;
+
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' },
+      };
+    });
+  });
+
+  // =====================
+  // ADD DATA
+  // =====================
+  data.forEach((item, index) => {
+    const net = item.networkInterfaces?.find((i) => i.default);
+    const row = ws.addRow([
+      item.info?.username || '',
+      item.info?.factory.name || '',
+      item.info?.part.name || '',
+      item.info?.version || '',
+      item.chassis?.type || '',
+      item.osInfo?.hostname || '',
+      net?.ip4 || '',
+      net?.mac || '',
+      formatDiskLayout(item.diskLayout),
+      formatDiskType(item.diskLayout),
+      formatMemLayout(item.memLayout),
+      formatMemType(item.memLayout),
+      item.cpu?.brand,
+      item.networkGatewayDefault,
+      item.networkInterfaceDefault,
+      '',
+      item.osInfo?.distro,
+      item.isOnline ? 'Online' : 'Offline',
+    ]);
+
+    // style từng row
+    row.eachCell((cell) => {
+      cell.alignment = { vertical: 'middle', wrapText: true };
+
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' },
+      };
+    });
+  });
+
+  // =====================
+  // AUTO WIDTH
+  // =====================
+  ws.columns.forEach((col) => {
+    col.width = 18;
+  });
+
+  // =====================
+  // EXPORT FILE
+  // =====================
+  const buffer = await wb.xlsx.writeBuffer();
+
+  saveAs(new Blob([buffer]), `device_export_${Date.now()}.xlsx`);
+}

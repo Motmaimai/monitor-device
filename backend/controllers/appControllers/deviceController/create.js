@@ -209,9 +209,10 @@ const createW10 = async (req, res) => {
     } else {
       deviceQuery = {
         'osInfo.serial': serial,
-        networkInterfaces: {
-          $elemMatch: { mac, default: true },
-        },
+        // networkInterfaces: {
+        //   $elemMatch: { mac, default: true },
+        // },
+        primaryMac: mac,
         removed: false,
       };
     }
@@ -233,8 +234,6 @@ const createW10 = async (req, res) => {
       message: 'Device created successfully',
     });
   } catch (error) {
-    console.log(error);
-
     if (error.name === 'ValidationError') {
       return res.status(400).json({
         success: false,

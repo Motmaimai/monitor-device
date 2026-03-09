@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Card, Col, Form, Image, Input, List, Row, Space, Tag } from 'antd';
+import { useSearchParams } from 'react-router-dom';
 import { request } from '@/request';
 import useLanguage from '@/locale/useLanguage';
 import { generate as uniqueId } from 'shortid';
@@ -21,12 +22,12 @@ import { selectAuth } from '@/redux/auth/selectors';
 import { exportViolationReport } from '@/utils/helpers';
 
 export default function SoftwareList() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { current: authCurrent } = useSelector(selectAuth);
   const translate = useLanguage();
   const [dataSource, setDataSource] = useState();
   const [totalSortWare, setTotalSortWare] = useState(0);
   const [totalDevice, setTotalDevice] = useState(0);
-  const [options, setOptions] = useState({});
   const [loading, setLoading] = useState(true);
   const [form] = Form.useForm();
   const [disableFactory, setDisableFactory] = useState(false);
@@ -43,19 +44,6 @@ export default function SoftwareList() {
       setDataSource(data);
       setLoading(false);
     });
-  };
-
-  const cleanExcelText = (value) => {
-    if (value === null || value === undefined) return '';
-
-    return (
-      value
-        .toString()
-        // eslint-disable-next-line no-control-regex
-        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
-        .replace(/\r\n/g, '\n')
-        .replace(/\r/g, '\n')
-    );
   };
 
   const mapColorLevel = (value) => {
@@ -125,22 +113,36 @@ export default function SoftwareList() {
   };
 
   const onSubmit = (fieldsValue) => {
+    Object.keys(fieldsValue).forEach((key) => {
+      if (fieldsValue[key] == null || fieldsValue[key] == undefined) {
+        delete fieldsValue[key];
+      }
+    });
+
     if (fieldsValue?.factory || fieldsValue?.part) {
-      setOptions(fieldsValue);
+      setSearchParams(fieldsValue);
     }
   };
 
   const handleChange = (e) => {
+    const params = {
+      ...Object.fromEntries(searchParams.entries()),
+      levelViolation: searchParams.getAll('levelViolation'),
+    };
     if (e.target.value) {
-      setOptions({ ...options, name: e.target.value });
+      setSearchParams({ ...params, name: e.target.value });
     }
   };
 
   const handleSelected = (value, key) => {
+    const params = {
+      ...Object.fromEntries(searchParams.entries()),
+      levelViolation: searchParams.getAll('levelViolation'),
+    };
     if (key == 'part') {
-      setOptions({ ...options, part: value });
+      setSearchParams({ ...params, part: value });
     } else if (key == 'factory') {
-      setOptions({ ...options, factory: value });
+      setSearchParams({ ...params, factory: value });
     }
   };
 
@@ -170,20 +172,9 @@ export default function SoftwareList() {
       dataIndex: 'publisher',
     },
     {
-      title: translate('samples'),
-      dataIndex: 'samples',
-      key: 'samples',
-      render: (record) => {
-        let html = [];
-        record.forEach((element) => {
-          html.push(
-            <p key={`${uniqueId()}`} style={{ margin: '0px' }}>
-              {element + '\n'}
-            </p>
-          );
-        });
-        return <>{html}</>;
-      },
+      title: translate('raw_name'),
+      dataIndex: 'rawName',
+      key: 'rawName',
     },
     {
       title: translate('count'),
@@ -199,6 +190,19 @@ export default function SoftwareList() {
       title: translate('level_of_violation'),
       dataIndex: 'softwareCheck',
       key: 'hide',
+      filters: [
+        { text: translate('low_rick'), value: 'low_rick' },
+        { text: translate('medium_rick'), value: 'medium_rick' },
+        { text: translate('high_rick'), value: 'high_rick' },
+        { text: translate('critical'), value: 'critical' },
+        { text: translate('undefined_rick'), value: 'undefined_rick' },
+      ],
+      filteredValue: searchParams.getAll('levelViolation').length
+        ? searchParams.getAll('levelViolation')
+        : null,
+      onFilter: (value, record) => {
+        return record.softwareCheck?.levelViolation === value;
+      },
       render: (record) => {
         return (
           <>
@@ -228,25 +232,25 @@ export default function SoftwareList() {
   ];
 
   useEffect(() => {
-    if (options?.factory || options?.part) {
-      setLoading(true);
-      request.get({ entity: 'device/software-device', options: options }).then((res) => {
-        const data = res.result.map((x, i) => {
-          return {
-            ...x,
-            key: i,
-          };
-        });
-        if (options.name) {
-          let filter = data.filter((x) => x.name.includes(options.name));
-          setDataSource(filter);
-        } else {
-          setDataSource(data);
-        }
-        setLoading(false);
+    const params = Object.fromEntries(searchParams.entries());
+    form.setFieldsValue(params);
+    setLoading(true);
+    request.get({ entity: 'device/software-device', options: params }).then((res) => {
+      const data = res.result.map((x, i) => {
+        return {
+          ...x,
+          key: i,
+        };
       });
-    }
-  }, [options]);
+      if (params.name) {
+        let filter = data.filter((x) => x.name.includes(params.name));
+        setDataSource(filter);
+      } else {
+        setDataSource(data);
+      }
+      setLoading(false);
+    });
+  }, [searchParams]);
 
   const buttonActions = () => {
     let actions = [
@@ -290,16 +294,12 @@ export default function SoftwareList() {
           option.factory = element.value;
         }
       });
-      setOptions(option);
-    } else {
-      getData();
+      setSearchParams(option);
     }
   }, [authCurrent]);
 
   useEffect(() => {
     if (dataSource) {
-      console.log('dataSource : ', dataSource);
-
       const totalCount = dataSource.reduce((sum, item) => sum + (item.count || 0), 0);
       setTotalDevice(totalCount);
       setTotalSortWare(dataSource.length);
@@ -347,7 +347,7 @@ export default function SoftwareList() {
                   <Button
                     onClick={() => {
                       form.resetFields();
-                      setOptions({});
+                      setSearchParams({});
                       onSubmit();
                     }}
                     icon={<ClearOutlined />}
@@ -383,7 +383,7 @@ export default function SoftwareList() {
                 dataSource={record.devices}
                 renderItem={(item) => (
                   <List.Item>
-                    <Link to={`/device/read/${item.deviceId}`}>
+                    <Link to={`/device/monitor/${item.deviceId}`}>
                       {item?.hostname} - {item?.ip4} : {item?.factory} - {item?.part}
                     </Link>
                   </List.Item>
@@ -392,6 +392,14 @@ export default function SoftwareList() {
             </>
           ),
           rowExpandable: (record) => record.name !== 'Not Expandable',
+        }}
+        onChange={(pagination, filters) => {
+          const filterAr = filters.hide;
+          const params = Object.fromEntries(searchParams.entries());
+          setSearchParams({
+            ...params,
+            levelViolation: filterAr,
+          });
         }}
       />
     </>

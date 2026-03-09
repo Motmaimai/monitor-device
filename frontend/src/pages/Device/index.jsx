@@ -251,7 +251,6 @@ export default function Device() {
         );
       },
     },
-
     {
       title: translate('created'),
       dataIndex: 'created',
@@ -260,8 +259,8 @@ export default function Device() {
       },
     },
     {
-      title: translate('updated'),
-      dataIndex: 'updated',
+      title: translate('lastSeen'),
+      dataIndex: 'lastSeen',
       render: (text) => {
         return formatDatetime(text);
       },

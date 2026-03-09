@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
 const SoftwareCheck = mongoose.model('SoftwareCheck');
 const ObjectID = require('mongodb').ObjectId;
+const crypto = require('crypto');
 
 /**
  * Chuẩn hoá tên phần mềm (dùng cho cả device & softwarecheck)
@@ -171,21 +172,24 @@ const softwareDevice = async (req, res) => {
     for (const item of features) {
       const rawName = item.rawName || '';
       const canonicalName = normalizeAppName(rawName);
-      if (!canonicalName) continue;
+      const hash_key = crypto
+        .createHash('sha256')
+        .update(canonicalName + rawName)
+        .digest('hex');
+      if (!hash_key) continue;
 
-      if (!uniqueApps.has(canonicalName)) {
-        uniqueApps.set(canonicalName, {
+      if (!uniqueApps.has(hash_key)) {
+        uniqueApps.set(hash_key, {
           name: canonicalName,
+          rawName: item.rawName,
           publisher: item.appPublisher,
           identifiers: new Set(),
-          samples: new Set(),
           devices: new Map(), // tránh trùng thiết bị
         });
       }
 
-      const entry = uniqueApps.get(canonicalName);
+      const entry = uniqueApps.get(hash_key);
       if (item.appIdentifier) entry.identifiers.add(item.appIdentifier);
-      if (rawName) entry.samples.add(rawName);
       if (item.deviceId) {
         entry.devices.set(String(item.deviceId), {
           deviceId: String(item.deviceId),
@@ -208,8 +212,8 @@ const softwareDevice = async (req, res) => {
       return {
         name: app.name,
         publisher: app.publisher,
+        rawName: app.rawName,
         identifiers: Array.from(app.identifiers),
-        samples: Array.from(app.samples),
         devices: Array.from(app.devices.values()),
         count: app.devices.size,
         softwareCheck: matched

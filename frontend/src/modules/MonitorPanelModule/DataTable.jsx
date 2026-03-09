@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  EyeOutlined,
   EditOutlined,
   DeleteOutlined,
   FilePdfOutlined,
@@ -25,11 +24,11 @@ import { generate as uniqueId } from 'shortid';
 import { useNavigate } from 'react-router-dom';
 
 import useResponsiveTable from '@/hooks/useResponsiveTable';
-import { Excel } from 'antd-table-saveas-excel';
 import { ProTable } from '@ant-design/pro-components';
 import { request } from '@/request';
 import ExpandedTableRow from './ExpandedTableRow';
 import { selectAuth } from '@/redux/auth/selectors';
+import { exportDevices } from '@/utils/helpers';
 
 export default function DataTable({ config, extra = [], headerAction = [], searchForm }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -318,17 +317,7 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
       .list({ entity: entity, options: { ...params, items: pagination.total } })
       .then((result) => {
         let data = result.result;
-        let columns = tableColumns.filter(function (element) {
-          return element.key != 'hide' && element.key != 'action';
-        });
-        const excel = new Excel();
-        excel
-          .addSheet(`${entity}`)
-          .addColumns(columns)
-          .addDataSource(data, {
-            str2Percent: true,
-          })
-          .saveAs(`${entity}.xlsx`);
+        exportDevices(data);
       });
   };
 
@@ -346,17 +335,7 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
             if (devices.success) {
               const dataExcel = devices.result;
               if (dataExcel.length > 0) {
-                let columns = tableColumns.filter(function (element) {
-                  return element.type != 'hide' && element.type != 'action';
-                });
-                const excel = new Excel();
-                excel
-                  .addSheet(`${entity}`)
-                  .addColumns(columns)
-                  .addDataSource(dataSource, {
-                    str2Percent: true,
-                  })
-                  .saveAs(`${entity}_${factory.name}_${part.name}.xlsx`);
+                exportDevices(dataExcel);
               }
             }
           }
