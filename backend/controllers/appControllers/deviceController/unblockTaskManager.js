@@ -19,7 +19,7 @@ const unblockTaskManager = async (req, res) => {
         return x.default;
       });
       // Return success resposne
-      const url = `http://${network.ip4}:1234/hook/unblock-task-manager`;
+      const url = `http://${network.ip4}:54321/hook/unblock-task-manager`;
       axios
         .post(url)
         .then(async (response) => {

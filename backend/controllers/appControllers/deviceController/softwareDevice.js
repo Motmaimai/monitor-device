@@ -123,6 +123,7 @@ const softwareDevice = async (req, res) => {
         $project: {
           deviceId: '$_id',
           hostname: '$osInfo.hostname',
+          username: '$info.username',
           ip4: {
             $let: {
               vars: {
@@ -196,6 +197,7 @@ const softwareDevice = async (req, res) => {
           factoryId: String(item.factoryId),
           partId: String(item.partId),
           hostname: item.hostname,
+          username: item.username,
           ip4: item.ip4,
           factory: item.factory,
           part: item.part,

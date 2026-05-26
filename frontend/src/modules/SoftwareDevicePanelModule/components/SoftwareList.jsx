@@ -165,6 +165,11 @@ export default function SoftwareList() {
     },
     {
       title: translate('name'),
+      sorter: (a, b) => {
+        const nameA = a.name || '';
+        const nameB = b.name || '';
+        return nameA.localeCompare(nameB);
+      },
       dataIndex: 'name',
     },
     {
@@ -233,6 +238,14 @@ export default function SoftwareList() {
 
   useEffect(() => {
     const params = Object.fromEntries(searchParams.entries());
+
+    Object.keys(params).forEach((key) => {
+      [null, undefined, '', 'null'].includes(params[key]) &&
+        delete params[key];
+    });
+
+    console.log('params : ', params);
+
     form.setFieldsValue(params);
     setLoading(true);
     request.get({ entity: 'device/software-device', options: params }).then((res) => {
@@ -384,7 +397,8 @@ export default function SoftwareList() {
                 renderItem={(item) => (
                   <List.Item>
                     <Link to={`/device/monitor/${item.deviceId}`}>
-                      {item?.hostname} - {item?.ip4} : {item?.factory} - {item?.part}
+                      {item?.hostname} - {item?.ip4} : {item?.factory} - {item?.part} -
+                      {item?.username}
                     </Link>
                   </List.Item>
                 )}
@@ -395,11 +409,14 @@ export default function SoftwareList() {
         }}
         onChange={(pagination, filters) => {
           const filterAr = filters.hide;
-          const params = Object.fromEntries(searchParams.entries());
-          setSearchParams({
-            ...params,
-            levelViolation: filterAr,
-          });
+          if(filterAr !== null){
+            const params = Object.fromEntries(searchParams.entries());
+            setSearchParams({
+              ...params,
+              levelViolation: filterAr,
+            });
+          }
+          
         }}
       />
     </>

@@ -1,14 +1,23 @@
 const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
 
+const normalizeMac = (mac) => {
+  return mac
+    .toLowerCase()
+    .replace(/[^a-f0-9]/g, '')
+    .match(/.{1,2}/g)
+    .join(':');
+};
+
 const updateInfoAgent = async (req, res) => {
   try {
-    let mac = req.params.mac;
+    let mac = normalizeMac(req.params.mac.toLowerCase().trim());
+
     // Find document by id
     const result = await Model.findOne({
       networkInterfaces: {
         $elemMatch: {
-          mac: mac,
+          mac: { $regex: new RegExp(mac, 'i') },
           default: true,
         },
       },
@@ -26,7 +35,7 @@ const updateInfoAgent = async (req, res) => {
       // Return success resposne
       return res.status(200).json({
         success: true,
-        result,
+        result: { info: result.info },
         message: 'we found this document by this mac: ' + req.params.mac,
       });
     }

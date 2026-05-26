@@ -16,7 +16,7 @@ const escapeRegExp = (text = '') => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const notifyViolation = (ip4, software) => {
   axios
     .post(
-      `http://${ip4}:1234/hook/violation`,
+      `http://${ip4}:54321/hook/violation`,
       { message: software },
       {
         timeout: DEFAULT_TIMEOUT,
@@ -59,7 +59,6 @@ const getViolationApps = async (deviceId, ip4, programs, softwareChecks) => {
     keywords: s.keywords.map((k) => normalizeName(k.tag)),
   }));
 
-  // Detect violations (in-memory)
   const detected = [];
 
   for (const app of installedApps) {
@@ -85,7 +84,6 @@ const getViolationApps = async (deviceId, ip4, programs, softwareChecks) => {
   let existing = [];
 
   const detectedRegexes = detected.map((v) => new RegExp(escapeRegExp(v.infringingSoftware), 'i'));
-  // Load existing violations once
   if (detectedRegexes.length > 0) {
     existing = await DeviceInfringing.find({
       device: deviceId,
@@ -143,16 +141,44 @@ const getViolationApps = async (deviceId, ip4, programs, softwareChecks) => {
 
 const saveDeviceAndHistory = async (query, body) => {
   try {
+    // 1. Tìm kiếm thiết bị cũ trong Database để bóc tách thông tin
     let deviceOld = await Device.findOne(query);
 
-    if (JSON.stringify(deviceOld?.uuid) !== JSON.stringify(body?.uuid)) {
-      const latestInfo = {
-        uuid: deviceOld?.uuid,
-        created: deviceOld?.created,
-      };
-      body.latestInfo = latestInfo;
+    // Mặc định ban đầu các cờ thay đổi là false
+    body.isOsChanged = false;
+    body.isHardwareChanged = false;
+
+    // Lấy các giá trị định danh từ object uuid trong body mới gửi lên
+    const currentOsId = body.uuid?.os;
+    const currentHardwareId = body.uuid?.hardware;
+
+    if (deviceOld) {
+      // Lấy các giá trị định danh đang lưu trong DB cũ
+      const oldOsId = deviceOld.uuid?.os;
+      const oldHardwareId = deviceOld.uuid?.hardware;
+
+      // 2. Kiểm tra lệch mã định danh Hệ điều hành (Cài lại Win)
+      if (currentOsId && oldOsId && oldOsId !== currentOsId) {
+        body.isOsChanged = true;
+      }
+
+      // 3. Kiểm tra lệch mã định danh Phần cứng (Thay mainboard)
+      if (currentHardwareId && oldHardwareId && oldHardwareId !== currentHardwareId) {
+        body.isHardwareChanged = true;
+      }
+
+      // 4. Nếu có biến động, ghi nhận lịch sử định danh cũ vào trường latestInfo
+      if (body.isOsChanged || body.isHardwareChanged) {
+        body.latestInfo = {
+          uuid: deviceOld.uuid || null,
+          isOsChanged: deviceOld.isOsChanged ?? false,
+          isHardwareChanged: deviceOld.isHardwareChanged ?? false,
+          created: deviceOld.created || null
+        };
+      }
     }
 
+    // 5. Tiến hành cập nhật hoặc tạo mới thiết bị (Upsert)
     const device = await Device.findOneAndUpdate(
       query,
       {
@@ -167,6 +193,7 @@ const saveDeviceAndHistory = async (query, body) => {
       }
     );
 
+    // 6. Lưu log phiên quét vào bảng History
     await DeviceHistory.create({
       ...body,
       device: device._id,
@@ -174,7 +201,6 @@ const saveDeviceAndHistory = async (query, body) => {
 
     return device;
   } catch (error) {
-    // Nếu trúng unique index (2 request song song)
     if (error.code === 11000) {
       return Device.findOne(query);
     }
@@ -202,19 +228,28 @@ const createW10 = async (req, res) => {
     body.primaryMac = mac;
     const program = body.program;
 
+    // Trích xuất cặp mã chiến lược nằm bên trong object body.uuid có sẵn của anh
+    const osId = body.uuid?.os;
+    const hardwareId = body.uuid?.hardware;
+
     let deviceQuery;
 
     if (deviceId) {
       deviceQuery = { _id: new ObjectID(deviceId), removed: false };
     } else {
+      // LOGIC KIỂM TRA SONG SONG: Tìm theo uuid.os HOẶC uuid.hardware có sẵn trong DB
       deviceQuery = {
-        'osInfo.serial': serial,
-        // networkInterfaces: {
-        //   $elemMatch: { mac, default: true },
-        // },
-        primaryMac: mac,
         removed: false,
+        $or: [
+          { 'uuid.os': osId },
+          { 'uuid.hardware': hardwareId }
+        ]
       };
+
+      // Phương án dự phòng (Fallback): Nếu vì lý do gì đó Agent gửi lên không có cụm uuid này
+      if (!osId && !hardwareId && serial) {
+        deviceQuery = { 'osInfo.serial': serial, removed: false };
+      }
     }
 
     const existingDevice = await Device.findOne(deviceQuery);
@@ -231,7 +266,7 @@ const createW10 = async (req, res) => {
     return res.status(200).json({
       success: true,
       result,
-      message: 'Device created successfully',
+      message: 'Device processed successfully with native tracking object',
     });
   } catch (error) {
     if (error.name === 'ValidationError') {

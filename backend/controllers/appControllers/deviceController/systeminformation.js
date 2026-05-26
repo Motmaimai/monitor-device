@@ -13,7 +13,7 @@ const systeminformationDevice = async (req, res) => {
     });
 
     axios
-      .get(`http://${network.ip4}:1234/systeminformation`)
+      .get(`http://${network.ip4}:54321/systeminformation`)
       .then(async (response) => {
         const updated = await Model.findOneAndUpdate(
           { _id: req.params.id },

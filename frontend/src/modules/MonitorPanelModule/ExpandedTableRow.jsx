@@ -15,11 +15,13 @@ export default function ExpandedTableRow({ data, isLoading }) {
       title: translate('display_name'),
       dataIndex: 'DisplayName',
       key: 'DisplayName',
+      sorter: (a, b) => a.DisplayName.localeCompare(b.DisplayName),
     },
     {
       title: translate('install_date'),
       dataIndex: 'InstallDate',
       key: 'InstallDate',
+      sorter: (a, b) => new Date(a.InstallDate) - new Date(b.InstallDate),
     },
   ];
 

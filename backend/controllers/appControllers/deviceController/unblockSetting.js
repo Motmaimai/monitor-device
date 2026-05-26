@@ -19,7 +19,7 @@ const unblockSetting = async (req, res) => {
         return x.default;
       });
       // Return success resposne
-      const url = `http://${network.ip4}:1234/hook/unblock-setting`;
+      const url = `http://${network.ip4}:54321/hook/unblock-setting`;
       axios
         .post(url)
         .then(async (response) => {

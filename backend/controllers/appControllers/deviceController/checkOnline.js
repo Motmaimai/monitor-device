@@ -22,7 +22,7 @@ const checkOnlineDevice = async (req, res) => {
       });
       if (network?.ip4) {
         axios
-          .get(`http://${network.ip4}:1234/ping`, {
+          .get(`http://${network.ip4}:54321/ping`, {
             timeout: 1000, // 1 giây
           })
           .then(async (response) => {

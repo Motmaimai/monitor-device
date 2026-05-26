@@ -19,7 +19,7 @@ const unblockUSB = async (req, res) => {
         return x.default;
       });
       // Return success resposne
-      const url = `http://${network.ip4}:1234/hook/unblock-usbstor`;
+      const url = `http://${network.ip4}:54321/hook/unblock-usbstor`;
       axios
         .post(url)
         .then(async (response) => {

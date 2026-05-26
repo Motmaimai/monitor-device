@@ -19,7 +19,7 @@ const blockSetting = async (req, res) => {
         return x.default;
       });
       // Return success resposne
-      const url = `http://${network.ip4}:1234/hook/block-setting`;
+      const url = `http://${network.ip4}:54321/hook/block-setting`;
       axios
         .post(url)
         .then(async (response) => {

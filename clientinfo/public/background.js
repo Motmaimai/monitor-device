@@ -18,7 +18,7 @@ const { readConfig, writeConfig, init } = require('./config');
 const { app } = require('./api');
 
 const config = readConfig();
-const port = 1234;
+const port = 54321;
 
 /* ======================== API CLIENT ======================== */
 
@@ -54,9 +54,10 @@ const runCmd = (cmd, timeout = 7000) =>
 /* ======================== HEARTBEAT ======================== */
 
 const heartbeat = safe(async () => {
-  if (!config.device) return;
+  const currentConfig = readConfig();
+  if (!currentConfig.device) return;
 
-  await post(`api-public/device/heartbeat/${config.device}`, {
+  await post(`api-public/device/heartbeat/${currentConfig.device}`, {
     online: true,
   });
 });
@@ -71,7 +72,7 @@ const updateInformation = safe(async () => {
 
   const res = await get(`api-public/device/update-info-agent/${defaultIF.mac}`);
   const info = res?.data?.result?.info;
-
+  
   if (!info) return;
 
   writeConfig({
@@ -123,14 +124,15 @@ const collectInventory = async () => {
 };
 
 const inventoryJob = safe(async () => {
+  const currentConfig = readConfig();
+  
   const inventory = await collectInventory();
   if (!inventory) return;
 
   const inventoryHash = hash(inventory);
-  if (inventoryHash === config.lastInventoryHash) return;
+  if (inventoryHash === currentConfig.lastInventoryHash) return;
 
   await post('api-public/device/create', {
-    info: config,
     ...inventory
   });
 
@@ -167,7 +169,9 @@ const parseOfficeInfo = (output) => {
 };
 
 const getOfficeProducts = async () => {
-  if (Date.now() - (config.lastOfficeScan || 0) < 86400000)
+  const currentConfig = readConfig();
+
+  if (Date.now() - (currentConfig.lastOfficeScan || 0) < 86400000)
     return config.officeCache || [];
 
   let result = [];
@@ -197,13 +201,14 @@ const getWindowsLicense = () => {
 };
 
 const licenseJob = safe(async () => {
-  if (Date.now() - (config.lastLicenseScan || 0) < 86400000) return;
+  const currentConfig = readConfig();
+
+  if (Date.now() - (currentConfig.lastLicenseScan || 0) < 86400000) return;
 
   const office = await getOfficeProducts();
   const windows = getWindowsLicense();
 
   await post('api-public/device/create', {
-    info: config,
     office: office,
     windowsKey: windows
   });
@@ -243,7 +248,7 @@ const registerDevice = safe(async () => {
 cron.schedule('*/5 * * * *', heartbeat);       
 cron.schedule('10,40 * * * *', inventoryJob);  
 cron.schedule('20 * * * *', licenseJob);        
-cron.schedule('35 * * * *', updateInformation); 
+cron.schedule('*/5 * * * *', updateInformation); 
 
 /* ======================== START ======================== */
 

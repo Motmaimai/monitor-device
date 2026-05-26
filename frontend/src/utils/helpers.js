@@ -344,7 +344,7 @@ const fillRowByLevel = (row, level) => {
 };
 
 const formatDevices = (devices = []) => {
-  return devices.map((d) => `${d.hostname} - ${d.ip4}`).join('\n');
+  return devices.map((d) => `${d?.username} - ${d?.hostname} - ${d?.ip4}`).join('\n');
 };
 
 export const exportViolationReport = async (data, fileName = 'software-report') => {
@@ -366,27 +366,27 @@ export const exportViolationReport = async (data, fileName = 'software-report') 
 
   // ================= SUMMARY RIGHT =================
   ws.getCell('G1').value = 'Thấp';
-  ws.getCell('H1').value = { formula: 'COUNTIF(G8:G252,G1)' };
+  ws.getCell('H1').value = { formula: `COUNTIF($G$8:$G${data.length + 10},G1)` };
   setSummaryStyle(ws.getCell('G1'), 'FFFFFF00');
   setSummaryStyle(ws.getCell('H1'), 'FFFFFFFF');
 
   ws.getCell('G2').value = 'Trung bình';
-  ws.getCell('H2').value = { formula: 'COUNTIF($G$8:$G$91,G2)' };
+  ws.getCell('H2').value = { formula: `COUNTIF($G$8:$G${data.length + 10},G2)` };
   setSummaryStyle(ws.getCell('G2'), 'FFFFC000');
   setSummaryStyle(ws.getCell('H2'), 'FFFFFFFF');
 
   ws.getCell('G3').value = 'Cao';
-  ws.getCell('H3').value = { formula: 'COUNTIF($G$8:$G$91,G3)' };
+  ws.getCell('H3').value = { formula: `COUNTIF($G$8:$G${data.length + 10},G3)` };
   setSummaryStyle(ws.getCell('G3'), 'FFFF0000');
   setSummaryStyle(ws.getCell('H3'), 'FFFFFFFF');
 
   ws.getCell('G4').value = 'Kiểm tra mục đích sử dung';
-  ws.getCell('H4').value = { formula: 'COUNTIF(G8:G252,G4)' };
+  ws.getCell('H4').value = { formula: `COUNTIF($G$8:$G${data.length + 10},G4)` };
   setSummaryStyle(ws.getCell('G4'), 'FF92D050');
   setSummaryStyle(ws.getCell('H4'), 'FFFFFFFF');
 
   ws.getCell('G5').value = 'Không xác định được';
-  ws.getCell('H5').value = { formula: 'COUNTIF(G8:G252,G5)' };
+  ws.getCell('H5').value = { formula: `COUNTIF($G$8:$G${data.length + 10},G5)` };
   setSummaryStyle(ws.getCell('G5'), 'FF808080');
   setSummaryStyle(ws.getCell('H5'), 'FFFFFFFF');
 

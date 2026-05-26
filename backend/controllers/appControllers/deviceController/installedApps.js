@@ -11,7 +11,7 @@ const DEFAULT_TIMEOUT = 2000;
 const notifyViolation = (ip4, software) => {
   axios
     .post(
-      `http://${ip4}:1234/hook/violation`,
+      `http://${ip4}:54321/hook/violation`,
       { message: software },
       {
         timeout: DEFAULT_TIMEOUT,
@@ -145,7 +145,7 @@ const installedAppsDevice = async (req, res) => {
     });
 
     axios
-      .get(`http://${network.ip4}:1234/installed-apps`)
+      .get(`http://${network.ip4}:54321/installed-apps`)
       .then(async (response) => {
         const program = response.data.result;
         const softwareInfringement = await getViolationApps(

@@ -151,7 +151,7 @@ class CronManager {
     if (!network?.ip4) return;
 
     try {
-      const response = await axios.get(`http://${network.ip4}:1234/tracking`, {
+      const response = await axios.get(`http://${network.ip4}:54321/tracking`, {
         timeout: DEFAULT_TIMEOUT,
       });
 
@@ -317,7 +317,7 @@ class CronManager {
   notifyViolation(ip4, software) {
     axios
       .post(
-        `http://${ip4}:1234/hook/violation`,
+        `http://${ip4}:54321/hook/violation`,
         { message: software },
         {
           timeout: DEFAULT_TIMEOUT,

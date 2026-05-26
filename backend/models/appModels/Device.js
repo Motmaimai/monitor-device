@@ -6,6 +6,14 @@ const deviceSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  isOsChanged: {
+    type: Boolean,
+    default: false,
+  },
+  isHardwareChanged: {
+    type: Boolean,
+    default: false,
+  },
   location: {
     type: String,
     default: 'electron',

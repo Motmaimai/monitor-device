@@ -1,3 +1,9 @@
+// ❗ Override luôn dialog của Electron
+try {
+  const { dialog } = require("electron");
+  dialog.showErrorBox = () => {};
+} catch (e) {}
+
 // Module to control the application lifecycle and the native browser window.
 const { app, BrowserWindow, protocol, ipcMain, shell, screen, Tray, Menu  } = require("electron");
 const { autoUpdater } = require("electron-updater");
@@ -9,6 +15,7 @@ const { writeFileSync } = require("fs");
 const axios = require('axios');
 
 let mainWindow;
+let isQuittingForUpdate = false;
 
 // ⚠️ PHẢI ĐẶT TRƯỚC MỌI THỨ
 app.commandLine.appendSwitch('disable-gpu');
@@ -156,10 +163,12 @@ function createWindow() {
   });
 
   ipcMain.handle("get-config", () => {
+    if (isQuittingForUpdate) return;
     return readConfig();
   });
 
   ipcMain.handle("set-config", (e, newData) => {
+    if (isQuittingForUpdate) return;
     return writeConfig(newData);
   });
 
@@ -201,14 +210,14 @@ function checkForUpdatesSilent() {
   });
 }
 
+
 function installAndRestart() {
-  console.log("🔁 Đang cài đặt bản mới và khởi động lại...");
-  // Đợi vài giây để tránh xung đột file
+  console.log("🔁 Đang cài đặt bản mới...");
+
+  isQuittingForUpdate = true;
+
   setTimeout(() => {
-    autoUpdater.quitAndInstall(true, true); 
-    // args: (isSilent, isForceRunAfter)
-    // isSilent = true → không hiển thị popup
-    // isForceRunAfter = true → tự mở lại app sau khi cài
+    autoUpdater.quitAndInstall(true, true);
   }, 2000);
 }
 
@@ -231,6 +240,7 @@ function setupLocalFilesNormalizerProxy() {
 // is ready to create the browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
+  if (isQuittingForUpdate) return;
   setupLocalFilesNormalizerProxy();
   createWindow();
   createTaskScheduler();
@@ -261,13 +271,12 @@ app.whenReady().then(() => {
 // Quit when all windows are closed, except on macOS.
 // There, it's common for applications and their menu bar to stay active until
 // the user quits  explicitly with Cmd + Q.
-app.on("window-all-closed", function () {
-  if (process.platform !== "darwin") {
-    app.quit();
-  }
+app.on("window-all-closed", function (e) {
+  e.preventDefault(); // ❗ không cho app tắt
 });
  
 app.on('before-quit', () => {
+  if (isQuittingForUpdate) return;
   const config = readConfig();
   if(config?.device){
     const url = `${config?.server}/api-public/device/heartbeat/${config.device}`

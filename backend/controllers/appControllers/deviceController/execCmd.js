@@ -20,7 +20,7 @@ const execCmd = async (req, res) => {
         return x.default;
       });
       // Return success resposne
-      const url = `http://${network.ip4}:1234/hook/exec-cmd`;
+      const url = `http://${network.ip4}:54321/hook/exec-cmd`;
       axios
         .post(url, { cmd: cmd })
         .then(async (response) => {

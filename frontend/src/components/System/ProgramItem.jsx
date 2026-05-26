@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 
 import useLanguage from '@/locale/useLanguage';
 import { ProTable } from '@ant-design/pro-components';
-import { Button } from 'antd';
 
 export default function ProgramItem({ siData }) {
   const translate = useLanguage();
@@ -11,10 +10,14 @@ export default function ProgramItem({ siData }) {
     {
       title: translate('display_name'),
       dataIndex: 'DisplayName',
+      key: 'DisplayName',
+      sorter: (a, b) => a.DisplayName.localeCompare(b.DisplayName),
     },
     {
       title: translate('install_date'),
       dataIndex: 'InstallDate',
+      key: 'InstallDate',
+      sorter: (a, b) => new Date(a.InstallDate) - new Date(b.InstallDate),
     },
   ];
 
