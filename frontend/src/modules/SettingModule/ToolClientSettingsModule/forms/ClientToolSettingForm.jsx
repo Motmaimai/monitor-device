@@ -16,6 +16,17 @@ export default function ClientToolSettingForm() {
       >
         <Input autoComplete="off" />
       </Form.Item>
+      <Form.Item
+        label={translate('password-device')}
+        name="password_device"
+        rules={[
+          {
+            required: true,
+          },
+        ]}
+      >
+        <Input autoComplete="off" />
+      </Form.Item>
     </>
   );
 }

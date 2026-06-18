@@ -10,8 +10,8 @@ export default function ToolClientSettingsModule({ config }) {
   return (
     <UpdateSettingModule config={config}>
       <SetingsSection
-        title={translate('client-password')}
-        description={translate('client-password')}
+        title={translate('client')}
+        description={translate('client-setting')}
       >
         <ClientToolSettingForm />
       </SetingsSection>

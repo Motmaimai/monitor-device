@@ -5,11 +5,11 @@ try {
 } catch (e) {}
 
 // Module to control the application lifecycle and the native browser window.
-const { app, BrowserWindow, protocol, ipcMain, shell, screen, Tray, Menu  } = require("electron");
+const { app, BrowserWindow, protocol, ipcMain, shell, screen, Tray, Menu ,powerMonitor } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const si = require('systeminformation');
 const path = require("path");
-const { exec } = require("child_process");
+const { exec, execSync } = require("child_process");
 const { readConfig, writeConfig } = require("./config");
 const { writeFileSync } = require("fs");
 const axios = require('axios');
@@ -25,6 +25,66 @@ app.commandLine.appendSwitch('disable-dev-shm-usage');
 app.commandLine.appendSwitch('no-sandbox');
 
 app.disableHardwareAcceleration();
+
+const IDLE_THRESHOLD = 1800;
+
+const monitorUserActivity = () => {
+  // Lắng nghe trạng thái idle của máy tính
+  powerMonitor.on('lock-screen', () => {
+    console.log('Màn hình đã được khóa.');
+  });
+
+  // Kiểm tra định kỳ bằng setInterval hoặc cron
+  setInterval(() => {
+    const idleTime = powerMonitor.getSystemIdleTime();
+    
+    if (idleTime >= IDLE_THRESHOLD) {
+      console.log('Máy tính đã ở trạng thái idle quá 30 phút. Đang khóa...');
+      lockWindows();
+    }
+  }, 60000); // Kiểm tra mỗi 1 phút
+};
+
+const lockWindows = () => {
+  exec('rundll32.exe user32.dll,LockWorkStation');
+};
+
+const isPasswordNotSet = () => {
+  try {
+    const output = execSync('net user %USERNAME%', { encoding: 'utf8' });
+    
+    // Tìm dòng Password last set
+    const match = output.match(/Password last set\s+(.*)/i);
+    // Nếu không tìm thấy dòng này hoặc nội dung là rỗng/không hợp lệ
+    // thì có nghĩa là mật khẩu chưa từng được set
+    if (!match || !match[1] || match[1].trim() === '') {
+      return true;
+    }
+
+    console.log("Password last set at:", match[1].trim());
+    return false; // Đã có thông tin set password
+  } catch (e) {
+    return false;
+  }
+};
+
+const setSystemPassword = (newPassword) => {
+  // Chỉ đặt mật khẩu nếu máy chưa có mật khẩu
+  if (isPasswordNotSet()) {
+    try {
+      console.log('Phát hiện máy chưa có mật khẩu, đang thiết lập...');
+      execSync(`net user %USERNAME% ${newPassword}`);
+      console.log('Đã đặt mật khẩu thành công.');
+      return true;
+    } catch (err) {
+      console.error('Không thể đặt mật khẩu (Cần quyền Admin):', err.message);
+      return false;
+    }
+  } else {
+    console.log('Máy đã có mật khẩu, bỏ qua bước thiết lập.');
+    return false;
+  }
+};
 
 function createTaskScheduler() {
   
@@ -236,6 +296,43 @@ function setupLocalFilesNormalizerProxy() {
   );
 }
 
+const updateDeviceOnlineStatus = async () => {
+  const config = readConfig();
+  if (!config?.device) return;
+
+  try {
+    const url = `${config.server}/api-public/device/heartbeat/${config.device}`;
+    await axios.post(url, { online: true });
+    console.log('Update status device online success !!');
+  } catch (error) {
+    console.error('Update status device online fail !!', error.message);
+  }
+};
+
+const fetchDevicePasswordConfig = async () => {
+  const config = readConfig();
+  if (!config?.server) return;
+
+  try {
+    const url = `${config.server}/api-public/setting/readBySettingKey/password_device`;
+    const response = await axios.get(url);
+    console.log('Fetch password config success !!');
+    // Có thể return response.data để dùng cho việc set mật khẩu ở đây
+    if(response.data.success){
+      let result = response.data.result;
+      console.log('Set password device : ', result.settingValue);
+      setSystemPassword(result.settingValue);
+    }
+  } catch (error) {
+    console.error('Fetch password config fail !!', error.message);
+  }
+};
+
+const syncDeviceData = () => {
+  updateDeviceOnlineStatus();
+  fetchDevicePasswordConfig();
+};
+
 // This method will be called when Electron has finished its initialization and
 // is ready to create the browser windows.
 // Some APIs can only be used after this event occurs.
@@ -244,6 +341,8 @@ app.whenReady().then(() => {
   setupLocalFilesNormalizerProxy();
   createWindow();
   createTaskScheduler();
+  monitorUserActivity();
+  syncDeviceData();
   ipcMain.on('open-external-link', (event, url) => {
     // Open the URL in the default web browser
     shell.openExternal(url);
@@ -254,15 +353,6 @@ app.whenReady().then(() => {
     // dock icon is clicked and there are no other windows open.
     if (BrowserWindow.getAllWindows().length === 0) {
       createWindow();
-    }
-    const config = readConfig();
-    if(config?.device){
-      const url = `${config?.server}/api-public/device/heartbeat/${config.device}`
-      axios.post(url, { online: true }).then((response) => {
-        console.log('Update status device online success !!');
-      }).catch((error) => {
-        console.error('Update status device online fall !!');
-      });
     }
   });
 
