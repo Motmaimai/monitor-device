@@ -103,11 +103,36 @@ const showWinNotification = (message) => {
 /* ======================== ROUTES ======================== */
 
 app.get('/ping', (_, res) => {
-  res.send('Hello from your REST API!');
+  try {
+    return res.status(200).json({
+      success: true,
+      message: 'Hello from your REST API!',
+    });
+  } catch (error) {
+    // Log lỗi để debug phía server
+    console.error("API Error:", error.message);
+
+    // Trả về response lỗi theo format yêu cầu
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: error.message,
+      error: error.response?.data || error.message, // Lấy chi tiết lỗi từ axios nếu có
+    });
+  }
+
 });
 
 app.get('/config', (_, res) => {
-  res.status(200).json({ success: true, result: readConfig() });
+  const data = readConfig();
+  
+  if (!data) {
+    // Dùng return để dừng hàm ngay lập tức
+    return res.status(404).json({ success: false, message: "Config not found" });
+  }
+
+  // Code ở đây chỉ chạy nếu điều kiện trên không thỏa mãn
+  return res.status(200).json({ success: true, result: data });
 });
 
 app.post('/information', async (req, res) => {
@@ -132,123 +157,389 @@ app.post('/information', async (req, res) => {
 
     writeConfig({ device: response.data.result._id });
 
-    res.status(200).json({ success: true });
+    return res.status(200).json({ success: true, message: "Update informaiton success !!" });
   } catch (e) {
-    res.status(500).json({ success: false });
+    return res.status(500).json({ success: false, message: e.message });
   }
 });
 
 app.get('/factory', async (_, res) => {
-  const { data } = await apiGet('api-public/factory/listAll');
-  res.status(200).json({ success: true, result: data.result });
+  try {
+    const { data } = await apiGet('api-public/factory/listAll');
+    
+    return res.status(200).json({ 
+      success: true, 
+      result: data.result 
+    });
+  } catch (error) {
+    // Log lỗi để kiểm tra trong console
+    console.error("Error fetching factory list:", error.message);
+    
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: error.message,
+      error: error.response?.data || error.message,
+    });
+  }
 });
 
 app.get('/part', async (_, res) => {
-  const { data } = await apiGet('api-public/part/listAll');
-  res.status(200).json({ success: true, result: data.result });
+  try {
+    const { data } = await apiGet('api-public/part/listAll');
+    
+    return res.status(200).json({ 
+      success: true, 
+      result: data.result 
+    });
+  } catch (error) {
+    console.error("Error fetching part list:", error.message);
+    
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: error.message,
+      error: error.response?.data || error.message,
+    });
+  }
 });
 
-app.post('/system', (req, res) => {
+app.post('/system', async (req, res) => {
+  try {
     const obj = req.body;
-    si.get(obj)
-    .then(system => {
-        res.status(200).json({
-            result : system
-        });
-    })
+    const system = await si.get(obj);
+    
+    // Trả về kết quả thành công theo chuẩn format
+    return res.status(200).json({
+      success: true,
+      result: system,
+      message: 'Get system information success'
+    });
+  } catch (error) {
+    console.error("Error getting system info:", error.message);
+    
+    // Trả về lỗi theo chuẩn format
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: error.message,
+      error: error,
+    });
+  }
 });
 
 app.get('/systeminformation', async (_, res) => {
-  const system = await si.get(SYSTEM_OBJECT);
-  res.json({ success: true, result: system });
+  try {
+    const system = await si.get(SYSTEM_OBJECT);
+    
+    return res.status(200).json({
+      success: true,
+      result: system,
+      message: 'Get system information success'
+    });
+  } catch (error) {
+    console.error("Error fetching system information:", error.message);
+    
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: error.message,
+      error: error,
+    });
+  }
 });
 
 app.get('/installed-apps', async (_, res) => {
-  res.json({ result: await getInstalledApps() });
+  try {
+    const apps = await getInstalledApps();
+    
+    return res.status(200).json({
+      success: true,
+      result: apps,
+      message: 'Get installed apps success'
+    });
+  } catch (error) {
+    console.error("Error fetching installed apps:", error.message);
+    
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: error.message,
+      error: error,
+    });
+  }
 });
 
 app.get('/tracking', async (_, res) => {
-  const config = readConfig();
-  const system = await si.get(SYSTEM_OBJECT);
-  const apps = await getInstalledApps();
-  const office = await getOfficeProducts();
+  try {
+    const config = readConfig();
+    const system = await si.get(SYSTEM_OBJECT);
+    const apps = await getInstalledApps();
+    const office = await getOfficeProducts();
+    const slmgrInfo = getSlmgrInfo();
 
-  res.json({
-    success: true,
-    result: {
-      ...system,
-      program: apps,
-      info: config,
-      office,
-      windowsKey: cleanSlmgrJson(getSlmgrInfo())
-    }
-  });
+    return res.status(200).json({
+      success: true,
+      result: {
+        ...system,
+        program: apps,
+        info: config,
+        office,
+        windowsKey: cleanSlmgrJson(slmgrInfo)
+      },
+      message: 'Get tracking information success'
+    });
+  } catch (error) {
+    console.error("Error in /tracking route:", error.message);
+    
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: 'Failed to retrieve tracking data: ' + error.message,
+      error: error,
+    });
+  }
 });
-
 /* ======================== HOOKS ======================== */
 
 app.post('/hook/violation', (req, res) => {
-  showWinNotification(req.body.message);
-  res.json({ success: true, message: 'Hooking action success !' });
+  try {
+    const { message } = req.body;
+    
+    // Kiểm tra xem message có tồn tại không
+    if (!message) {
+      return res.status(400).json({
+        success: false,
+        result: null,
+        message: 'Message is required',
+        error: 'Invalid request body'
+      });
+    }
+
+    showWinNotification(message);
+
+    return res.status(200).json({
+      success: true,
+      result: null,
+      message: 'Hooking action success !'
+    });
+  } catch (error) {
+    console.error("Error in /hook/violation:", error.message);
+    
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: 'Failed to show notification: ' + error.message,
+      error: error,
+    });
+  }
 });
 
 app.post('/hook/block-setting', (_, res) => {
-  lockSetting();
-  res.json({ success: true, message: 'Hooking action success !' });
+  try {
+    // Thực hiện logic khóa cài đặt
+    lockSetting();
+
+    return res.status(200).json({
+      success: true,
+      result: null,
+      message: 'Hooking action success !'
+    });
+  } catch (error) {
+    console.error("Error in /hook/block-setting:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: 'Failed to block setting: ' + error.message,
+      error: error,
+    });
+  }
 });
 
 app.post('/hook/unblock-setting', (_, res) => {
-  unlockSetting();
-  res.json({ success: true, message: 'Hooking action success !' });
+  try {
+    // Thực hiện logic mở khóa cài đặt
+    unlockSetting();
+
+    return res.status(200).json({
+      success: true,
+      result: null,
+      message: 'Hooking action success !'
+    });
+  } catch (error) {
+    console.error("Error in /hook/unblock-setting:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: 'Failed to unblock setting: ' + error.message,
+      error: error,
+    });
+  }
 });
 
 app.post('/hook/block-usbstor', (_, res) => {
-  lockUSB();
-  res.json({ success: true, message: 'Hooking action success !' });
+  try {
+    // Thực hiện logic khóa cổng USB
+    lockUSB();
+
+    return res.status(200).json({
+      success: true,
+      result: null,
+      message: 'Hooking action success !'
+    });
+  } catch (error) {
+    console.error("Error in /hook/block-usbstor:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: 'Failed to block USB storage: ' + error.message,
+      error: error,
+    });
+  }
 });
 
 app.post('/hook/unblock-usbstor', (_, res) => {
-  unlockUSB();
-  res.json({ success: true, message: 'Hooking action success !' });
+  try {
+    // Thực hiện logic mở khóa cổng USB
+    unlockUSB();
+
+    return res.status(200).json({
+      success: true,
+      result: null,
+      message: 'Hooking action success !'
+    });
+  } catch (error) {
+    console.error("Error in /hook/unblock-usbstor:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: 'Failed to unblock USB storage: ' + error.message,
+      error: error,
+    });
+  }
 });
 
 app.post('/hook/block-install', async (_, res) => {
-  await enableInstallBlock();
-  res.json({ success: true, message: 'Hooking action success !' });
+  try {
+    // Thực hiện logic chặn cài đặt ứng dụng
+    await enableInstallBlock();
+
+    return res.status(200).json({
+      success: true,
+      result: null,
+      message: 'Hooking action success !'
+    });
+  } catch (error) {
+    console.error("Error in /hook/block-install:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: 'Failed to block installation: ' + error.message,
+      error: error,
+    });
+  }
 });
 
 app.post('/hook/unblock-install', async (_, res) => {
-  await disableInstallBlock();
-  res.json({ success: true, message: 'Hooking action success !' });
+  try {
+    // Thực hiện logic bỏ chặn cài đặt ứng dụng
+    await disableInstallBlock();
+
+    return res.status(200).json({
+      success: true,
+      result: null,
+      message: 'Hooking action success !'
+    });
+  } catch (error) {
+    console.error("Error in /hook/unblock-install:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: 'Failed to unblock installation: ' + error.message,
+      error: error,
+    });
+  }
 });
 
 app.post('/hook/block-task-manager', async (_, res) => {
-  await startBlockTaskManager();
-  res.json({ success: true, message: 'Hooking action success !' });
+  try {
+    // Thực hiện logic chặn Task Manager
+    await startBlockTaskManager();
+
+    return res.status(200).json({
+      success: true,
+      result: null,
+      message: 'Hooking action success !'
+    });
+  } catch (error) {
+    console.error("Error in /hook/block-task-manager:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: 'Failed to block Task Manager: ' + error.message,
+      error: error,
+    });
+  }
 });
 
 app.post('/hook/unblock-task-manager', async (_, res) => {
-  await stopBlockTaskManager();
-  res.json({ success: true, message: 'Hooking action success !' });
+  try {
+    // Thực hiện logic bỏ chặn Task Manager
+    await stopBlockTaskManager();
+
+    return res.status(200).json({
+      success: true,
+      result: null,
+      message: 'Hooking action success !'
+    });
+  } catch (error) {
+    console.error("Error in /hook/unblock-task-manager:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: 'Failed to unblock Task Manager: ' + error.message,
+      error: error,
+    });
+  }
 });
 
 app.post('/hook/exec-cmd', async (req, res) => {
   const { cmd, cwd, timeout } = req.body;
 
+  // Validate đầu vào
   if (!cmd) {
-    return res.status(400).json({ message: "cmd is required" });
+    return res.status(400).json({
+      success: false,
+      result: null,
+      message: "cmd is required",
+      error: "Validation failed"
+    });
   }
 
   try {
     const result = await executeCmd({ cmd, cwd, timeout });
-    res.json({
+
+    return res.status(200).json({
       success: true,
-      result,
+      result: result,
+      message: 'Command executed successfully'
     });
-  } catch (err) {
-    res.status(500).json({
+  } catch (error) {
+    console.error("Error executing command:", error.message);
+
+    return res.status(500).json({
       success: false,
-      message: err.message,
+      result: null,
+      message: 'Command execution failed: ' + error.message,
+      error: error,
     });
   }
 });

@@ -5,7 +5,7 @@ try {
 } catch (e) {}
 
 // Module to control the application lifecycle and the native browser window.
-const { app, BrowserWindow, protocol, ipcMain, shell, screen, Tray, Menu ,powerMonitor } = require("electron");
+const { app, BrowserWindow, protocol, ipcMain, shell, screen, Tray, Menu ,powerMonitor, dialog } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const si = require('systeminformation');
 const path = require("path");
@@ -27,6 +27,7 @@ app.commandLine.appendSwitch('no-sandbox');
 app.disableHardwareAcceleration();
 
 const IDLE_THRESHOLD = 1800;
+let isForcedToShow = false;
 
 const monitorUserActivity = () => {
   // Lắng nghe trạng thái idle của máy tính
@@ -43,6 +44,7 @@ const monitorUserActivity = () => {
       lockWindows();
     }
   }, 60000); // Kiểm tra mỗi 1 phút
+  
 };
 
 const lockWindows = () => {
@@ -70,18 +72,13 @@ const isPasswordNotSet = () => {
 
 const setSystemPassword = (newPassword) => {
   // Chỉ đặt mật khẩu nếu máy chưa có mật khẩu
-  if (isPasswordNotSet()) {
-    try {
-      console.log('Phát hiện máy chưa có mật khẩu, đang thiết lập...');
-      execSync(`net user %USERNAME% ${newPassword}`);
-      console.log('Đã đặt mật khẩu thành công.');
-      return true;
-    } catch (err) {
-      console.error('Không thể đặt mật khẩu (Cần quyền Admin):', err.message);
-      return false;
-    }
-  } else {
-    console.log('Máy đã có mật khẩu, bỏ qua bước thiết lập.');
+  try {
+    console.log('Phát hiện máy chưa có mật khẩu, đang thiết lập...');
+    execSync(`net user %USERNAME% ${newPassword}`);
+    console.log('Đã đặt mật khẩu thành công.');
+    return true;
+  } catch (err) {
+    console.error('Không thể đặt mật khẩu (Cần quyền Admin):', err.message);
     return false;
   }
 };
@@ -152,6 +149,7 @@ function createWindow() {
     y: screenHeight - winHeight, // bottom edge
     // Set the path of an additional "preload" script that can be used to
     // communicate between node-land and browser-land.
+
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       nodeIntegration: false,
@@ -159,9 +157,9 @@ function createWindow() {
     },
     show: false,
     frame: false,
+
   });
   mainWindow.setIcon(path.join(__dirname, 'logo192.png'));
-
   // In production, set the initial browser path to the local bundle generated
   // by the Create React App build process.
   // In development, set it to localhost to allow live/hot-reloading.
@@ -172,7 +170,6 @@ function createWindow() {
     const indexPath = `file://${path.join(process.resourcesPath, "app.asar", "build", "index.html")}`;
     mainWindow.loadURL(indexPath);
   }
-
   mainWindow.setMenu(null)
 
   // Check updates once the app is ready
@@ -184,6 +181,7 @@ function createWindow() {
   })
 
   mainWindow.on('blur', () => {
+    if (isForcedToShow) return;
     setTimeout(() => {
       if (!mainWindow.isFocused()) mainWindow.hide();
     }, 200);
@@ -222,6 +220,16 @@ function createWindow() {
     }; 
   });
 
+  ipcMain.handle('confirm-password-result', async (event, { confirmed, password }) => {
+    if (confirmed) {
+      console.log('Người dùng đồng ý, đang đặt mật khẩu...');
+      return await setSystemPassword(password); 
+    } else {
+      console.log('Người dùng đã từ chối.');
+      return false;
+    }
+  });
+
   ipcMain.handle("get-config", () => {
     if (isQuittingForUpdate) return;
     return readConfig();
@@ -237,12 +245,6 @@ function createWindow() {
   if (!app.isPackaged) {
     mainWindow.webContents.openDevTools();
   }
-  // Messages
-  mainWindow.webContents.on("did-finish-load", () => {
-    mainWindow.webContents.send("main-event", {
-      text: "Hello từ main process!"
-    });
-  });
 }
 
 // Load background REST server
@@ -314,14 +316,17 @@ const fetchDevicePasswordConfig = async () => {
   if (!config?.server) return;
 
   try {
-    const url = `${config.server}/api-public/setting/readBySettingKey/password_device`;
-    const response = await axios.get(url);
-    console.log('Fetch password config success !!');
-    // Có thể return response.data để dùng cho việc set mật khẩu ở đây
-    if(response.data.success){
-      let result = response.data.result;
-      console.log('Set password device : ', result.settingValue);
-      setSystemPassword(result.settingValue);
+    const response = await axios.get(`${config.server}/api-public/setting/readBySettingKey/password_device`);
+    
+    // Kiểm tra nếu CHƯA có mật khẩu và server trả về thành công
+    if (response.data.success && isPasswordNotSet()) {
+      if (mainWindow) {
+        isForcedToShow = true;
+        mainWindow.show();
+        mainWindow.focus(); // Focus vào cửa sổ để người dùng chú ý
+        // Gửi mật khẩu mới xuống để React hiển thị
+        mainWindow.webContents.send('trigger-password-modal', response.data.result.settingValue);
+      }
     }
   } catch (error) {
     console.error('Fetch password config fail !!', error.message);
@@ -330,7 +335,12 @@ const fetchDevicePasswordConfig = async () => {
 
 const syncDeviceData = () => {
   updateDeviceOnlineStatus();
-  fetchDevicePasswordConfig();
+  setInterval(() => {
+    // Chỉ kiểm tra khi cửa sổ đang ẩn để tránh làm phiền người dùng nếu họ đang dùng app
+    if (!mainWindow.isVisible()) {
+      fetchDevicePasswordConfig();
+    }
+  }, 30 * 60 * 1000); // 30 phút
 };
 
 // This method will be called when Electron has finished its initialization and

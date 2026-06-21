@@ -14,5 +14,7 @@ process.once("loaded", () => {
     requestConfig: () => ipcRenderer.invoke("get-config"),
     informationComputer: () => ipcRenderer.invoke("information-computer"),
     updateConfig: (data) => ipcRenderer.invoke("set-config", data),
+    confirmPassword: (data) => ipcRenderer.invoke("confirm-password-result", data),
+    onPasswordTrigger: (callback) => ipcRenderer.on('trigger-password-modal', (event, data) => callback(data)),
   });
 });

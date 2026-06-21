@@ -19,6 +19,9 @@ import request from '../../utils/request';
 const pjson = require('../../../package.json');
 
 const Home = () => {
+    const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+    const [pendingPassword, setPendingPassword] = useState('');
+
     const [loading, setLoading] = useState(false);
     const [connecting, setConnecting] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -131,7 +134,25 @@ const Home = () => {
         });
     }
 
+    const getPasswordDevice = async () => {
+        window.clientAPI.onPasswordTrigger((password) => {
+            setPendingPassword(password);
+            setIsPasswordModalOpen(true);
+        });
+    }
+
+    const handleConfirmPassword = async () => {
+        const success = await window.clientAPI.confirmPassword({ 
+            confirmed: true, 
+            password: pendingPassword 
+        });
+        if (success) {
+            setIsPasswordModalOpen(false);
+        }
+    };
+
     useEffect(() => {
+        getPasswordDevice();
         getInformation();
         getData();
     },[])
@@ -378,6 +399,25 @@ const Home = () => {
             <Modal width={800} title="Information" open={isModalOpen} onCancel={cloneModal} okButtonProps={{ style: { display: 'none' } }}>
                 {html}
             </Modal>
+
+            <Modal 
+                title={<span style={{color: '#faad14'}}>⚠️ Cảnh báo bảo mật</span>}
+                open={isPasswordModalOpen}
+                onCancel={() => setIsPasswordModalOpen(false)}
+                footer={[
+                    <Button key="back" onClick={() => setIsPasswordModalOpen(false)}>
+                        Để sau
+                    </Button>,
+                    <Button key="submit" type="primary" onClick={handleConfirmPassword}>
+                        Đồng ý đặt mật khẩu
+                    </Button>,
+                ]}
+            >
+                <p>Máy tính của bạn hiện chưa có mật khẩu bảo vệ.</p>
+                <p>Hệ thống đề xuất đặt mật khẩu là: <strong>{pendingPassword}</strong></p>
+                <p>Bạn có muốn áp dụng ngay bây giờ?</p>
+            </Modal>
+
         </div>
     )
 }
