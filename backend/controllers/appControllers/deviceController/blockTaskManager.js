@@ -4,58 +4,59 @@ const axios = require('axios');
 
 const blockTaskManager = async (req, res) => {
   try {
-    // Find document by id
-    const result = await Model.findOne({ _id: req.params.id, removed: false });
+    const { id } = req.params;
 
-    // If no results found, return document not found
-    if (!result) {
+    // Tìm thiết bị
+    const device = await Model.findOne({ _id: id, removed: false });
+
+    if (!device) {
       return res.status(404).json({
-        success: true,
+        success: false,
         result: null,
-        message: 'No document found by this id: ' + req.params.id,
+        message: `No document found by this id: ${id}`,
       });
-    } else {
-      const network = result.networkInterfaces.find((x) => {
-        return x.default;
-      });
-      // Return success resposne
-      const url = `http://${network.ip4}:54321/hook/block-task-manager`;
-      axios
-        .post(url)
-        .then(async (response) => {
-          await Model.findByIdAndUpdate(
-            req.params.id,
-            {
-              $set: {
-                'options.blockTaskManager': true,
-              },
-            },
-            {
-              new: true, // trả về document sau khi update
-            }
-          );
-          return res.status(200).json({
-            success: true,
-            result: null,
-            message: 'Block task manager device success : ' + req.params.id,
-          });
-        })
-        .catch((error) => {
-          return res.status(500).json({
-            success: false,
-            result: null,
-            message: error.message,
-            error: error,
-          });
-        });
     }
+
+    // Tìm interface mạng mặc định
+    const network = device.networkInterfaces?.find((x) => x.default);
+    if (!network) {
+      return res.status(400).json({
+        success: false,
+        message: 'No default network interface found for this device.',
+      });
+    }
+
+    // Gọi API sang thiết bị
+    const url = `http://${network.ip4}:54321/hook/block-task-manager`;
+    const response = await axios.post(url);
+
+    // Kiểm tra phản hồi từ thiết bị
+    if (!response.data?.success) {
+      return res.status(500).json({
+        success: false,
+        message: response.data?.message || 'Failed to block task manager on device',
+      });
+    }
+
+    // Cập nhật trạng thái trong database
+    await Model.findByIdAndUpdate(
+      id,
+      { $set: { 'options.blockTaskManager': true } },
+      { new: true }
+    );
+
+    return res.status(200).json({
+      success: true,
+      result: null,
+      message: `Block task manager device success: ${id}`,
+    });
+
   } catch (error) {
-    // Server Error
+    console.error(`Error blocking task manager for device ${req.params.id}:`, error.message);
     return res.status(500).json({
       success: false,
       result: null,
       message: error.message,
-      error: error,
     });
   }
 };

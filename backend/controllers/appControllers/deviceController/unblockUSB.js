@@ -4,59 +4,38 @@ const axios = require('axios');
 
 const unblockUSB = async (req, res) => {
   try {
-    // Find document by id
-    const result = await Model.findOne({ _id: req.params.id, removed: false });
+    const { id } = req.params;
+    const device = await Model.findOne({ _id: id, removed: false });
 
-    // If no results found, return document not found
-    if (!result) {
+    if (!device) {
       return res.status(404).json({
-        success: true,
+        success: false,
         result: null,
-        message: 'No document found by this id: ' + req.params.id,
+        message: `No document found by this id: ${id}`,
       });
-    } else {
-      const network = result.networkInterfaces.find((x) => {
-        return x.default;
-      });
-      // Return success resposne
-      const url = `http://${network.ip4}:54321/hook/unblock-usbstor`;
-      axios
-        .post(url)
-        .then(async (response) => {
-          await Model.findByIdAndUpdate(
-            req.params.id,
-            {
-              $set: {
-                'options.blockUsb': false,
-              },
-            },
-            {
-              new: true, // trả về document sau khi update
-            }
-          );
-          return res.status(200).json({
-            success: true,
-            result: null,
-            message: 'Unblock usbstor device success : ' + req.params.id,
-          });
-        })
-        .catch((error) => {
-          return res.status(500).json({
-            success: false,
-            result: null,
-            message: error.message,
-            error: error,
-          });
-        });
     }
-  } catch (error) {
-    // Server Error
-    return res.status(500).json({
-      success: false,
+
+    const network = device.networkInterfaces?.find((x) => x.default);
+    if (!network) {
+      return res.status(400).json({ success: false, message: 'No network interface' });
+    }
+
+    const url = `http://${network.ip4}:54321/hook/unblock-usbstor`;
+    const response = await axios.post(url);
+
+    if (!response.data?.success) {
+      return res.status(500).json({ success: false, message: response.data?.message });
+    }
+
+    await Model.findByIdAndUpdate(id, { $set: { 'options.blockUsb': false } });
+
+    return res.status(200).json({
+      success: true,
       result: null,
-      message: error.message,
-      error: error,
+      message: `Unblock usbstor device success: ${id}`,
     });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
   }
 };
 

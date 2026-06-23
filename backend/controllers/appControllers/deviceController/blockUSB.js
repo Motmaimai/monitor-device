@@ -4,58 +4,59 @@ const axios = require('axios');
 
 const blockUSB = async (req, res) => {
   try {
-    // Find document by id
-    const result = await Model.findOne({ _id: req.params.id, removed: false });
+    const { id } = req.params;
 
-    // If no results found, return document not found
-    if (!result) {
+    // Tìm thiết bị
+    const device = await Model.findOne({ _id: id, removed: false });
+
+    if (!device) {
       return res.status(404).json({
-        success: true,
+        success: false,
         result: null,
-        message: 'No document found by this id: ' + req.params.id,
+        message: `No document found by this id: ${id}`,
       });
-    } else {
-      const network = result.networkInterfaces.find((x) => {
-        return x.default;
-      });
-      // Return success resposne
-      const url = `http://${network.ip4}:54321/hook/block-usbstor`;
-      axios
-        .post(url)
-        .then(async (response) => {
-          await Model.findByIdAndUpdate(
-            req.params.id,
-            {
-              $set: {
-                'options.blockUsb': true,
-              },
-            },
-            {
-              new: true, // trả về document sau khi update
-            }
-          );
-          return res.status(200).json({
-            success: true,
-            result: null,
-            message: 'Block usbstor device success : ' + req.params.id,
-          });
-        })
-        .catch((error) => {
-          return res.status(500).json({
-            success: false,
-            result: null,
-            message: error.message,
-            error: error,
-          });
-        });
     }
+
+    // Tìm interface mạng mặc định
+    const network = device.networkInterfaces?.find((x) => x.default);
+    if (!network) {
+      return res.status(400).json({
+        success: false,
+        message: 'No default network interface found for this device.',
+      });
+    }
+
+    // Gọi API sang thiết bị
+    const url = `http://${network.ip4}:54321/hook/block-usbstor`;
+    const response = await axios.post(url);
+
+    // Kiểm tra phản hồi từ thiết bị
+    if (!response.data?.success) {
+      return res.status(500).json({
+        success: false,
+        message: response.data?.message || 'Failed to block USB storage on device',
+      });
+    }
+
+    // Cập nhật trạng thái trong database
+    await Model.findByIdAndUpdate(
+      id,
+      { $set: { 'options.blockUsb': true } },
+      { new: true }
+    );
+
+    return res.status(200).json({
+      success: true,
+      result: null,
+      message: `Block USB storage device success: ${id}`,
+    });
+
   } catch (error) {
-    // Server Error
+    console.error(`Error blocking USB for device ${req.params.id}:`, error.message);
     return res.status(500).json({
       success: false,
       result: null,
       message: error.message,
-      error: error,
     });
   }
 };

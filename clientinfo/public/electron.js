@@ -5,7 +5,7 @@ try {
 } catch (e) {}
 
 // Module to control the application lifecycle and the native browser window.
-const { app, BrowserWindow, protocol, ipcMain, shell, screen, Tray, Menu ,powerMonitor, dialog } = require("electron");
+const { app, BrowserWindow, protocol, ipcMain, shell, screen, Tray, Menu ,powerMonitor } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const si = require('systeminformation');
 const path = require("path");
@@ -83,7 +83,7 @@ const setSystemPassword = (newPassword) => {
   }
 };
 
-function createTaskScheduler() {
+const createTaskScheduler = () => {
   
   const old = "ITTeamTrackingToolStart";
 
@@ -136,7 +136,7 @@ function createTaskScheduler() {
   
 }
 
-function createWindow() {
+const createWindow = () => {
   const { width: screenWidth, height: screenHeight } = screen.getPrimaryDisplay().workAreaSize
   
   const winWidth = 500
@@ -189,18 +189,18 @@ function createWindow() {
 
   // Tray menu
   const tray = new Tray(path.join(__dirname, 'logo.ico'));
-  tray.on('double-click', function(e){
+  tray.on('double-click', (e) => {
       mainWindow.show();
   });
 
   tray.setContextMenu(Menu.buildFromTemplate([
     {
-      label: 'Show App', click: function () {
+      label: 'Show App', click: () => {
         mainWindow.show();
       }
     },
     {
-      label: 'Quit', click: function () {
+      label: 'Quit', click: () => {
         app.quit();
       }
     }
@@ -250,7 +250,7 @@ function createWindow() {
 // Load background REST server
 require("./background");
 
-function checkForUpdatesSilent() {
+const checkForUpdatesSilent = () => {
   // Không hiển thị log hay popup
   autoUpdater.autoDownload = true;       // tải ngầm
   autoUpdater.autoInstallOnAppQuit = true; // cài khi app đóng
@@ -273,7 +273,7 @@ function checkForUpdatesSilent() {
 }
 
 
-function installAndRestart() {
+const installAndRestart = () => {
   console.log("🔁 Đang cài đặt bản mới...");
 
   isQuittingForUpdate = true;
@@ -285,7 +285,7 @@ function installAndRestart() {
 
 // Setup a local proxy to adjust the paths of requested files when loading
 // them from the local production bundle (e.g.: local fonts, etc...).
-function setupLocalFilesNormalizerProxy() {
+const setupLocalFilesNormalizerProxy = () => {
   protocol.registerHttpProtocol(
     "file",
     (request, callback) => {
@@ -358,7 +358,7 @@ app.whenReady().then(() => {
     shell.openExternal(url);
   });
 
-  app.on("activate", function () {
+  app.on("activate",  () => {
     // On macOS it's common to re-create a window in the app when the
     // dock icon is clicked and there are no other windows open.
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -371,7 +371,7 @@ app.whenReady().then(() => {
 // Quit when all windows are closed, except on macOS.
 // There, it's common for applications and their menu bar to stay active until
 // the user quits  explicitly with Cmd + Q.
-app.on("window-all-closed", function (e) {
+app.on("window-all-closed", (e) => {
   e.preventDefault(); // ❗ không cho app tắt
 });
  

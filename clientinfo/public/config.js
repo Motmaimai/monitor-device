@@ -3,7 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const pjson = require('../package.json');
 
-function getConfigPath() {
+const getConfigPath = () => {
   try {
   const folder = app.getPath("userData");
   return path.join(folder, "config.json");
@@ -13,7 +13,7 @@ function getConfigPath() {
   }
 }
 
-function readConfig() {
+const readConfig = () => {
   try {
     const configFile = getConfigPath();
     if (!configFile) return null;
@@ -33,7 +33,7 @@ function readConfig() {
   }
 }
 
-function writeConfig(data = {}) {
+const writeConfig = (data = {}) => {
   try {
     const configFile = getConfigPath();
     if (!configFile) return false;
@@ -79,7 +79,7 @@ function writeConfig(data = {}) {
 }
 
 // Khởi tạo config (KHÔNG overwrite)
-function init() {
+const init = () => {
   try {
     const current = readConfig();
 
