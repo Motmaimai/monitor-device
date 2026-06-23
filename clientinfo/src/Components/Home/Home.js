@@ -408,9 +408,9 @@ const Home = () => {
                     <Button key="back" onClick={() => setIsPasswordModalOpen(false)}>
                         Để sau
                     </Button>,
-                    <Button key="submit" type="primary" onClick={handleConfirmPassword}>
-                        Đồng ý đặt mật khẩu
-                    </Button>,
+                    // <Button key="submit" type="primary" onClick={handleConfirmPassword}>
+                    //     Đồng ý đặt mật khẩu
+                    // </Button>,
                 ]}
             >
                 <p>Máy tính của bạn hiện chưa có mật khẩu bảo vệ.</p>

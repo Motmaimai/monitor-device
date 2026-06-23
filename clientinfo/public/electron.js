@@ -351,7 +351,7 @@ app.whenReady().then(() => {
   setupLocalFilesNormalizerProxy();
   createWindow();
   createTaskScheduler();
-  monitorUserActivity();
+  // monitorUserActivity();
   syncDeviceData();
   ipcMain.on('open-external-link', (event, url) => {
     // Open the URL in the default web browser
