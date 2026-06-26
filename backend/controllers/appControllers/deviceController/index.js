@@ -25,6 +25,7 @@ const officeDevice = require('./officeDevice');
 const windowsDevice = require('./windowsDevice');
 const heartbeatDevice = require('./heartbeatDevice');
 const statusDevice = require('./statusDevice');
+const hasPassword = require('./hasPassword');
 
 const blockInstall = require('./blockInstall');
 const blockSetting = require('./blockSetting');
@@ -61,6 +62,7 @@ methods.officeDevice = officeDevice;
 methods.windowsDevice = windowsDevice;
 methods.heartbeatDevice = heartbeatDevice;
 methods.statusDevice = statusDevice;
+methods.hasPassword = hasPassword;
 
 methods.blockInstall = blockInstall;
 methods.blockSetting = blockSetting;

@@ -53,19 +53,56 @@ const lockWindows = () => {
 
 const isPasswordNotSet = () => {
   try {
-    const output = execSync('net user %USERNAME%', { encoding: 'utf8' });
-    
-    // Tìm dòng Password last set
-    const match = output.match(/Password last set\s+(.*)/i);
-    // Nếu không tìm thấy dòng này hoặc nội dung là rỗng/không hợp lệ
-    // thì có nghĩa là mật khẩu chưa từng được set
-    if (!match || !match[1] || match[1].trim() === '') {
-      return true;
-    }
+    let hasProtection = false;
 
-    console.log("Password last set at:", match[1].trim());
-    return false; // Đã có thông tin set password
-  } catch (e) {
+    // 1. Kiểm tra Auto Logon
+    try {
+      const autoLogin = execSync(
+        'reg query "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon" /v AutoAdminLogon',
+        { encoding: 'utf8' }
+      );
+
+      if (/\b0\b/.test(autoLogin)) {
+        hasProtection = true;
+      }
+    } catch {}
+
+    // 2. Kiểm tra Password Last Set
+    try {
+      const userInfo = execSync(
+        `net user ${process.env.USERNAME}`,
+        { encoding: 'utf8' }
+      );
+
+      const match = userInfo.match(/Password last set\s+(.*)/i);
+
+      if (
+        match &&
+        match[1] &&
+        match[1].trim() &&
+        !/never/i.test(match[1])
+      ) {
+        hasProtection = true;
+      }
+    } catch {}
+
+    // 3. Kiểm tra Windows Hello / Passwordless
+    try {
+      const passwordless = execSync(
+        'reg query "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\PasswordLess\\Device"',
+        { encoding: 'utf8' }
+      );
+
+      if (
+        /DevicePasswordLessBuildVersion/i.test(passwordless)
+      ) {
+        hasProtection = true;
+      }
+    } catch {}
+
+    // Không tìm thấy bất kỳ dấu hiệu bảo vệ nào
+    return !hasProtection;
+  } catch {
     return false;
   }
 };
@@ -316,14 +353,18 @@ const fetchDevicePasswordConfig = async () => {
   if (!config?.server) return;
 
   try {
+    const isNoPassword = isPasswordNotSet();
+
+    await axios.post(`${config.server}/api-public/device/has-password/${config.device}`, {
+      hasPassword: !isNoPassword
+    });
+    
     const response = await axios.get(`${config.server}/api-public/setting/readBySettingKey/password_device`);
     
     // Kiểm tra nếu CHƯA có mật khẩu và server trả về thành công
-    if (response.data.success && isPasswordNotSet()) {
+    if (response.data.success && !isNoPassword) {
       if (mainWindow) {
         isForcedToShow = true;
-        mainWindow.show();
-        mainWindow.focus(); // Focus vào cửa sổ để người dùng chú ý
         // Gửi mật khẩu mới xuống để React hiển thị
         mainWindow.webContents.send('trigger-password-modal', response.data.result.settingValue);
       }
@@ -340,7 +381,8 @@ const syncDeviceData = () => {
     if (!mainWindow.isVisible()) {
       fetchDevicePasswordConfig();
     }
-  }, 30 * 60 * 1000); // 30 phút
+  // }, 30 * 60 * 1000); // 30 phút
+  }, 1 * 60 * 1000);
 };
 
 // This method will be called when Electron has finished its initialization and

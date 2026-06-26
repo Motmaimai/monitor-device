@@ -73,6 +73,30 @@ const windowsDevice = async (req, res) => {
             },
           },
           hostname: '$osInfo.hostname',
+          // Chuẩn đoán windows vi phạm
+          diagnostic: {
+            isSuspicious: {
+              $and: [
+                // Chỉ cảnh báo nếu là bản KMS
+                { $regexMatch: { input: { $ifNull: ['$windowsKey.description', ''] }, regex: /VOLUME_KMSCLIENT/i } },
+                {
+                  $or: [
+                    // 1. Cảnh báo nếu URL kích hoạt trỏ về địa chỉ local (thường là máy của trình crack)
+                    { $regexMatch: { input: { $ifNull: ['$windowsKey.use_license_url', ''] }, regex: /127\.0\.0\.1|localhost|192\.168\.|10\./i } },
+                    // 2. Cảnh báo nếu không có URL nào của Microsoft (dấu hiệu bypass)
+                    { $not: { $regexMatch: { input: { $ifNull: ['$windowsKey.use_license_url', ''] }, regex: /microsoft\.com/i } } }
+                  ]
+                }
+              ]
+            },
+            reason: {
+              $concat: [
+                " [KMS Server suspicious: ", 
+                { $ifNull: ['$windowsKey.use_license_url', 'Unknown URL'] }, 
+                "]"
+              ]
+            }
+          }
         },
       },
       // Gom nhóm theo Windows
@@ -91,6 +115,7 @@ const windowsDevice = async (req, res) => {
               last5Key: '$last5Key',
               factory: '$factory',
               part: '$part',
+              diagnostic: '$diagnostic'
             },
           },
         },

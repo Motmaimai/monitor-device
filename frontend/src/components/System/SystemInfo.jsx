@@ -15,6 +15,8 @@ import BluetoothItem from '@/components/System/BluetoothItem';
 import PrintersItem from '@/components/System/PrintersItem';
 import USBItem from '@/components/System/USBItem';
 import ProgramItem from '@/components/System/ProgramItem';
+import WindowsItem from '@/components/System/WindowsItem';
+import OfficeItem from '@/components/System/OfficeItem';
 
 import icon_audio from '@/style/images/menuIcons/audio.png';
 import icon_battery from '@/style/images/menuIcons/battery.png';
@@ -66,6 +68,8 @@ export default function SystemInfo({ systemInfo, position = 'left' }) {
     createTab('printers', translate('printers'), icon_printer, PrintersItem),
     createTab('usb_devices', translate('usb_devices'), icon_usb, USBItem),
     createTab('wifi_network', translate('wifi_network'), icon_wifi, WifiNetworksItem),
+    createTab('windows', translate('windows'), icon_windows, WindowsItem),
+    createTab('office', translate('office'), icon_program, OfficeItem),
   ];
 
   return <Tabs className="system-tabs" tabPosition={position} items={items} />;

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Card, Col, Form, Image, Input, List, Row, Space } from 'antd';
+import { Button, Card, Col, Form, Image, Input, List, Row, Space, Tag } from 'antd';
 import { request } from '@/request';
 import useLanguage from '@/locale/useLanguage';
 import { generate as uniqueId } from 'shortid';
@@ -31,8 +31,6 @@ export default function WindowsList() {
 
   const getData = () => {
     request.get({ entity: 'device/windows-device' }).then((res) => {
-      console.log(res);
-
       const data = res.result.map((x, i) => {
         return {
           ...x,
@@ -72,12 +70,6 @@ export default function WindowsList() {
   const onSubmit = (fieldsValue) => {
     if (fieldsValue?.factory || fieldsValue?.part) {
       setOptions(fieldsValue);
-    }
-  };
-
-  const handleChange = (e) => {
-    if (e.target.value) {
-      setOptions({ ...options, name: e.target.value });
     }
   };
 
@@ -166,12 +158,7 @@ export default function WindowsList() {
       <Card title={translate('search')}>
         <Row gutter={[5, 5]}>
           <Form style={{ width: '100%' }} form={form} layout="inline" onFinish={onSubmit}>
-            <Col className="gutter-row" span={8}>
-              <Form.Item label={translate('app_name')} name="name">
-                <Input placeholder={translate('app_name')} onChange={handleChange} />
-              </Form.Item>
-            </Col>
-            <Col className="gutter-row" span={6}>
+            <Col className="gutter-row" span={10}>
               <Form.Item label={translate('factory')} name="factory">
                 <AutoCompleteAsync
                   disabled={disableFactory}
@@ -184,7 +171,7 @@ export default function WindowsList() {
                 />
               </Form.Item>
             </Col>
-            <Col className="gutter-row" span={6}>
+            <Col className="gutter-row" span={10}>
               <Form.Item label={translate('part')} name="part">
                 <AutoCompleteAsync
                   disabled={disablePart}
@@ -204,7 +191,7 @@ export default function WindowsList() {
                     onClick={() => {
                       form.resetFields();
                       setOptions({});
-                      onSubmit();
+                      getData();
                     }}
                     icon={<ClearOutlined />}
                   >
@@ -253,9 +240,20 @@ export default function WindowsList() {
                 dataSource={record.devices}
                 renderItem={(item) => (
                   <List.Item>
-                    <Link to={`/device/read/${item.deviceId}`}>
-                      {item.hostname} - {item.ip4} : {item.last5Key} - {item.factory} - {item.part}
-                    </Link>
+                    <div style={{ display: 'flex', width: '100%', justifyContent: 'space-between' }}>
+                      <Link to={`/device/monitor/${item.deviceId}`}>
+                        {item.hostname} - {item.ip4} : {item.last5Key} - {item.factory} - {item.part}
+                      </Link>
+                      
+                      {/* Logic hiển thị chuẩn đoán */}
+                      {item.diagnostic?.isSuspicious ? (
+                        <Tag color="volcano" title={item.diagnostic.reason}>
+                          Suspicious
+                        </Tag>
+                      ) : (
+                        <Tag color="green">Genuine</Tag>
+                      )}
+                    </div>
                   </List.Item>
                 )}
               />

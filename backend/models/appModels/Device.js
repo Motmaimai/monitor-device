@@ -6,6 +6,10 @@ const deviceSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  hasPassword: {
+    type: Boolean,
+    default: false, // Mặc định là không có mật khẩu
+  },
   isOsChanged: {
     type: Boolean,
     default: false,

@@ -19,6 +19,7 @@ router.route('/device/read/:id').get(catchErrors(deviceController.read));
 router.route('/device/update-info-agent/:mac').get(catchErrors(deviceController.updateInfoAgent));
 router.route('/device/heartbeat/:id').post(catchErrors(deviceController.heartbeatDevice));
 router.route('/device/status/:id').post(catchErrors(deviceController.statusDevice));
+router.route('/device/has-password/:id').post(catchErrors(deviceController.hasPassword));
 // //_________________________________ API for tool version _____________________
 router.route('/tool-version/last-version').get(catchErrors(toolVersionController.lastVersion));
 // //_________________________________ API for factory _____________________

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Card, Col, Form, Input, List, Row, Space } from 'antd';
+import { Button, Card, Col, Form, Input, List, Row, Space, Tag } from 'antd';
 import { request } from '@/request';
 import useLanguage from '@/locale/useLanguage';
 import { generate as uniqueId } from 'shortid';
@@ -73,12 +73,6 @@ export default function OfficeList() {
     }
   };
 
-  const handleChange = (e) => {
-    if (e.target.value) {
-      setOptions({ ...options, name: e.target.value });
-    }
-  };
-
   const handleSelected = (value, key) => {
     if (key == 'part') {
       setOptions({ ...options, part: value });
@@ -91,6 +85,18 @@ export default function OfficeList() {
     {
       title: translate('productName'),
       dataIndex: 'productName',
+      // Giả sử bạn muốn hiển thị officeName ở cột này hoặc một cột khác
+      render: (text, record) => (
+        <span>
+          {text} 
+          {/* Logic kiểm tra KMS trong officeName của record */}
+          {record.productName && /KMS/i.test(record.productName) && (
+            <Tag color="red" style={{ marginLeft: 8 }}>
+              KMS
+            </Tag>
+          )}
+        </span>
+      ),
     },
     {
       title: translate('count'),
@@ -158,12 +164,7 @@ export default function OfficeList() {
       <Card title={translate('search')}>
         <Row gutter={[5, 5]}>
           <Form style={{ width: '100%' }} form={form} layout="inline" onFinish={onSubmit}>
-            <Col className="gutter-row" span={8}>
-              <Form.Item label={translate('app_name')} name="name">
-                <Input placeholder={translate('app_name')} onChange={handleChange} />
-              </Form.Item>
-            </Col>
-            <Col className="gutter-row" span={6}>
+            <Col className="gutter-row" span={10}>
               <Form.Item label={translate('factory')} name="factory">
                 <AutoCompleteAsync
                   disabled={disableFactory}
@@ -176,7 +177,7 @@ export default function OfficeList() {
                 />
               </Form.Item>
             </Col>
-            <Col className="gutter-row" span={6}>
+            <Col className="gutter-row" span={10}>
               <Form.Item label={translate('part')} name="part">
                 <AutoCompleteAsync
                   disabled={disablePart}
@@ -196,7 +197,7 @@ export default function OfficeList() {
                     onClick={() => {
                       form.resetFields();
                       setOptions({});
-                      onSubmit();
+                      getData();
                     }}
                     icon={<ClearOutlined />}
                   >
@@ -245,7 +246,7 @@ export default function OfficeList() {
                 dataSource={record.devices}
                 renderItem={(item) => (
                   <List.Item>
-                    <Link to={`/device/read/${item.deviceId}`}>
+                    <Link to={`/device/monitor/${item.deviceId}`}>
                       {item.hostname} - {item.ip4} : {item.last5Key} - {item.factory} - {item.part}
                     </Link>
                   </List.Item>
