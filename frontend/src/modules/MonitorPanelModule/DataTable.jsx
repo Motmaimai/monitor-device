@@ -335,7 +335,7 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
             if (devices.success) {
               const dataExcel = devices.result;
               if (dataExcel.length > 0) {
-                exportDevices(dataExcel);
+                exportDevices(dataExcel, `${factory.name}_${part.name}`);
               }
             }
           }

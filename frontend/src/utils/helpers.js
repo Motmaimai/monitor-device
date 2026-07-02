@@ -531,7 +531,7 @@ const formatMemType = (data) => {
   return null;
 };
 
-export async function exportDevices(data) {
+export async function exportDevices(data, fileName = 'device_export') {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('device');
 
@@ -730,5 +730,5 @@ export async function exportDevices(data) {
   // =====================
   const buffer = await wb.xlsx.writeBuffer();
 
-  saveAs(new Blob([buffer]), `device_export_${Date.now()}.xlsx`);
+  saveAs(new Blob([buffer]), `${fileName}_${Date.now()}.xlsx`);
 }
