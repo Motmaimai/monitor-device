@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Alert, Button, Card, Col, Divider, FloatButton, Form, Input, Modal, Result, Row, Select } from 'antd';
+import { Alert, Button, Card, Col, Divider, FloatButton, Form, Input, Modal, Result, Row, Select, message } from 'antd';
 import SystemInfo from '../SystemInfo/SystemInfo';
 import Battery from '../Battery/Battery';
 import Bluetooth from '../Bluetooth/Bluetooth';
@@ -14,13 +14,15 @@ import USB from '../USB/USB';
 import WifiNetworks from '../WifiNetworks/WifiNetworks';
 import OS from '../OS/OS';
 import Config from '../Config/Config';
-import { CloudUploadOutlined, SettingOutlined } from '@ant-design/icons';
+import { CloudUploadOutlined, CopyOutlined, SettingOutlined } from '@ant-design/icons';
 import request from '../../utils/request';
 const pjson = require('../../../package.json');
 
 const Home = () => {
     const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
     const [pendingPassword, setPendingPassword] = useState('');
+
+    const [checkingUpdate, setCheckingUpdate] = useState(false);
 
     const [loading, setLoading] = useState(false);
     const [connecting, setConnecting] = useState(false);
@@ -31,6 +33,22 @@ const Home = () => {
     const [config, setConfig] = useState();
     const [information, setInformation] = useState({});
     const [form] = Form.useForm();
+
+    const handleCheckUpdate = async () => {
+        setCheckingUpdate(true);
+        message.loading({ content: 'Đang kiểm tra phiên bản mới...', key: 'updateCheck' });
+        
+        try {
+            const res = await window.clientAPI.checkUpdate();
+            if (res?.status === 'dev') {
+                message.info({ content: 'Đang ở môi trường chạy thử (Dev Mode)!', key: 'updateCheck', duration: 3 });
+            }
+        } catch (error) {
+            message.error({ content: 'Không thể kiểm tra cập nhật lúc này.', key: 'updateCheck', duration: 3 });
+        } finally {
+            setCheckingUpdate(false);
+        }
+    };
 
     const onFinish = (values) => {
         setLoading(true);
@@ -89,7 +107,7 @@ const Home = () => {
                 setHtml(<OS />);
                 break;
             case 'config':
-                setHtml(<Config />);
+                setHtml(<Config onSuccess={() => setIsModalOpen(false)} />);
                 break;
             default:
                 break;
@@ -151,27 +169,44 @@ const Home = () => {
         }
     };
 
+    const handleCopyIp = () => {
+        if (information?.localIp) {
+            navigator.clipboard.writeText(information.localIp);
+            message.success({ content: 'Đã copy địa chỉ IP!', duration: 2 });
+        }
+    };
+
     useEffect(() => {
         getPasswordDevice();
         getInformation();
         getData();
+        window.clientAPI.requestConfig().then(config => {
+            setConfig(config);
+        });
     },[])
 
     useEffect(() => {
         setLoading(true)
+
         if(config){
             form.setFieldsValue(config);
             setTimeout(() => {
                 setLoading(false)
             }, 3000)
         }
-    },[config])
 
-    useEffect(() => {
-        window.clientAPI.requestConfig().then(config => {
-            setConfig(config);
-        });
-    }, []);
+        if (window.clientAPI?.onUpdateStatus) {
+            window.clientAPI.onUpdateStatus((data) => {
+                if (data.status === 'latest') {
+                    message.success({ content: 'Bạn đang dùng phiên bản mới nhất rồi!', key: 'updateCheck', duration: 3 });
+                } else if (data.status === 'available') {
+                    message.loading({ content: 'Phát hiện bản cập nhật mới, đang tải về ngầm...', key: 'updateCheck' });
+                } else if (data.status === 'downloaded') {
+                    message.success({ content: 'Đã tải xong bản mới! Đang chuẩn bị cập nhật...', key: 'updateCheck', duration: 4 });
+                }
+            });
+        }
+    },[config])
 
     return (
         <div
@@ -197,8 +232,37 @@ const Home = () => {
             >
                 <div className='info-card'>
                     <h1>IT TEAM TRACKING TOOL</h1>
-                    <p>IP : {information?.localIp}</p>
-                    <p>Version : {pjson.version}</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '4px 0' }}>
+                        <span>IP : {information?.localIp || 'N/A'}</span>
+                        {information?.localIp && (
+                            <Button 
+                                type="text" 
+                                size="small" 
+                                icon={<CopyOutlined style={{ color: '#fff' }} />} 
+                                onClick={handleCopyIp}
+                                title="Copy IP"
+                                style={{ padding: '0 4px', height: 'auto' }}
+                            />
+                        )}
+                    </div>
+                    <div style={{ marginTop: '8px' }}>
+                        <Button 
+                            type="dashed" 
+                            size="small" 
+                            loading={checkingUpdate}
+                            onClick={handleCheckUpdate}
+                            style={{ 
+                                color: '#fff', 
+                                borderColor: 'rgba(255, 255, 255, 0.3)', 
+                                background: 'rgba(255, 255, 255, 0.05)',
+                                borderRadius: '12px',
+                                fontSize: '12px'
+                            }}
+                            title="Click để kiểm tra cập nhật mới"
+                        >
+                            Version : {pjson.version}
+                        </Button>
+                    </div>
                 </div>
 
                 <div className='action-card'>

@@ -1,12 +1,3 @@
-/**
- * OPTIMIZED AGENT BACKGROUND
- * Author: Refactored by ChatGPT
- * Strategy:
- * - Heartbeat (light, frequent)
- * - Inventory (heavy, infrequent, hash diff)
- * - License scan (cached)
- */
-
 const axios = require('axios');
 const si = require('systeminformation');
 const cron = require('node-cron');
@@ -110,16 +101,18 @@ const SI_OBJECT = {
   bluetoothDevices: '*',
   printer: '*',
   usb: '*',
-  time: '*',
+  time: '*'
 };
 
 const collectInventory = async () => {
   const system = await si.get(SI_OBJECT);
+  const services = await si.services('*');
   const apps = await getInstalledApps();
 
   return {
     ...system,
-    program: apps
+    program: apps,
+    services: services
   };
 };
 
@@ -132,7 +125,7 @@ const inventoryJob = safe(async () => {
   const inventoryHash = hash(inventory);
   if (inventoryHash === currentConfig.lastInventoryHash) return;
 
-  await post('api-public/device/create', {
+  await post(`api-public/device/inventory/${currentConfig.device}`, {
     ...inventory
   });
 
@@ -208,7 +201,7 @@ const licenseJob = safe(async () => {
   const office = await getOfficeProducts();
   const windows = getWindowsLicense();
 
-  await post('api-public/device/create', {
+  await post(`api-public/device/license/${currentConfig.device}`, {
     office: office,
     windowsKey: windows
   });
@@ -221,6 +214,7 @@ const licenseJob = safe(async () => {
 /* ======================== DEVICE REGISTER ======================== */
 
 const registerDevice = safe(async () => {
+  const currentConfig = readConfig();
   const inventory = await collectInventory();
   if (!inventory) return;
 
@@ -231,7 +225,7 @@ const registerDevice = safe(async () => {
     ...inventory,
     office,
     windows,
-    info: config
+    info: currentConfig
   };
 
   const res = await post('api-public/device/create', payload);
@@ -245,9 +239,10 @@ const registerDevice = safe(async () => {
 
 /* ======================== CRON ======================== */
 
-cron.schedule('*/5 * * * *', heartbeat);       
 cron.schedule('10,40 * * * *', inventoryJob);  
-cron.schedule('20 * * * *', licenseJob);        
+cron.schedule('*/5 * * * *', heartbeat);    
+cron.schedule('20 * * * *', licenseJob);    
+
 cron.schedule('*/5 * * * *', updateInformation); 
 
 /* ======================== START ======================== */

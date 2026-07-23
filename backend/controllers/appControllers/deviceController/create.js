@@ -33,8 +33,8 @@ const notifyViolation = (ip4, software) => {
 const normalizeName = (name = '') => {
   return name
     .toLowerCase()
-    .replace(/\(.*?\)/g, '') // bỏ (x64), (32bit)
-    .replace(/[^\w\s]/g, ' ') // bỏ ký tự đặc biệt
+    .replace(/\(.*?\)/g, '') 
+    .replace(/[^\w\s]/g, ' ') 
     .replace(/\s+/g, ' ')
     .trim();
 };
@@ -177,7 +177,7 @@ const saveDeviceAndHistory = async (query, body) => {
         };
       }
     }
-
+    
     // 5. Tiến hành cập nhật hoặc tạo mới thiết bị (Upsert)
     const device = await Device.findOneAndUpdate(
       query,
@@ -192,7 +192,8 @@ const saveDeviceAndHistory = async (query, body) => {
         new: true,
       }
     );
-
+    console.log(device);
+    
     // 6. Lưu log phiên quét vào bảng History
     await DeviceHistory.create({
       ...body,
@@ -223,7 +224,7 @@ const createW10 = async (req, res) => {
     delete body.info?.device;
 
     const serial = body.osInfo?.serial;
-    const network = body.networkInterfaces.find((n) => n.default);
+    const network = body.networkInterfaces?.find((n) => n.default);
     const { mac, ip4 } = network;
     body.primaryMac = mac;
     const program = body.program;

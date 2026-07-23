@@ -33,19 +33,6 @@ export default function SoftwareList() {
   const [disableFactory, setDisableFactory] = useState(false);
   const [disablePart, setDisablePart] = useState(false);
 
-  const getData = () => {
-    request.get({ entity: 'device/software-device' }).then((res) => {
-      const data = res.result.map((x, i) => {
-        return {
-          ...x,
-          key: i,
-        };
-      });
-      setDataSource(data);
-      setLoading(false);
-    });
-  };
-
   const mapColorLevel = (value) => {
     switch (value) {
       case 'none':

@@ -17,6 +17,7 @@ import USBItem from '@/components/System/USBItem';
 import ProgramItem from '@/components/System/ProgramItem';
 import WindowsItem from '@/components/System/WindowsItem';
 import OfficeItem from '@/components/System/OfficeItem';
+import ServiceItem from '@/components/System/ServiceItem';
 
 import icon_audio from '@/style/images/menuIcons/audio.png';
 import icon_battery from '@/style/images/menuIcons/battery.png';
@@ -55,6 +56,7 @@ export default function SystemInfo({ systemInfo, position = 'left' }) {
   const items = [
     createTab('network_if', translate('network_if'), icon_computer_networks, NetworkInterfacesItem),
     createTab('program', translate('program'), icon_program, ProgramItem),
+    createTab('service', translate('services') || 'Services', icon_program, ServiceItem),
     createTab('system_info', translate('system_info'), icon_system_info, SystemInfoItem),
     createTab('cpu', translate('cpu'), icon_cpu, CPUItem),
     createTab('memory', translate('memory'), icon_ram, MemoryInfoItem),

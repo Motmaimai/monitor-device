@@ -22,8 +22,11 @@ const summaryTopInstallOffice = require('./summaryTopInstallOffice');
 const summarySoftwareViolation = require('./summarySoftwareViolation');
 const summaryDeviceInfringing = require('./summaryDeviceInfringing');
 const officeDevice = require('./officeDevice');
+const serviceDevice = require('./serviceDevice');
 const windowsDevice = require('./windowsDevice');
 const heartbeatDevice = require('./heartbeatDevice');
+const licenseDevice = require('./licenseDevice');
+const inventoryDevice = require('./inventoryDevice');
 const statusDevice = require('./statusDevice');
 const hasPassword = require('./hasPassword');
 
@@ -59,8 +62,11 @@ methods.summaryTopInstallOffice = summaryTopInstallOffice;
 methods.summarySoftwareViolation = summarySoftwareViolation;
 methods.summaryDeviceInfringing = summaryDeviceInfringing;
 methods.officeDevice = officeDevice;
+methods.serviceDevice = serviceDevice;
 methods.windowsDevice = windowsDevice;
 methods.heartbeatDevice = heartbeatDevice;
+methods.licenseDevice = licenseDevice;
+methods.inventoryDevice = inventoryDevice;
 methods.statusDevice = statusDevice;
 methods.hasPassword = hasPassword;
 

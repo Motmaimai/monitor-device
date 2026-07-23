@@ -124,6 +124,9 @@ const deviceHistorySchema = new mongoose.Schema({
   program: {
     type: Object,
   },
+  services: {
+    type: Object,
+  },
   updated: {
     type: Date,
     default: Date.now,

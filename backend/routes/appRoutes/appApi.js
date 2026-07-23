@@ -82,6 +82,9 @@ router
   .route('/device/office-device')
   .get(hasPermission('read'), catchErrors(deviceController.officeDevice));
 router
+  .route('/device/service-device')
+  .get(hasPermission('read'), catchErrors(deviceController.serviceDevice));
+router
   .route('/device/windows-device')
   .get(hasPermission('read'), catchErrors(deviceController.windowsDevice));
 router

@@ -277,6 +277,18 @@ const createWindow = () => {
     return writeConfig(newData);
   });
 
+  ipcMain.handle('check-update', async () => {
+    if (!app.isPackaged) {
+      return { status: 'dev', message: 'Đang ở môi trường Development, không update.' };
+    }
+    try {
+      const result = await autoUpdater.checkForUpdates();
+      return { status: 'checking', result };
+    } catch (error) {
+      return { status: 'error', message: error.message };
+    }
+  });
+
   checkForUpdatesSilent();
   // Automatically open Chrome's DevTools in development mode.
   if (!app.isPackaged) {
@@ -294,30 +306,31 @@ const checkForUpdatesSilent = () => {
 
   autoUpdater.checkForUpdates();
 
-  autoUpdater.on("update-available", () => {
-    console.log("🔄 Có bản cập nhật mới — đang tải ngầm...");
+  autoUpdater.on("update-available", (info) => {
+    if (mainWindow) {
+      mainWindow.webContents.send('update-status', { status: 'available', info });
+    }
+  });
+
+  autoUpdater.on("update-not-available", () => {
+    if (mainWindow) {
+      mainWindow.webContents.send('update-status', { status: 'latest' });
+    }
   });
 
   autoUpdater.on("update-downloaded", async (info) => {
-    console.log("✅ Bản cập nhật đã tải xong, sẽ cài khi thoát ứng dụng.");
-
-    installAndRestart();
+    if (mainWindow) {
+      mainWindow.webContents.send('update-status', { status: 'downloaded', info });
+    }
+    setTimeout(() => {
+      isQuittingForUpdate = true;
+      autoUpdater.quitAndInstall(true, true);
+    }, 3000);
   });
 
   autoUpdater.on("error", (err) => {
     console.error("❌ Lỗi auto update:", err == null ? "unknown" : err.message);
   });
-}
-
-
-const installAndRestart = () => {
-  console.log("🔁 Đang cài đặt bản mới...");
-
-  isQuittingForUpdate = true;
-
-  setTimeout(() => {
-    autoUpdater.quitAndInstall(true, true);
-  }, 2000);
 }
 
 // Setup a local proxy to adjust the paths of requested files when loading

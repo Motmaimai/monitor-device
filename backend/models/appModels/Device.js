@@ -158,6 +158,9 @@ const deviceSchema = new mongoose.Schema({
   program: {
     type: Object,
   },
+  services: {
+    type: Object,
+  },
   number_check: {
     type: Number,
   },

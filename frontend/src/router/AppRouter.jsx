@@ -29,6 +29,7 @@ const SoftwareDevice = lazy(() => import('@/pages/SoftwareDevice'));
 const OfficeDevice = lazy(() => import('@/pages/OfficeDevice'));
 const WindowsDevice = lazy(() => import('@/pages/WindowsDevice'));
 const SoftwareCheck = lazy(() => import('@/pages/SoftwareCheck'));
+const ServiceDevice = lazy(() => import('@/pages/ServiceDevice'));
 const ToolVersion = lazy(() => import('@/pages/ToolVersion'));
 const Factory = lazy(() => import('@/pages/Factory'));
 const Part = lazy(() => import('@/pages/Part'));
@@ -57,6 +58,11 @@ const trackerRouter = [
   {
     path: '/software-device',
     element: <SoftwareDevice />,
+  },
+  // SERVICE DEVICE
+  {
+    path: '/service-device',
+    element: <ServiceDevice />,
   },
   // OFFICE DEVICE
   {
@@ -158,6 +164,11 @@ const adminRouter = [
   {
     path: '/windows-device',
     element: <WindowsDevice />,
+  },
+  // SERVICE DEVICE
+  {
+    path: '/service-device',
+    element: <ServiceDevice />,
   },
   // SOFTWARE CHECK
   {

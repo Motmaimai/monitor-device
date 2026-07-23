@@ -13,6 +13,17 @@ const contextActions = (dispatch) => {
         dispatch({ type: actionTypes.COLLAPSE_NAV_MENU });
       },
     },
+    deviceMenu: {
+      open: () => {
+        dispatch({ type: actionTypes.OPEN_DEVICE_MENU });
+      },
+      close: () => {
+        dispatch({ type: actionTypes.CLOSE_DEVICE_MENU });
+      },
+      collapse: () => {
+        dispatch({ type: actionTypes.COLLAPSE_DEVICE_MENU });
+      },
+    },
     theme: {
       dark: () => {
         dispatch({ type: actionTypes.THEME_DARK });

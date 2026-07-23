@@ -16,5 +16,7 @@ process.once("loaded", () => {
     updateConfig: (data) => ipcRenderer.invoke("set-config", data),
     confirmPassword: (data) => ipcRenderer.invoke("confirm-password-result", data),
     onPasswordTrigger: (callback) => ipcRenderer.on('trigger-password-modal', (event, data) => callback(data)),
+    checkUpdate: () => ipcRenderer.invoke('check-update'),
+    onUpdateStatus: (callback) => ipcRenderer.on('update-status', (event, value) => callback(value)),
   });
 });

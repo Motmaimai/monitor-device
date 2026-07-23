@@ -23,7 +23,6 @@ export default function SortWareCheckModal() {
       const data = softWareModal.action?.data;
 
       setLoading(true);
-      console.log('data : ', softWareModal.action);
 
       if (data) {
         request

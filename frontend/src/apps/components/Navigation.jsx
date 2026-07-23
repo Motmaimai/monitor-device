@@ -18,6 +18,7 @@ import {
   ProjectOutlined,
   ProductOutlined,
   SnippetsOutlined,
+  HddOutlined,
 } from '@ant-design/icons';
 import { useSelector } from 'react-redux';
 import { selectAuth } from '@/redux/auth/selectors';
@@ -87,6 +88,11 @@ function Sidebar({ collapsible }) {
       key: 'software-device',
       icon: <WindowsOutlined />,
       label: <Link to={'/software-device'}>{translate('software-device')}</Link>,
+    },
+    {
+      key: 'service-device',
+      icon: <HddOutlined />,
+      label: <Link to={'/service-device'}>{translate('service-device')}</Link>,
     },
     {
       key: 'office-device',

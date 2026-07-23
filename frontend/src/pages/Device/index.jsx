@@ -12,7 +12,7 @@ import {
   SwapOutlined,
   WindowsOutlined,
 } from '@ant-design/icons';
-import { formatDatetime, formatGB } from '@/utils/helpers';
+import { formatDatetime, formatGB, statusDevice } from '@/utils/helpers';
 import DeviceSearchForm from '@/modules/DeviceModule/Forms/DeviceSearchForm';
 import DeviceRightElement from '@/modules/DeviceModule/RightElement/DeviceRightElement';
 
@@ -222,8 +222,9 @@ export default function Device() {
       align: 'center',
       dataIndex: 'isOnline',
       type: 'hide',
-      render: (text) => {
-        return text == true ? (
+      render: (_, record) => {
+        let onOff = statusDevice(record.isOnline, record.lastSeen);
+        return onOff == true ? (
           <Tag color="green">
             <ApiOutlined />
           </Tag>
