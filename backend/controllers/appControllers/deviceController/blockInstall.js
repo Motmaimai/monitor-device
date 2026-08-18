@@ -31,15 +31,15 @@ const blockInstall = async (req, res) => {
     const response = await axios.post(url);
     
     // Kiểm tra phản hồi từ thiết bị
-    if (!response.data?.success) {
+    if (!response || !response.data?.success) {
       return res.status(500).json({
         success: false,
-        message: response.data?.message || 'Failed to block install on device',
+        message: response?.data?.message || 'Failed to block install on device',
       });
     }
 
     // Cập nhật database
-    await Model.findByIdAndUpdate(
+    const updatedDevice = await Model.findByIdAndUpdate(
       id,
       { $set: { 'options.blockInstall': true } },
       { new: true }
@@ -47,7 +47,7 @@ const blockInstall = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      result: null,
+      result: updatedDevice,
       message: `Block install device success: ${id}`,
     });
 

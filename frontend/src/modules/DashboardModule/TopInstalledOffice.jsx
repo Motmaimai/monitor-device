@@ -1,12 +1,59 @@
-import React, { useEffect, useState } from 'react';
-import { Card, Tag, List, Space, Typography, Progress } from 'antd';
-import { FileExcelOutlined } from '@ant-design/icons';
+import React, { useState } from 'react';
+import { Card, Tag, List, Space, Typography, Progress, Modal, Table } from 'antd';
+import { FileExcelOutlined, DesktopOutlined } from '@ant-design/icons';
 import useLanguage from '@/locale/useLanguage';
 const { Text } = Typography;
 
 export default function TopInstalledOffice({ data }) {
   const maxValue = data.total || 0;
   const translate = useLanguage();
+
+  // State quản lý Modal hiển thị danh sách thiết bị
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedOffice, setSelectedOffice] = useState(null);
+
+  const handleOpenModal = (item) => {
+    setSelectedOffice(item);
+    setIsModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setSelectedOffice(null);
+  };
+
+  // Cột cho bảng hiển thị trong Modal
+  const deviceColumns = [
+    {
+      title: 'Hostname',
+      dataIndex: 'hostname',
+      key: 'hostname',
+      render: (text) => text || 'N/A',
+    },
+    {
+      title: 'IP Address',
+      dataIndex: 'ip4',
+      key: 'ip4',
+      render: (ip) => ip || 'N/A',
+    },
+    {
+      title: 'Username',
+      dataIndex: 'username',
+      key: 'username',
+      render: (text) => text || 'N/A',
+    },
+    {
+      title: 'Factory / Part',
+      key: 'factoryPart',
+      render: (_, record) => `${record.factory || 'N/A'} / ${record.part || 'N/A'}`,
+    },
+    {
+      title: 'Office Key / Info',
+      dataIndex: 'last5Key',
+      key: 'last5Key',
+      render: (key) => key ? `Key: ...${key}` : 'N/A',
+    },
+  ];
 
   return (
     <>
@@ -28,9 +75,14 @@ export default function TopInstalledOffice({ data }) {
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
+                    width: '100%',
                   }}
                 >
-                  <Text strong>
+                  <Text 
+                    strong 
+                    style={{ cursor: 'pointer' }} 
+                    onClick={() => handleOpenModal(item)}
+                  >
                     <span>
                       <FileExcelOutlined style={{ marginRight: 8 }} />
                       {item.officeName}
@@ -41,7 +93,15 @@ export default function TopInstalledOffice({ data }) {
                       )}
                     </span>
                   </Text>
-                  <Text type="secondary">{item.total} devices</Text>
+                  
+                  <Text 
+                    type="secondary" 
+                    style={{ cursor: 'pointer', color: '#1890ff' }}
+                    onClick={() => handleOpenModal(item)}
+                  >
+                    <DesktopOutlined style={{ marginRight: 4 }} />
+                    {item.total} devices
+                  </Text>
                 </Space>
 
                 <Progress percent={Math.round((item.total / maxValue) * 100)} showInfo={false} />
@@ -50,6 +110,23 @@ export default function TopInstalledOffice({ data }) {
           )}
         />
       </Card>
+
+      {/* Modal hiển thị danh sách thiết bị cài Office tương ứng */}
+      <Modal
+        title={`Devices installed: ${selectedOffice?.officeName || ''}`}
+        open={isModalOpen}
+        onCancel={handleCloseModal}
+        footer={null}
+        width={800}
+      >
+        <Table
+          dataSource={selectedOffice?.devices || []}
+          columns={deviceColumns}
+          rowKey="deviceId"
+          pagination={{ pageSize: 20 }}
+          size="small"
+        />
+      </Modal>
     </>
   );
 }

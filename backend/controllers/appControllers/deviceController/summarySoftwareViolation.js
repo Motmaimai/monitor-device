@@ -1,47 +1,8 @@
+const { loadSoftwareChecks, normalizeAppName, matchSoftware } = require('@/utils/softwareHelper');
 const mongoose = require('mongoose');
 const Device = mongoose.model('Device');
 const SoftwareCheck = mongoose.model('SoftwareCheck');
 const ObjectID = require('mongodb').ObjectId;
-
-/* ========================
- * Utils
- * ======================== */
-function normalizeAppName(name = '') {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/\s*v?\d+(\.\d+)*$/, '')
-    .replace(/\s+\(.*\)$/, '')
-    .replace(/[^a-z0-9\s\-\_\.]/g, '')
-    .replace(/\s+/g, ' ');
-}
-
-async function loadSoftwareChecks() {
-  const checks = await SoftwareCheck.find({
-    removed: false,
-    isCheck: true,
-  }).lean();
-
-  return checks.map((c) => ({
-    ...c,
-    normalizedIdentify: normalizeAppName(c.identify),
-  }));
-}
-
-function matchSoftware(appName, softwareChecks) {
-  if (!appName) return null;
-  const normalizedApp = normalizeAppName(appName);
-
-  for (const check of softwareChecks) {
-    if (
-      normalizedApp.includes(check.normalizedIdentify) ||
-      check.normalizedIdentify.includes(normalizedApp)
-    ) {
-      return check;
-    }
-  }
-  return null;
-}
 
 /* ========================
  * API báo cáo

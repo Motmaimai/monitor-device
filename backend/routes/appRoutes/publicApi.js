@@ -22,6 +22,8 @@ router.route('/device/license/:id').post(catchErrors(deviceController.licenseDev
 router.route('/device/inventory/:id').post(catchErrors(deviceController.inventoryDevice));
 router.route('/device/status/:id').post(catchErrors(deviceController.statusDevice));
 router.route('/device/has-password/:id').post(catchErrors(deviceController.hasPassword));
+
+router.route('/device/check-device-nac/:ip').get(catchErrors(deviceController.checkDeviceNAC));
 // //_________________________________ API for tool version _____________________
 router.route('/tool-version/last-version').get(catchErrors(toolVersionController.lastVersion));
 // //_________________________________ API for factory _____________________

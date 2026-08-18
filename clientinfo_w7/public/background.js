@@ -1,12 +1,3 @@
-/**
- * OPTIMIZED AGENT BACKGROUND
- * Author: Refactored by ChatGPT
- * Strategy:
- * - Heartbeat (light, frequent)
- * - Inventory (heavy, infrequent, hash diff)
- * - License scan (cached)
- */
-
 const axios = require('axios');
 const si = require('systeminformation');
 const cron = require('node-cron');
@@ -18,7 +9,7 @@ const { readConfig, writeConfig, init } = require('./config');
 const { app } = require('./api');
 
 const config = readConfig();
-const port = 1234;
+const port = 54321;
 
 /* ======================== API CLIENT ======================== */
 
@@ -54,9 +45,10 @@ const runCmd = (cmd, timeout = 7000) =>
 /* ======================== HEARTBEAT ======================== */
 
 const heartbeat = safe(async () => {
-  if (!config.device) return;
+  const currentConfig = readConfig();
+  if (!currentConfig.device) return;
 
-  await post(`api-public/device/heartbeat/${config.device}`, {
+  await post(`api-public/device/heartbeat/${currentConfig.device}`, {
     online: true,
   });
 });
@@ -71,7 +63,7 @@ const updateInformation = safe(async () => {
 
   const res = await get(`api-public/device/update-info-agent/${defaultIF.mac}`);
   const info = res?.data?.result?.info;
-
+  
   if (!info) return;
 
   writeConfig({
@@ -109,28 +101,31 @@ const SI_OBJECT = {
   bluetoothDevices: '*',
   printer: '*',
   usb: '*',
-  time: '*',
+  time: '*'
 };
 
 const collectInventory = async () => {
   const system = await si.get(SI_OBJECT);
+  const services = await si.services('*');
   const apps = await getInstalledApps();
 
   return {
     ...system,
-    program: apps
+    program: apps,
+    services: services
   };
 };
 
 const inventoryJob = safe(async () => {
+  const currentConfig = readConfig();
+  
   const inventory = await collectInventory();
   if (!inventory) return;
 
   const inventoryHash = hash(inventory);
-  if (inventoryHash === config.lastInventoryHash) return;
+  if (inventoryHash === currentConfig.lastInventoryHash) return;
 
-  await post('api-public/device/create', {
-    info: config,
+  await post(`api-public/device/inventory/${currentConfig.device}`, {
     ...inventory
   });
 
@@ -167,7 +162,9 @@ const parseOfficeInfo = (output) => {
 };
 
 const getOfficeProducts = async () => {
-  if (Date.now() - (config.lastOfficeScan || 0) < 86400000)
+  const currentConfig = readConfig();
+
+  if (Date.now() - (currentConfig.lastOfficeScan || 0) < 86400000)
     return config.officeCache || [];
 
   let result = [];
@@ -197,13 +194,14 @@ const getWindowsLicense = () => {
 };
 
 const licenseJob = safe(async () => {
-  if (Date.now() - (config.lastLicenseScan || 0) < 86400000) return;
+  const currentConfig = readConfig();
+
+  if (Date.now() - (currentConfig.lastLicenseScan || 0) < 86400000) return;
 
   const office = await getOfficeProducts();
   const windows = getWindowsLicense();
 
-  await post('api-public/device/create', {
-    info: config,
+  await post(`api-public/device/license/${currentConfig.device}`, {
     office: office,
     windowsKey: windows
   });
@@ -216,6 +214,7 @@ const licenseJob = safe(async () => {
 /* ======================== DEVICE REGISTER ======================== */
 
 const registerDevice = safe(async () => {
+  const currentConfig = readConfig();
   const inventory = await collectInventory();
   if (!inventory) return;
 
@@ -226,7 +225,7 @@ const registerDevice = safe(async () => {
     ...inventory,
     office,
     windows,
-    info: config
+    info: currentConfig
   };
 
   const res = await post('api-public/device/create', payload);
@@ -240,10 +239,11 @@ const registerDevice = safe(async () => {
 
 /* ======================== CRON ======================== */
 
-cron.schedule('*/5 * * * *', heartbeat);       
 cron.schedule('10,40 * * * *', inventoryJob);  
-cron.schedule('20 * * * *', licenseJob);        
-cron.schedule('35 * * * *', updateInformation); 
+cron.schedule('*/5 * * * *', heartbeat);    
+cron.schedule('20 * * * *', licenseJob);    
+
+cron.schedule('*/5 * * * *', updateInformation); 
 
 /* ======================== START ======================== */
 

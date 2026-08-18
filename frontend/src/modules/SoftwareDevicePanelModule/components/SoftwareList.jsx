@@ -13,13 +13,32 @@ import {
   WindowsOutlined,
 } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
-import iconSoftware from '@/utils/iconSoftware';
 import defaultIcon from '@/style/images/softwareIcons/default.png';
 import { ProTable } from '@ant-design/pro-components';
 import AutoCompleteAsync from '@/components/AutoCompleteAsync';
 import { useSelector } from 'react-redux';
 import { selectAuth } from '@/redux/auth/selectors';
 import { exportViolationReport } from '@/utils/helpers';
+
+import itteamtrackingtool from '@/style/icons/111111.png';
+import microsoftWord from '@/style/icons/117563.png';
+import microsoftExcel from '@/style/icons/117561.png';
+import microsoftPowerPoint from '@/style/icons/117567.png';
+import microsoftOutlook from '@/style/icons/117562.png';
+import microsoftOneNote from '@/style/icons/117560.png';
+import microsoftAccess from '@/style/icons/117569.png';
+import microsoftTeams from '@/style/icons/117564.png';
+
+const iconSoftware = [
+  { appName: 'itteamtrackingtool', icon: itteamtrackingtool },
+  { appName: 'Microsoft Word', icon: microsoftWord },
+  { appName: 'Microsoft Excel', icon: microsoftExcel },
+  { appName: 'Microsoft PowerPoint', icon: microsoftPowerPoint },
+  { appName: 'Microsoft Outlook', icon: microsoftOutlook },
+  { appName: 'Microsoft OneNote', icon: microsoftOneNote },
+  { appName: 'Microsoft Access', icon: microsoftAccess },
+  { appName: 'Microsoft Teams', icon: microsoftTeams },
+];
 
 export default function SoftwareList() {
   const [searchParams, setSearchParams] = useSearchParams();

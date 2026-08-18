@@ -57,7 +57,7 @@ const SYSTEM_OBJECT = {
   time: '*',
 };
 
-const HIVE = 'HKCU';
+const HIVE = 'HKLM';
 const REGISTRY_SETTING_KEY = 'Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer';
 const REGISTRY_SETTING_VALUE = 'NoControlPanel';
 const REGISTRY_USBSTOR_KEY = 'HKLM\\System\\CurrentControlSet\\Services\\USBSTOR';
@@ -340,6 +340,52 @@ app.post('/hook/unblock-task-manager',asyncHandler(async  (_, res) => {
   });
 }));
 
+// Hook khóa màn hình khẩn cấp
+app.post('/hook/lock-screen', asyncHandler(async (_, res) => {
+  exec('rundll32.exe user32.dll,LockWorkStation');
+  return res.status(200).json({
+    success: true,
+    result: null,
+    message: 'Screen locked successfully!'
+  });
+}));
+
+app.post('/hook/block-network', asyncHandler(async (_, res) => {
+  lockNetwork();
+  return res.status(200).json({
+    success: true,
+    result: null,
+    message: 'Network blocked successfully!'
+  });
+}));
+
+app.post('/hook/unblock-network', asyncHandler(async (_, res) => {
+  unlockNetwork();
+  return res.status(200).json({
+    success: true,
+    result: null,
+    message: 'Network unblocked successfully!'
+  });
+}));
+
+app.post('/hook/block-bluetooth', asyncHandler(async (_, res) => {
+  lockBluetooth();
+  return res.status(200).json({
+    success: true,
+    result: null,
+    message: 'Bluetooth blocked successfully!'
+  });
+}));
+
+app.post('/hook/unblock-bluetooth', asyncHandler(async (_, res) => {
+  unlockBluetooth();
+  return res.status(200).json({
+    success: true,
+    result: null,
+    message: 'Bluetooth unblocked successfully!'
+  });
+}));
+
 app.post('/hook/exec-cmd', asyncHandler(async (req, res) => {
   const { cmd, cwd, timeout } = req.body;
 
@@ -510,6 +556,35 @@ const lockUSB = () => {
 const unlockUSB = () => {
   runReg(['add', REGISTRY_USBSTOR_KEY, '/v', 'Start', '/t', 'REG_DWORD', '/d', '3', '/f']);
 }
+
+/* ======================== NETWORK & BLUETOOTH CONTROL ======================== */
+
+// 1. Khóa mạng: Disable các adapter đang Up (dùng nháy đơn 'Up' bên trong)
+const lockNetwork = () => {
+  const psCmd = "Get-NetAdapter | Where-Object {$_.Status -eq 'Up'} | Disable-NetAdapter -Confirm:$false";
+  execSync(`powershell -Command "${psCmd}"`, { encoding: 'utf8' });
+};
+
+// 2. Mở mạng: Enable các adapter đang Disabled (dùng nháy đơn 'Disabled' bên trong)
+const unlockNetwork = () => {
+  const psCmd = "Get-NetAdapter | Where-Object {$_.Status -eq 'Disabled'} | Enable-NetAdapter -Confirm:$false";
+  execSync(`powershell -Command "${psCmd}"`, { encoding: 'utf8' });
+};
+
+// 2. Khóa / Mở Bluetooth thông qua Registry
+const REGISTRY_BLUETOOTH_KEY = 'HKLM\\SYSTEM\\CurrentControlSet\\Services\\BTHPORT';
+
+const lockBluetooth = () => {
+  // Đổi giá trị Start thành 4 để vô hiệu hóa Bluetooth Driver
+  runReg(['add', REGISTRY_BLUETOOTH_KEY, '/v', 'Start', '/t', 'REG_DWORD', '/d', '4', '/f']);
+  // Ép dừng tiến trình dịch vụ Bluetooth nếu đang chạy
+  try { execSync('net stop bthserv /y', { encoding: 'utf8' }); } catch {}
+};
+
+const unlockBluetooth = () => {
+  // Đổi giá trị Start thành 3 để cho phép bật lại Bluetooth (Manual/Automatic)
+  runReg(['add', REGISTRY_BLUETOOTH_KEY, '/v', 'Start', '/t', 'REG_DWORD', '/d', '3', '/f']);
+};
 
 /* ======================== INSTALL BLOCK ======================== */
 

@@ -28,8 +28,8 @@ export default function SoftwareDevicePanelModule({ config }) {
       <Card>
         <Row gutter={5}>
           <Col span={24}>
-            <Divider orientation="left">{translate('software-device')}</Divider>
-            <p>List of applications installed on managed devices.</p>
+            <Divider orientation="left">{translate('service-device')}</Divider>
+            <p>List of services installed on managed devices.</p>
           </Col>
           <Col span={24}>
             <ServiceList />

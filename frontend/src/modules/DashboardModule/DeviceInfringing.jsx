@@ -36,6 +36,20 @@ export default function DeviceInfringing({ data }) {
       dataIndex: 'hostname',
     },
     {
+      title: translate('username'),
+      dataIndex: 'username',
+    },
+    {
+      title: translate('factory'),
+      dataIndex: 'factory',
+      render: (factory) => factory || '-',
+    },
+    {
+      title: translate('part'),
+      dataIndex: 'part',
+      render: (part) => part || '-',
+    },
+    {
       title: translate('ip4'),
       dataIndex: 'ip4',
     },
@@ -51,9 +65,9 @@ export default function DeviceInfringing({ data }) {
 
         return (
           <Space wrap>
-            {preview.map((s) => (
-              <Tag key={s} color="volcano">
-                {s}
+            {preview.map((s, idx) => (
+              <Tag key={idx} color="volcano" title={s.note}>
+                {s.identify} {s.levelViolation && `(${s.levelViolation})`}
               </Tag>
             ))}
 
@@ -68,9 +82,7 @@ export default function DeviceInfringing({ data }) {
       hidden: true,
       render: (list) => {
         if (!list?.length) return '-';
-
-        const preview = list;
-        return preview.map((s) => `${s},`).toString();
+        return list.map((s) => `${s.identify} (${s.levelViolation || 'none'})`).join(', ');
       },
     },
     {
@@ -86,7 +98,7 @@ export default function DeviceInfringing({ data }) {
       dataIndex: 'infringingSoftware',
       width: 100,
       hidden: true,
-      render: (list) => list?.length,
+      render: (list) => list?.length || 0,
     },
     {
       title: translate('action'),

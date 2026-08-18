@@ -33,6 +33,14 @@ const softwareCheckSchema = new mongoose.Schema({
       },
     },
   ],
+  excludes: [
+    {
+      tag: {
+        type: String,
+        required: false,
+      },
+    },
+  ],
   created: {
     type: Date,
     default: Date.now,

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Card, Col, Image, Row, Tooltip } from 'antd';
 import useLanguage from '@/locale/useLanguage';
 
@@ -15,8 +15,6 @@ import DeviceHighUsage from './DeviceHighUsage';
 import TopInstalledSoftware from './TopInstalledSoftware';
 import TopInstalledWindow from './TopInstalledWindow';
 import TopInstalledOffice from './TopInstalledOffice';
-import ViolationDonutChart from './components/ViolationDonutChart';
-import ViolationBarChart from './components/ViolationBarChart';
 import DeviceInfringing from './DeviceInfringing';
 
 export default function DashboardModule() {
@@ -28,9 +26,10 @@ export default function DashboardModule() {
   const [reportTopInstallSoftware, setReportTopInstallSoftware] = useState([]);
   const [reportTopInstallWindow, setReportTopInstallWindow] = useState([]);
   const [reportTopInstallOffice, setReportTopInstallOffice] = useState([]);
-  const [reportSoftwareViolation, setReportSoftwareViolation] = useState([]);
   const [reportDeviceInfringing, setReportDeviceInfringing] = useState([]);
-  const [chartViolation, setChartViolation] = useState([]);
+
+  const hasFetched = useRef(false);
+  
   const getReportData = async () => {
     await request.get({ entity: 'device/summary-report' }).then((result) => {
       if (result.success) {
@@ -79,18 +78,8 @@ export default function DashboardModule() {
     });
   };
 
-  const getReportSoftwareViolation = async () => {
-    await request.get({ entity: 'device/summary-software-violation' }).then((result) => {
-      if (result.success) {
-        setReportSoftwareViolation(result.result);
-      }
-    });
-  };
-
   const getReportDeviceInfringing = async () => {
     await request.get({ entity: 'device/summary-device-infringing' }).then((result) => {
-      console.log(result);
-
       if (result.success) {
         setReportDeviceInfringing(result.result);
       }
@@ -98,44 +87,18 @@ export default function DashboardModule() {
   };
 
   useEffect(() => {
-    getReportAlert();
-    getReportData();
-    getReportStatus();
-    getTopInstallSoftWare();
-    getTopInstallWindow();
-    getTopInstallOffice();
-    // getReportSoftwareViolation();
-    getReportDeviceInfringing();
+    if (!hasFetched.current) {
+      hasFetched.current = true;
+      
+      getReportAlert();
+      getReportData();
+      getReportStatus();
+      getTopInstallSoftWare();
+      getTopInstallWindow();
+      getTopInstallOffice();
+      getReportDeviceInfringing();
+    }
   }, []);
-
-  // useEffect(() => {
-  //   if (reportSoftwareViolation) {
-  //     let low_rick = 0;
-  //     let medium_rick = 0;
-  //     let high_rick = 0;
-  //     let critical = 0;
-  //     reportSoftwareViolation.forEach((element) => {
-  //       if (element.levelViolation === 'low_rick') {
-  //         low_rick += element.deviceCount;
-  //       }
-  //       if (element.levelViolation === 'medium_rick') {
-  //         medium_rick += element.deviceCount;
-  //       }
-  //       if (element.levelViolation === 'high_rick') {
-  //         high_rick += element.deviceCount;
-  //       }
-  //       if (element.levelViolation === 'critical') {
-  //         critical += element.deviceCount;
-  //       }
-  //     });
-  //     setChartViolation([
-  //       { key: 'low_rick', type: 'Low Risk', value: low_rick },
-  //       { key: 'medium_rick', type: 'Medium Risk', value: medium_rick },
-  //       { key: 'high_rick', type: 'High Risk', value: high_rick },
-  //       { key: 'critical', type: 'Critical', value: critical },
-  //     ]);
-  //   }
-  // }, [reportSoftwareViolation]);
 
   return (
     <>
@@ -144,12 +107,6 @@ export default function DashboardModule() {
           <Col span={24}>
             <DeviceStatus data={reportStatus} />
             <Row gutter={[16, 16]}>
-              {/* <Col span={12}>
-                <ViolationDonutChart data={chartViolation} />
-              </Col>
-              <Col span={12}>
-                <ViolationBarChart data={reportSoftwareViolation} />
-              </Col> */}
               <Col span={12}>
                 <DeviceHighUsage data={reportAlert} />
               </Col>

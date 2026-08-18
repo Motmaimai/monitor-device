@@ -44,7 +44,7 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
   const [summaryCount, setSummaryCount] = useState({});
   const [buttonActionLoading, setButtonActionLoading] = useState(new Map());
   const [loadProcess, setLoadProcess] = useState(null);
-  const { modal, modalChangeInfo, modalSoftWare } = monitorContextAction;
+  const { modal, modalChangeInfo } = monitorContextAction;
 
   const items = [
     {
@@ -75,11 +75,6 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
       type: 'divider',
     },
     {
-      label: translate('soft-ware-check'),
-      key: 'soft-ware-check',
-      icon: <DeleteOutlined />,
-    },
-    {
       type: 'divider',
     },
     {
@@ -104,16 +99,7 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
     },
   ];
 
-  const getRowActions = (record, role) => {
-    if (role === 'tracker') {
-      return [
-        {
-          label: translate('soft-ware-check'),
-          key: 'soft-ware-check',
-          icon: <DeleteOutlined />,
-        },
-      ];
-    }
+  const getRowActions = (record) => {
     return [
       {
         label: translate('edit'),
@@ -140,13 +126,6 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
       {
         type: 'divider',
       },
-      {
-        label: translate('soft-ware-check'),
-        key: 'soft-ware-check',
-        icon: <DeleteOutlined />,
-      },
-      { type: 'divider' },
-
       // --- BLOCK / UNBLOCK dynamic ---
       {
         label: record.options?.blockInstall
@@ -307,10 +286,6 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
     modal.open();
   };
 
-  const handleSoftWareCheck = (record) => {
-    modalSoftWare.open(record);
-  };
-
   const handelExportExcel = async () => {
     const params = Object.fromEntries(searchParams.entries());
     await request
@@ -346,8 +321,7 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
 
   dataTableColumns = [
     ...dataTableColumns,
-    ...(authCurrent?.role === 'admin'
-      ? [
+    ...( [
           {
             title: translate('action'),
             type: 'action',
@@ -396,39 +370,6 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
                           break;
                         case 'unblock-usb':
                           handleUnblockUsb(record);
-                          break;
-                        case 'soft-ware-check':
-                          handleSoftWareCheck(record);
-                          break;
-                        default:
-                          break;
-                      }
-                    },
-                  }}
-                  trigger={['click']}
-                >
-                  <EllipsisOutlined
-                    style={{ cursor: 'pointer', fontSize: '24px' }}
-                    onClick={(e) => e.preventDefault()}
-                  />
-                </Dropdown>
-              );
-            },
-          },
-        ]
-      : [
-          {
-            title: translate('action'),
-            key: 'action',
-            render: (_, record) => {
-              return (
-                <Dropdown
-                  menu={{
-                    items: getRowActions(record, 'tracker'),
-                    onClick: ({ key }) => {
-                      switch (key) {
-                        case 'soft-ware-check':
-                          handleSoftWareCheck(record);
                           break;
                         default:
                           break;

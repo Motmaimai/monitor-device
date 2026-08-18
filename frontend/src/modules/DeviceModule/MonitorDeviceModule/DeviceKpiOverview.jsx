@@ -1,5 +1,6 @@
 import KpiCard from '@/components/KipCard';
 import useLanguage from '@/locale/useLanguage';
+import { generate as uniqueId } from 'shortid';
 import {
   HddOutlined,
   RadarChartOutlined,
@@ -16,8 +17,6 @@ const DeviceKpiOverview = ({ metrics }) => {
   const [network, setNetwork] = useState([]);
 
   const pollNetwork = (data) => {
-    console.log(data);
-
     const down = data.rx_sec ? ((data.rx_sec * 8) / 1024 / 1024).toFixed(2) : 0;
     return down;
   };
@@ -27,7 +26,9 @@ const DeviceKpiOverview = ({ metrics }) => {
       const array = [];
       metrics.network.forEach((network) => {
         array.push(
-          <Col xs={24} sm={12} md={8} lg={6}>
+          <Col 
+            key={uniqueId()}
+            xs={24} sm={12} md={8} lg={6}>
             <KpiCard
               title={network.iface}
               value={pollNetwork(network)}

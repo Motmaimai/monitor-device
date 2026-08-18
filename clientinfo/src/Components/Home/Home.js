@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Alert, Button, Card, Col, Divider, FloatButton, Form, Input, Modal, Result, Row, Select, message } from 'antd';
+import { Button, Card, Col, Divider, FloatButton, Form, Input, Modal, Result, Row, Select, message } from 'antd';
 import SystemInfo from '../SystemInfo/SystemInfo';
 import Battery from '../Battery/Battery';
 import Bluetooth from '../Bluetooth/Bluetooth';
@@ -14,13 +14,15 @@ import USB from '../USB/USB';
 import WifiNetworks from '../WifiNetworks/WifiNetworks';
 import OS from '../OS/OS';
 import Config from '../Config/Config';
-import { CloudUploadOutlined, CopyOutlined, SettingOutlined } from '@ant-design/icons';
+import { CloudUploadOutlined, CopyOutlined, EyeInvisibleOutlined, ReloadOutlined, SettingOutlined, SyncOutlined } from '@ant-design/icons';
 import request from '../../utils/request';
 const pjson = require('../../../package.json');
 
 const Home = () => {
     const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
     const [pendingPassword, setPendingPassword] = useState('');
+
+    const [syncingConfig, setSyncingConfig] = useState(false);
 
     const [checkingUpdate, setCheckingUpdate] = useState(false);
 
@@ -60,6 +62,32 @@ const Home = () => {
     const onFinishFailed = (errorInfo) => {
         console.log('Failed:', errorInfo);
     };  
+
+    const handleManualSyncConfig = async () => {
+        setSyncingConfig(true);
+        message.loading({ content: 'Đang kết nối lấy lại thông tin cấu hình...', key: 'syncConfig' });
+        try {
+            // Gọi IPC xuống Main/Background process để fetch lại thông tin và ghi config.json
+            const res = await window.clientAPI?.manualSyncConfig ? await window.clientAPI.manualSyncConfig() : { success: false, message: 'API not available' };
+            
+            if (res.success) {
+                message.success({ content: res.message || 'Khôi phục cấu hình thành công!', key: 'syncConfig', duration: 3 });
+                
+                // Lấy lại config mới ghi để cập nhật giao diện Form
+                const updatedConfig = await window.clientAPI.requestConfig();
+                if (updatedConfig) {
+                    setConfig(updatedConfig);
+                    form.setFieldsValue(updatedConfig);
+                }
+            } else {
+                message.error({ content: res.message || 'Không thể khôi phục cấu hình lúc này.', key: 'syncConfig', duration: 3 });
+            }
+        } catch (error) {
+            message.error({ content: 'Đã xảy ra lỗi khi đồng bộ cấu hình.', key: 'syncConfig', duration: 3 });
+        } finally {
+            setSyncingConfig(false);
+        }
+    };
 
     const openModal = (key) =>{
         setIsModalOpen(true);
@@ -169,11 +197,27 @@ const Home = () => {
         }
     };
 
+    const handleRestartApp = () => {
+        Modal.confirm({
+            title: 'Khởi động lại ứng dụng',
+            content: 'Bạn có chắc chắn muốn khởi động lại ứng dụng không?',
+            okText: 'Đồng ý',
+            cancelText: 'Hủy',
+            onOk: async () => {
+                await window.clientAPI?.restartApp();
+            }
+        });
+    };
+
     const handleCopyIp = () => {
         if (information?.localIp) {
             navigator.clipboard.writeText(information.localIp);
             message.success({ content: 'Đã copy địa chỉ IP!', duration: 2 });
         }
+    };
+
+    const handleHideApp = () => {
+        window.clientAPI?.hideWindow();
     };
 
     useEffect(() => {
@@ -245,7 +289,8 @@ const Home = () => {
                             />
                         )}
                     </div>
-                    <div style={{ marginTop: '8px' }}>
+                    
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', flexWrap: 'wrap' }}>
                         <Button 
                             type="dashed" 
                             size="small" 
@@ -256,11 +301,45 @@ const Home = () => {
                                 borderColor: 'rgba(255, 255, 255, 0.3)', 
                                 background: 'rgba(255, 255, 255, 0.05)',
                                 borderRadius: '12px',
-                                fontSize: '12px'
+                                fontSize: '11px'
                             }}
                             title="Click để kiểm tra cập nhật mới"
                         >
                             Version : {pjson.version}
+                        </Button>
+
+                        <Button 
+                            type="dashed" 
+                            size="small"
+                            icon={<ReloadOutlined />} 
+                            onClick={handleRestartApp}
+                            style={{ 
+                                borderColor: '#faad14', 
+                                color: '#faad14', 
+                                background: 'rgba(250, 173, 20, 0.05)',
+                                borderRadius: '12px', 
+                                fontSize: '11px' 
+                            }}
+                            title="Khởi động lại ứng dụng"
+                        >
+                            Khởi động lại
+                        </Button>
+
+                        <Button 
+                            type="dashed" 
+                            size="small"
+                            icon={<EyeInvisibleOutlined />} 
+                            onClick={handleHideApp}
+                            style={{ 
+                                borderColor: '#52c41a', 
+                                color: '#52c41a', 
+                                background: 'rgba(82, 196, 26, 0.05)',
+                                borderRadius: '12px', 
+                                fontSize: '11px' 
+                            }}
+                            title="Ẩn ứng dụng xuống khay hệ thống (Tray)"
+                        >
+                            Ẩn app
                         </Button>
                     </div>
                 </div>
@@ -352,16 +431,6 @@ const Home = () => {
                 </div>
                 
             </Card>
-            
-            {!connecting && (
-                <Result
-                    className='server-error'
-                    status="error"
-                    title="Not connect to server !"
-                    subTitle="Contact system administrator."
-                ></Result>  
-            )}
-            {connecting && (
                 <Card
                     loading={loading}
                     bordered={true}
@@ -384,6 +453,17 @@ const Home = () => {
                             <Col span={24} className='header-form-information'>
                                 <div className='title-information'>
                                     <h1>THÔNG TIN THIẾT BỊ</h1>
+                                    <Button 
+                                        type="primary" 
+                                        ghost
+                                        icon={<SyncOutlined spin={syncingConfig} />} 
+                                        onClick={handleManualSyncConfig}
+                                        loading={syncingConfig}
+                                        style={{ borderColor: '#fff', color: '#fff', fontSize: '12px' }}
+                                        title="Lấy lại thông tin cấu hình từ Server và ghi vào config.json"
+                                    >
+                                        Đồng bộ cấu hình
+                                    </Button>
                                 </div>
                                 <Form.Item className='form-action'>
                                     <Button type="primary" htmlType="submit">
@@ -391,7 +471,10 @@ const Home = () => {
                                     </Button>
                                 </Form.Item>
                             </Col>
-                            <Divider style={{ borderColor: '#ccc' }} size='large'/>
+                        </Row>
+                        <Divider style={{ borderColor: '#ccc' }} size='large'/>
+                        { connecting && (
+                        <Row gutter={10}>
                             <Col span={12}>
                                 <Form.Item
                                     label="Factory"
@@ -453,9 +536,18 @@ const Home = () => {
                                 </Form.Item>
                             </Col>
                         </Row>
+                        )}
+                        {!connecting && (
+                            <Result
+                                className='server-error'
+                                status="error"
+                                title="Not connect to server !"
+                                subTitle="Contact system administrator."
+                            ></Result>  
+                        )}
                     </Form>
                 </Card>
-            )}
+            
             <FloatButton icon={<SettingOutlined />} onClick={() => {
                 openModal('config')
             }} />  

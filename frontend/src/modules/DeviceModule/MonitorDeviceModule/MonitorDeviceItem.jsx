@@ -2,8 +2,7 @@ import React, { useEffect, useState } from 'react';
 
 import { Button, Card, Col, Row, Divider, Switch, Space, Tooltip, Typography, Flex } from 'antd';
 
-import { selectCurrentItem } from '@/redux/monitor/selectors';
-import { useSelector, useDispatch } from 'react-redux';
+import {  useDispatch } from 'react-redux';
 
 import useLanguage from '@/locale/useLanguage';
 
@@ -13,11 +12,13 @@ import { generate as uniqueId } from 'shortid';
 import './style.css';
 import {
   AppstoreOutlined,
+  BulbOutlined,
   DownloadOutlined,
   GlobalOutlined,
   SettingOutlined,
   ToolOutlined,
   UsbOutlined,
+  WifiOutlined,
 } from '@ant-design/icons';
 import SystemInfo from '@/components/System/SystemInfo';
 import DeviceHeaderCard from './DeviceHeaderCard';
@@ -57,15 +58,43 @@ const policyActions = [
     icon: <UsbOutlined />,
     value: 'blockUsb',
   },
+  {
+    key: 'block-network',
+    label: 'Network',
+    icon: <WifiOutlined />,
+    value: 'blockNetwork',
+  },
+  {
+    key: 'block-bluetooth',
+    label: 'Bluetooth',
+    icon: <BulbOutlined />,
+    value: 'blockBluetooth',
+  },
 ];
 
-function Action({ deviceSystem, deviceProgram, disabled = false, device }) {
+function Action({ deviceSystem, deviceProgram, disabled = false, device, onUpdateDevice }) {
   const translate = useLanguage();
+  const [loadingStates, setLoadingStates] = useState({});
 
   const handelChangeBlockAction = (checked, key) => {
+    setLoadingStates((prev) => ({ ...prev, [key]: true }));
+
     request.post({
       entity: `device/${checked ? key : `un${key}`}/${device._id}`,
-    });
+    })
+      .then((res) => {
+        setLoadingStates((prev) => ({ ...prev, [key]: false }));
+
+        if (res && res.success) {
+          // Tự động cập nhật lại state thiết bị ngay lập tức
+          if (res.result && onUpdateDevice) {
+            onUpdateDevice(res.result);
+          }
+        }
+      })
+      .catch((err) => {
+        setLoadingStates((prev) => ({ ...prev, [key]: false }));
+      });
   };
 
   return (
@@ -73,34 +102,63 @@ function Action({ deviceSystem, deviceProgram, disabled = false, device }) {
       bordered={false}
       style={{
         borderRadius: 12,
+        boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.03)',
       }}
     >
       {/* POLICY SECTION */}
-      <Flex justify="space-between">
-        <Text type="secondary">⚙️ {translate('device_policies')}</Text>
+      <Flex vertical gap={12}>
+        <Text type="secondary" style={{ fontWeight: 500 }}>
+          ⚙️ {translate('device_policies') || 'Chính sách bảo mật & Kiểm soát thiết bị'}
+        </Text>
 
-        <Space wrap size="large">
-          {policyActions.map((item) => (
-            <Space key={item.key}>
-              <Tooltip title={`Block ${item.label}`}>{item.icon}</Tooltip>
+        <Row gutter={[12, 12]}>
+          {policyActions.map((item) => {
+            const isBlocked = !!device?.options?.[item.value];
+            const isLoading = !!loadingStates[item.key];
 
-              <Switch
-                size="small"
-                checked={device?.options?.[item.value]}
-                onChange={(checked) => handelChangeBlockAction(checked, item.key)}
-              />
+            return (
+              <Col xs={12} sm={8} md={8} lg={4} key={uniqueId()}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '8px 12px',
+                    borderRadius: 8,
+                    background: isBlocked ? 'rgba(239, 68, 68, 0.08)' : 'rgba(255, 255, 255, 0.04)',
+                    border: `1px solid ${isBlocked ? 'rgba(239, 68, 68, 0.3)' : 'rgba(255, 255, 255, 0.08)'}`,
+                    transition: 'all 0.3s ease',
+                  }}
+                >
+                  <Space size={8}>
+                    <span style={{ fontSize: 16, color: isBlocked ? '#ef4444' : '#94a3b8' }}>
+                      {item.icon}
+                    </span>
+                    <Text style={{ fontSize: 13, fontWeight: 500, color: '#e5e7eb' }}>
+                      {item.label}
+                    </Text>
+                  </Space>
 
-              <Text style={{ color: '#e5e7eb' }}>{item.label}</Text>
-            </Space>
-          ))}
-        </Space>
+                  <Switch
+                    size="small"
+                    checked={isBlocked}
+                    loading={isLoading}
+                    onChange={(checked) => handelChangeBlockAction(checked, item.key)}
+                  />
+                </div>
+              </Col>
+            );
+          })}
+        </Row>
       </Flex>
 
-      <Divider />
-      {/* DIAGNOSTIC SECTION */}
+      <Divider style={{ margin: '16px 0' }} />
 
-      <Flex justify="space-between">
-        <Text type="secondary">🔍 {translate('diagnostics')}</Text>
+      {/* DIAGNOSTIC SECTION */}
+      <Flex justify="space-between" align="center">
+        <Text type="secondary" style={{ fontWeight: 500 }}>
+          🔍 {translate('diagnostics') || 'Công cụ chẩn đoán'}
+        </Text>
 
         <Space>
           <Button icon={<GlobalOutlined />} onClick={deviceSystem} disabled={disabled}>
@@ -116,13 +174,36 @@ function Action({ deviceSystem, deviceProgram, disabled = false, device }) {
   );
 }
 
-function ServerItem({ device = null }) {
+function ServerItem({ device: initialDevice = null }) {
   const translate = useLanguage();
   const dispatch = useDispatch();
 
+  const [device, setDevice] = useState(initialDevice);
   const [networkDefault, setNetworkDefault] = useState();
   const [disk, setDisk] = useState({});
   const [systemInfo, setSystemInfo] = useState();
+
+  // Đồng bộ lại state khi initialDevice thay đổi từ bên ngoài
+  useEffect(() => {
+    setDevice(initialDevice);
+    setSystemInfo(initialDevice);
+    if (initialDevice) {
+      if (initialDevice.networkInterfaces) {
+        const network = initialDevice.networkInterfaces.find((x) => x.default);
+        setNetworkDefault(network);
+      }
+      if (initialDevice.fsSize) {
+        let total = 0;
+        let used = 0;
+        initialDevice.fsSize.forEach((disk) => {
+          total += disk.size;
+          used += disk.used;
+        });
+
+        setDisk({ total: total, used: used });
+      }
+    }
+  }, [initialDevice]);
 
   const getSysteminformation = () => {
     let entity = `device/systeminformation/${device._id}`;
@@ -138,31 +219,6 @@ function ServerItem({ device = null }) {
     });
   };
 
-  useEffect(() => {
-    setSystemInfo(device);
-    if (device) {
-      if (device.networkInterfaces) {
-        const network = device.networkInterfaces.find((x) => {
-          return x.default;
-        });
-        setNetworkDefault(network);
-      }
-      if (device.fsSize) {
-        let total = 0;
-        let used = 0;
-        device.fsSize.forEach((disk) => {
-          total += disk.size;
-          used += disk.used;
-        });
-
-        setDisk({
-          total: total,
-          used: used,
-        });
-      }
-    }
-  }, [device]);
-
   const deviceSystem = () => {
     getSysteminformation();
   };
@@ -171,6 +227,8 @@ function ServerItem({ device = null }) {
     getInstalledApps();
   };
 
+  if (!device) return null;
+
   return (
     <div>
       <Row style={{ marginBottom: 10 }} gutter={[16, 16]}>
@@ -178,14 +236,14 @@ function ServerItem({ device = null }) {
           <DeviceHeaderCard
             device={{
               _id: device._id,
-              name: device.osInfo.hostname,
-              status: statusDevice(device.isOnline, device.lastSeen) ? 'online' : 'offline', // online | offline
+              name: device.osInfo?.hostname,
+              status: statusDevice(device.isOnline, device.lastSeen) ? 'online' : 'offline',
               ip: networkDefault?.ip4,
               lastSeen: device.lastSeen,
-              factory: device.info.factory?.name,
-              part: device.info.part?.name,
-              os: device.osInfo.distro,
-              violation: device.softwareInfringement ? 'violation' : 'noViolation', // violation | noViolation
+              factory: device.info?.factory?.name,
+              part: device.info?.part?.name,
+              os: device.osInfo?.distro,
+              violation: device.softwareInfringement ? 'violation' : 'noViolation',
             }}
           />
         </Col>
@@ -193,14 +251,14 @@ function ServerItem({ device = null }) {
         <Col span={12}>
           <DeviceKpiOverview
             metrics={{
-              cpu: Number(device?.currentLoad?.currentLoad).toFixed(2),
-              ramUsed: formatGB(device.mem.used),
-              ramTotal: formatGB(device.mem.total),
+              cpu: Number(device?.currentLoad?.currentLoad || 0).toFixed(2),
+              ramUsed: formatGB(device.mem?.used || 0),
+              ramTotal: formatGB(device.mem?.total || 0),
               ramPercent: 75,
-              disk: ((disk.used / disk.total) * 100).toFixed(2),
+              disk: disk.total ? ((disk.used / disk.total) * 100).toFixed(2) : 0,
               network: device.networkStats || [],
-              uptime: formatUptime(device.time?.uptime),
-              version: device.info.version,
+              uptime: formatUptime(device.time?.uptime || 0),
+              version: device.info?.version,
             }}
           />
         </Col>
@@ -214,6 +272,7 @@ function ServerItem({ device = null }) {
             deviceProgram={deviceProgram}
             disabled={false}
             device={device}
+            onUpdateDevice={(updatedData) => setDevice(updatedData)}
           />
         </Col>
       </Row>

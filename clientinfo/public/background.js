@@ -4,6 +4,8 @@ const cron = require('node-cron');
 const crypto = require('crypto');
 const { exec, execSync } = require('child_process');
 const { getInstalledApps } = require('get-installed-apps');
+const notifier = require('node-notifier');
+const path = require('path');
 
 const { readConfig, writeConfig, init } = require('./config');
 const { app } = require('./api');
@@ -42,6 +44,15 @@ const runCmd = (cmd, timeout = 7000) =>
     });
   });
 
+const showWinNotification = (message) => {
+  notifier.notify({
+    title: 'Cảnh báo phần mềm vi phạm',
+    message,
+    icon: path.join(__dirname, 'logo192.png'),
+    sound: true,
+    timeout: 5
+  });
+};
 /* ======================== HEARTBEAT ======================== */
 
 const heartbeat = safe(async () => {
@@ -52,6 +63,16 @@ const heartbeat = safe(async () => {
     online: true,
   });
 });
+
+const lockNetwork = () => {
+  try {
+    const psCmd = "Get-NetAdapter | Where-Object {$_.Status -eq 'Up'} | Disable-NetAdapter -Confirm:$false";
+    execSync(`powershell -Command "${psCmd}"`, { encoding: 'utf8' });
+    console.log('[Security] Phát hiện phần mềm vi phạm. Đã tự động khóa mạng thành công!');
+  } catch (e) {
+    console.error('[lockNetwork error]', e.message);
+  }
+};
 
 /* ======================== DEVICE INFO UPDATE ======================== */
 
@@ -118,21 +139,39 @@ const collectInventory = async () => {
 
 const inventoryJob = safe(async () => {
   const currentConfig = readConfig();
+  if (!currentConfig.device) return;
   
   const inventory = await collectInventory();
   if (!inventory) return;
 
   const inventoryHash = hash(inventory);
-  if (inventoryHash === currentConfig.lastInventoryHash) return;
+  // (Tùy chọn) Nếu muốn mỗi lần quét đều check hoặc giữ logic hash thay đổi mới gửi
+  // Nếu bro muốn cứ 5p check 1 lần sát với thay đổi phần mềm thì giữ nguyên logic hash:
+  if (inventoryHash === currentConfig.lastInventoryHash) {
+    // Dù hash không đổi, nếu muốn chắc chắn server trả về trạng thái, có thể gọi API riêng hoặc giữ nguyên. 
+    // Thông thường giữ nguyên để tối ưu request.
+    return;
+  }
 
-  await post(`api-public/device/inventory/${currentConfig.device}`, {
+  // Gọi API inventoryDevice (endpoint PUT/POST tùy route của bro, giả sử là api-public/device/inventory/:id)
+  const res = await post(`api-public/device/inventory/${currentConfig.device}`, {
     ...inventory
   });
 
-  writeConfig({
-    lastInventoryHash: inventoryHash,
-    lastInventoryAt: Date.now()
-  });
+  if (res && res.data && res.data.success) {
+    // Cập nhật lại config hash
+    writeConfig({
+      lastInventoryHash: inventoryHash,
+      lastInventoryAt: Date.now()
+    });
+
+    // Lắng nghe kết quả trả về từ Server xem có bị vi phạm phần mềm không
+    if (res.data.isViolated === true) {
+      console.warn('[Warning] Server báo cáo thiết bị chứa phần mềm vi phạm:', res.data.violatedList);
+      lockNetwork();
+      showWinNotification('[Warning] Server báo cáo thiết bị chứa phần mềm vi phạm');
+    }
+  }
 });
 
 /* ======================== LICENSE ======================== */

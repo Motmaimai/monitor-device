@@ -1,7 +1,6 @@
 const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
 const DeviceHistory = mongoose.model('DeviceHistory');
-const DeviceInfringing = mongoose.model('DeviceInfringing');
 const SoftwareCheck = mongoose.model('SoftwareCheck');
 const ObjectID = require('mongodb').ObjectId;
 const axios = require('axios');
@@ -32,14 +31,12 @@ const normalizeName = (name = '') => {
     .trim();
 };
 
-const isSameApp = (a, b) => includeApp(normalizeName(a), normalizeName(b));
-
 const includeApp = (rule, app) => {
   if (rule && app) if (rule.includes(app) || app.includes(rule)) return true;
   return false;
 };
 
-const getViolationApps = async (deviceId, ip4, programs, softwareChecks) => {
+const getViolationApps = async (ip4, programs, softwareChecks) => {
   let hasViolation = false;
   const installedApps = programs.map((p) => ({
     raw: p.DisplayName || '',
@@ -62,72 +59,27 @@ const getViolationApps = async (deviceId, ip4, programs, softwareChecks) => {
         includeApp(rule.name, app.name)
       ) {
         detected.push({
-          device: deviceId,
           infringingSoftware: app.raw,
         });
         break;
       }
     }
   }
-  const keepIds = [];
-  let existing = [];
-  const detectedRegexes = detected.map((v) => new RegExp(escapeRegExp(v.infringingSoftware), 'i'));
-  // Load existing violations once
-  if (detectedRegexes.length > 0) {
-    existing = await DeviceInfringing.find({
-      device: deviceId,
-      removed: false,
-      $or: detectedRegexes.map((r) => ({
-        infringingSoftware: { $regex: r },
-      })),
+
+  // Lọc các phần mềm phát hiện trùng lặp để gọi thông báo không bị lặp
+  const uniqueDetected = Array.from(new Set(detected.map(d => d.infringingSoftware)))
+    .map(infringingSoftware => {
+      return { infringingSoftware };
     });
-  }
 
-  const toInsert = detected.filter((d) => {
-    return !existing.some((e) => isSameApp(e.infringingSoftware, d.infringingSoftware));
-  });
-
-  keepIds.push(...existing.map((i) => i._id));
-
-  if (keepIds.length > 0) {
-    await DeviceInfringing.updateMany(
-      {
-        device: new ObjectID(deviceId),
-        removed: false,
-        _id: { $nin: keepIds },
-      },
-      {
-        $set: {
-          removed: true,
-          updated: new Date(),
-        },
-      }
-    );
-  }
-
-  if (toInsert.length > 0) {
-    await DeviceInfringing.insertMany(toInsert);
+  if (uniqueDetected.length > 0) {
     hasViolation = true;
-
-    toInsert.forEach((v) => {
+    uniqueDetected.forEach((v) => {
       notifyViolation(ip4, v.infringingSoftware);
     });
   }
 
-  if (existing.length > 0) {
-    for (const item of existing) {
-      if (!item.confirm) {
-        notifyViolation(ip4, item.infringingSoftware);
-        hasViolation = true;
-      }
-    }
-  }
-
   return hasViolation;
-};
-
-const escapeRegExp = (text) => {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 };
 
 const installedAppsDevice = async (req, res) => {
@@ -149,7 +101,6 @@ const installedAppsDevice = async (req, res) => {
       .then(async (response) => {
         const program = response.data.result;
         const softwareInfringement = await getViolationApps(
-          req.params.id,
           network.ip4,
           program,
           softwareChecks

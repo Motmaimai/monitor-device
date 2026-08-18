@@ -18,5 +18,8 @@ process.once("loaded", () => {
     onPasswordTrigger: (callback) => ipcRenderer.on('trigger-password-modal', (event, data) => callback(data)),
     checkUpdate: () => ipcRenderer.invoke('check-update'),
     onUpdateStatus: (callback) => ipcRenderer.on('update-status', (event, value) => callback(value)),
+    manualSyncConfig: () => ipcRenderer.invoke("manual-sync-config"),
+    restartApp: () => ipcRenderer.invoke("restart-app"),
+    hideWindow: () => ipcRenderer.invoke("hide-window"),
   });
 });

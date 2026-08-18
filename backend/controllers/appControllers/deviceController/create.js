@@ -4,14 +4,11 @@ const ObjectID = require('mongodb').ObjectId;
 
 const Device = mongoose.model('Device');
 const SoftwareCheck = mongoose.model('SoftwareCheck');
-const DeviceInfringing = mongoose.model('DeviceInfringing');
 const DeviceHistory = mongoose.model('DeviceHistory');
 
 const DEFAULT_TIMEOUT = 2000;
 
 /* -------------------- Utils -------------------- */
-
-const escapeRegExp = (text = '') => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const notifyViolation = (ip4, software) => {
   axios
@@ -39,135 +36,86 @@ const normalizeName = (name = '') => {
     .trim();
 };
 
-const isSameApp = (a, b) => includeApp(normalizeName(a), normalizeName(b));
-
 const includeApp = (rule, app) => {
   if (rule && app) if (rule.includes(app) || app.includes(rule)) return true;
   return false;
 };
 
-const getViolationApps = async (deviceId, ip4, programs, softwareChecks) => {
-  let hasViolation = false;
+const getViolationApps = async (ip4, programs, softwareChecks) => {
   const installedApps = programs.map((p) => ({
-    raw: p.DisplayName || '',
-    name: normalizeName(p.DisplayName || ''),
+    raw: p.DisplayName || p.appName || p.appIdentifier || '',
+    name: normalizeName(p.DisplayName || p.appName || p.appIdentifier || ''),
   }));
 
   const rules = softwareChecks.map((s) => ({
-    id: s._id,
+    identify: s.identify,
+    levelViolation: s.levelViolation,
+    note: s.note,
     name: normalizeName(s.identify),
-    keywords: s.keywords.map((k) => normalizeName(k.tag)),
+    keywords: (s.keywords || []).map((k) => normalizeName(k.tag)),
   }));
 
   const detected = [];
 
   for (const app of installedApps) {
     for (const rule of rules) {
-      if (
-        rule.keywords.some((k) => includeApp(k.tag, app.name)) ||
-        includeApp(rule.name, app.name)
-      ) {
-        detected.push({
-          device: deviceId,
-          infringingSoftware: app.raw,
-        });
+      const isMatched =
+        includeApp(rule.name, app.name) ||
+        rule.keywords.some((k) => includeApp(k, app.name));
+
+      if (isMatched) {
+        // Tránh push trùng lặp một phần mềm bị phát hiện nhiều lần
+        const isExisted = detected.some((d) => d.identify === rule.identify);
+        if (!isExisted) {
+          detected.push({
+            identify: rule.identify,
+            levelViolation: rule.levelViolation,
+            note: rule.note,
+            detectedName: app.raw,
+          });
+        }
         break;
       }
     }
   }
 
-  if (!deviceId) {
-    return detected.length > 0;
-  }
-
-  const keepIds = [];
-  let existing = [];
-
-  const detectedRegexes = detected.map((v) => new RegExp(escapeRegExp(v.infringingSoftware), 'i'));
-  if (detectedRegexes.length > 0) {
-    existing = await DeviceInfringing.find({
-      device: deviceId,
-      removed: false,
-      $or: detectedRegexes.map((r) => ({
-        infringingSoftware: { $regex: r },
-      })),
+  // Gửi hook cảnh báo tới các IP vi phạm nếu phát hiện phần mềm cấm
+  if (detected.length > 0 && ip4) {
+    detected.forEach((v) => {
+      notifyViolation(ip4, v.identify);
     });
   }
 
-  const toInsert = detected.filter((d) => {
-    return !existing.some((e) => isSameApp(e.infringingSoftware, d.infringingSoftware));
-  });
-
-  keepIds.push(...existing.map((i) => i._id));
-
-  if (keepIds.length > 0) {
-    await DeviceInfringing.updateMany(
-      {
-        device: new ObjectID(deviceId),
-        removed: false,
-        _id: { $nin: keepIds },
-      },
-      {
-        $set: {
-          removed: true,
-          updated: new Date(),
-        },
-      }
-    );
-  }
-
-  if (toInsert.length > 0) {
-    await DeviceInfringing.insertMany(toInsert);
-    hasViolation = true;
-
-    toInsert.forEach((v) => {
-      notifyViolation(ip4, v.infringingSoftware);
-    });
-  }
-
-  if (existing.length > 0) {
-    for (const item of existing) {
-      if (!item.confirm) {
-        notifyViolation(ip4, item.infringingSoftware);
-        hasViolation = true;
-      }
-    }
-  }
-
-  return hasViolation;
+  return {
+    softwareInfringement: detected.length > 0,
+    infringingSoftware: detected, // Lưu trực tiếp mảng này vào Device luôn cho tiện
+  };
 };
 
 /* -------------------- Save Device + History -------------------- */
 
 const saveDeviceAndHistory = async (query, body) => {
   try {
-    // 1. Tìm kiếm thiết bị cũ trong Database để bóc tách thông tin
     let deviceOld = await Device.findOne(query);
 
-    // Mặc định ban đầu các cờ thay đổi là false
     body.isOsChanged = false;
     body.isHardwareChanged = false;
 
-    // Lấy các giá trị định danh từ object uuid trong body mới gửi lên
     const currentOsId = body.uuid?.os;
     const currentHardwareId = body.uuid?.hardware;
 
     if (deviceOld) {
-      // Lấy các giá trị định danh đang lưu trong DB cũ
       const oldOsId = deviceOld.uuid?.os;
       const oldHardwareId = deviceOld.uuid?.hardware;
 
-      // 2. Kiểm tra lệch mã định danh Hệ điều hành (Cài lại Win)
       if (currentOsId && oldOsId && oldOsId !== currentOsId) {
         body.isOsChanged = true;
       }
 
-      // 3. Kiểm tra lệch mã định danh Phần cứng (Thay mainboard)
       if (currentHardwareId && oldHardwareId && oldHardwareId !== currentHardwareId) {
         body.isHardwareChanged = true;
       }
 
-      // 4. Nếu có biến động, ghi nhận lịch sử định danh cũ vào trường latestInfo
       if (body.isOsChanged || body.isHardwareChanged) {
         body.latestInfo = {
           uuid: deviceOld.uuid || null,
@@ -178,7 +126,6 @@ const saveDeviceAndHistory = async (query, body) => {
       }
     }
     
-    // 5. Tiến hành cập nhật hoặc tạo mới thiết bị (Upsert)
     const device = await Device.findOneAndUpdate(
       query,
       {
@@ -192,9 +139,7 @@ const saveDeviceAndHistory = async (query, body) => {
         new: true,
       }
     );
-    console.log(device);
     
-    // 6. Lưu log phiên quét vào bảng History
     await DeviceHistory.create({
       ...body,
       device: device._id,
@@ -225,11 +170,10 @@ const createW10 = async (req, res) => {
 
     const serial = body.osInfo?.serial;
     const network = body.networkInterfaces?.find((n) => n.default);
-    const { mac, ip4 } = network;
+    const { mac, ip4 } = network || {};
     body.primaryMac = mac;
-    const program = body.program;
+    const program = body.program || [];
 
-    // Trích xuất cặp mã chiến lược nằm bên trong object body.uuid có sẵn của anh
     const osId = body.uuid?.os;
     const hardwareId = body.uuid?.hardware;
 
@@ -238,7 +182,6 @@ const createW10 = async (req, res) => {
     if (deviceId) {
       deviceQuery = { _id: new ObjectID(deviceId), removed: false };
     } else {
-      // LOGIC KIỂM TRA SONG SONG: Tìm theo uuid.os HOẶC uuid.hardware có sẵn trong DB
       deviceQuery = {
         removed: false,
         $or: [
@@ -247,27 +190,23 @@ const createW10 = async (req, res) => {
         ]
       };
 
-      // Phương án dự phòng (Fallback): Nếu vì lý do gì đó Agent gửi lên không có cụm uuid này
       if (!osId && !hardwareId && serial) {
         deviceQuery = { 'osInfo.serial': serial, removed: false };
       }
     }
 
-    const existingDevice = await Device.findOne(deviceQuery);
-
-    body.softwareInfringement = await getViolationApps(
-      existingDevice?._id || null,
-      ip4,
-      program,
-      softwareChecks
-    );
+    // Kiểm tra và quét phần mềm vi phạm trực tiếp
+    const violationResult = await getViolationApps(ip4, program, softwareChecks);
+    
+    body.softwareInfringement = violationResult.softwareInfringement;
+    body.infringingSoftware = violationResult.infringingSoftware; // Thêm trường này vào Device schema nếu muốn lưu trực tiếp
 
     const result = await saveDeviceAndHistory(deviceQuery, body);
 
     return res.status(200).json({
       success: true,
       result,
-      message: 'Device processed successfully with native tracking object',
+      message: 'Device processed successfully without DeviceInfringing collection',
     });
   } catch (error) {
     if (error.name === 'ValidationError') {

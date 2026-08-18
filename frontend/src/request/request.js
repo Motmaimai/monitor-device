@@ -194,7 +194,10 @@ const request = {
   post: async ({ entity, jsonData, options = {} }) => {
     try {
       const response = await axios.post(entity, jsonData);
-
+      successHandler(response, {
+        notifyOnSuccess: true,
+        notifyOnFailed: true,
+      });
       return response.data;
     } catch (error) {
       return errorHandler(error);

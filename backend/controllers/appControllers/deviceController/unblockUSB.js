@@ -23,15 +23,15 @@ const unblockUSB = async (req, res) => {
     const url = `http://${network.ip4}:54321/hook/unblock-usbstor`;
     const response = await axios.post(url);
 
-    if (!response.data?.success) {
-      return res.status(500).json({ success: false, message: response.data?.message });
+    if (!response || !response.data?.success) {
+      return res.status(500).json({ success: false, message: response?.data?.message || 'Failed to unblock USB on device' });
     }
 
-    await Model.findByIdAndUpdate(id, { $set: { 'options.blockUsb': false } });
+    const updatedDevice = await Model.findByIdAndUpdate(id, { $set: { 'options.blockUsb': false } }, { new: true });
 
     return res.status(200).json({
       success: true,
-      result: null,
+      result: updatedDevice,
       message: `Unblock usbstor device success: ${id}`,
     });
   } catch (error) {

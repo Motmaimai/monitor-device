@@ -3,19 +3,7 @@ const Model = mongoose.model('Device');
 const SoftwareCheck = mongoose.model('SoftwareCheck');
 const ObjectID = require('mongodb').ObjectId;
 const crypto = require('crypto');
-
-/**
- * Chuẩn hoá tên phần mềm (dùng cho cả device & softwarecheck)
- */
-function normalizeAppName(name = '') {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/\s*v?\d+(\.\d+)*$/, '') // bỏ version cuối
-    .replace(/\s+\(.*\)$/, '') // bỏ nội dung trong ngoặc
-    .replace(/[^a-z0-9\s\-\_\.]/g, '') // bỏ ký tự lạ
-    .replace(/\s+/g, ' ');
-}
+const { normalizeAppName, loadSoftwareChecks, matchSoftware } = require('@/utils/softwareHelper');
 
 const ignorePublishers = [
   'Intel Corporation',
@@ -40,40 +28,6 @@ const ignoreKeywords = [
   'vc_redist',
   'ni ',
 ];
-
-/**
- * Load danh sách phần mềm cần check vi phạm
- */
-async function loadSoftwareChecks() {
-  const checks = await SoftwareCheck.find({
-    removed: false,
-    isCheck: true,
-  }).lean();
-
-  return checks.map((c) => ({
-    ...c,
-    normalizedIdentify: normalizeAppName(c.identify),
-  }));
-}
-
-function matchSoftware(appName, softwareChecks) {
-  if (!appName) return null;
-
-  const normalizedApp = normalizeAppName(appName);
-
-  for (const check of softwareChecks) {
-    if (!check.normalizedIdentify) continue;
-
-    // Match contains 2 chiều
-    if (
-      normalizedApp.includes(check.normalizedIdentify) ||
-      check.normalizedIdentify.includes(normalizedApp)
-    ) {
-      return check;
-    }
-  }
-  return null;
-}
 
 const softwareDevice = async (req, res) => {
   try {

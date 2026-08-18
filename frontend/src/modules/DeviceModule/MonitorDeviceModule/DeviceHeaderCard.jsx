@@ -34,7 +34,7 @@ const violationConfig = {
   violation: {
     color: 'red',
     icon: <CloseOutlined />,
-    label: 'violation',
+    label: 'Violation',
   },
   noViolation: {
     color: 'green',

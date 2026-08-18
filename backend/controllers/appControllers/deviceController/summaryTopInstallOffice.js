@@ -3,7 +3,7 @@ const Model = mongoose.model('Device');
 
 const summaryTopInstallOffice = async (req, res) => {
   try {
-    const resultsPromise = await Model.aggregate([
+    const resultsPromise = Model.aggregate([
       { $match: { removed: false } },
       {
         // Chỉ lấy các máy có office
@@ -16,26 +16,74 @@ const summaryTopInstallOffice = async (req, res) => {
         $unwind: '$office',
       },
       {
-        // Group theo tên Office
+        $lookup: {
+          from: 'factories', // Tên collection của Factory trong MongoDB (thường là chữ thường số nhiều)
+          localField: 'info.factory',
+          foreignField: '_id',
+          as: 'factoryInfo'
+        }
+      },
+      { $unwind: { path: '$factoryInfo', preserveNullAndEmptyArrays: true } },
+
+      // Lookup sang bảng parts để lấy tên bộ phận
+      {
+        $lookup: {
+          from: 'parts', // Tên collection của Part trong MongoDB
+          localField: 'info.part',
+          foreignField: '_id',
+          as: 'partInfo'
+        }
+      },
+      { $unwind: { path: '$partInfo', preserveNullAndEmptyArrays: true } },
+      {
+        // Group theo tên Office, đồng thời gom danh sách các device chứa office này
         $group: {
           _id: '$office.productName',
           total: { $sum: 1 },
+          devices: {
+            $push: {
+              deviceId: '$_id',
+              hostname: '$osInfo.hostname',
+              username: '$info.username',
+              factory: { $ifNull: ['$factoryInfo.name', null] },
+              part: { $ifNull: ['$partInfo.name', null] },
+              primaryMac: '$primaryMac',
+              ip4: {
+                $let: {
+                  vars: {
+                    mainNet: {
+                      $first: {
+                        $filter: {
+                          input: '$networkInterfaces',
+                          as: 'ni',
+                          cond: { $eq: ['$$ni.default', true] },
+                        },
+                      },
+                    },
+                  },
+                  in: {
+                    $ifNull: ['$$mainNet.ip4', null],
+                  },
+                },
+              },
+              productName: '$office.productName',
+              last5Key: '$office.last5Key',
+            },
+          },
         },
       },
       {
-        // Sắp xếp giảm dần
         $sort: { total: -1 },
       },
       {
-        // Lấy top 10
         $limit: 10,
       },
       {
-        // Format output
         $project: {
           _id: 0,
           officeName: '$_id',
           total: 1,
+          devices: 1, 
         },
       },
     ]);
@@ -47,7 +95,7 @@ const summaryTopInstallOffice = async (req, res) => {
     return res.status(200).json({
       success: true,
       result: report,
-      message: 'Dashboard summary top install office',
+      message: 'Dashboard summary top install office with devices list',
     });
   } catch (error) {
     // Server Error

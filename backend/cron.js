@@ -2,7 +2,6 @@ const cron = require('node-cron');
 const axios = require('axios');
 const mongoose = require('mongoose');
 const fs = require('fs');
-const ObjectID = require('mongodb').ObjectId;
 
 const {
   backupAuditLogLastMonthLogs,
@@ -18,7 +17,6 @@ const Device = mongoose.model('Device');
 const DeviceHistory = mongoose.model('DeviceHistory');
 const SoftwareCheck = mongoose.model('SoftwareCheck');
 const Setting = mongoose.model('Setting');
-const DeviceInfringing = mongoose.model('DeviceInfringing');
 
 const DEFAULT_TIMEOUT = 2000;
 const OFFLINE_TIMEOUT = 10 * 60 * 1000; // 10 phút
@@ -131,6 +129,7 @@ class CronManager {
       console.log('[CRON] End check device online status');
     });
   }
+
   /* =======================
    * TRACKING DEVICE
    * ======================= */
@@ -155,26 +154,23 @@ class CronManager {
         timeout: DEFAULT_TIMEOUT,
       });
 
+      const trackingResult = response.data.result || {};
+      const programs = trackingResult.program || [];
+
+      // Quét phần mềm vi phạm trực tiếp trong bộ nhớ
+      const violationResult = this.getViolationApps(network.ip4, programs, softwareChecks);
+
       const updateData = {
-        ...response.data.result,
+        ...trackingResult,
         isOnline: true,
+        softwareInfringement: violationResult.softwareInfringement,
+        infringingSoftware: violationResult.infringingSoftware,
       };
 
       await Device.findByIdAndUpdate(device._id, updateData);
       await DeviceHistory.create({
         ...updateData,
         device: device._id,
-      });
-
-      const violationStatus = await this.getViolationApps(
-        device._id,
-        network.ip4,
-        updateData.program || [],
-        softwareChecks
-      );
-
-      await Device.findByIdAndUpdate(device._id, {
-        softwareInfringement: violationStatus,
       });
     } catch (error) {
       await Device.findByIdAndUpdate(device._id, {
@@ -186,7 +182,6 @@ class CronManager {
   /* =======================
    * VIOLATION LOGIC
    * ======================= */
-  isSameApp = (a, b) => includeApp(this.normalizeName(a), this.normalizeName(b));
 
   includeApp = (rule, app) => {
     if (rule && app) if (rule.includes(app) || app.includes(rule)) return true;
@@ -202,94 +197,54 @@ class CronManager {
       .trim();
   };
 
-  async getViolationApps(deviceId, ip4, programs, softwareChecks) {
-    let hasViolation = false;
+  getViolationApps(ip4, programs, softwareChecks) {
     const installedApps = programs.map((p) => ({
-      raw: p.DisplayName || '',
-      name: this.normalizeName(p.DisplayName || ''),
+      raw: p.DisplayName || p.appName || p.appIdentifier || '',
+      name: this.normalizeName(p.DisplayName || p.appName || p.appIdentifier || ''),
     }));
 
     const rules = softwareChecks.map((s) => ({
-      id: s._id,
+      identify: s.identify,
+      levelViolation: s.levelViolation,
+      note: s.note,
       name: this.normalizeName(s.identify),
-      keywords: s.keywords.map((k) => this.normalizeName(k.tag)),
+      keywords: (s.keywords || []).map((k) => this.normalizeName(k.tag)),
     }));
 
-    // Detect violations (in-memory)
     const detected = [];
 
     for (const app of installedApps) {
       for (const rule of rules) {
-        if (
-          rule.keywords.some((k) => this.includeApp(k.tag, app.name)) ||
-          this.includeApp(rule.name, app.name)
-        ) {
-          detected.push({
-            device: deviceId,
-            infringingSoftware: app.raw,
-          });
+        const isMatched =
+          this.includeApp(rule.name, app.name) ||
+          rule.keywords.some((k) => this.includeApp(k, app.name));
+
+        if (isMatched) {
+          const isExisted = detected.some((d) => d.identify === rule.identify);
+          if (!isExisted) {
+            detected.push({
+              identify: rule.identify,
+              levelViolation: rule.levelViolation,
+              note: rule.note,
+              detectedName: app.raw,
+            });
+          }
           break;
         }
       }
     }
-    const keepIds = [];
-    let existing = [];
 
-    const detectedRegexes = detected.map(
-      (v) => new RegExp(this.escapeRegExp(v.infringingSoftware), 'i')
-    );
-    // Load existing violations once
-    if (detectedRegexes.length > 0) {
-      existing = await DeviceInfringing.find({
-        device: deviceId,
-        removed: false,
-        $or: detectedRegexes.map((r) => ({
-          infringingSoftware: { $regex: r },
-        })),
+    // Gửi hook cảnh báo nếu phát hiện vi phạm
+    if (detected.length > 0 && ip4) {
+      detected.forEach((v) => {
+        this.notifyViolation(ip4, v.identify);
       });
     }
 
-    const toInsert = detected.filter((d) => {
-      return !existing.some((e) => this.isSameApp(e.infringingSoftware, d.infringingSoftware));
-    });
-
-    keepIds.push(...existing.map((i) => i._id));
-
-    if (keepIds.length > 0) {
-      await DeviceInfringing.updateMany(
-        {
-          device: new ObjectID(deviceId),
-          removed: false,
-          _id: { $nin: keepIds },
-        },
-        {
-          $set: {
-            removed: true,
-            updated: new Date(),
-          },
-        }
-      );
-    }
-
-    if (toInsert.length > 0) {
-      await DeviceInfringing.insertMany(toInsert);
-      hasViolation = true;
-
-      toInsert.forEach((v) => {
-        this.notifyViolation(ip4, v.infringingSoftware);
-      });
-    }
-
-    if (existing.length > 0) {
-      for (const item of existing) {
-        if (!item.confirm) {
-          this.notifyViolation(ip4, item.infringingSoftware);
-          hasViolation = true;
-        }
-      }
-    }
-
-    return hasViolation;
+    return {
+      softwareInfringement: detected.length > 0,
+      infringingSoftware: detected,
+    };
   }
 
   async checkDeviceOnlineStatus() {
@@ -327,10 +282,6 @@ class CronManager {
       .catch(() => {
         console.error('[CRON] Violation hook failed');
       });
-  }
-
-  escapeRegExp(text) {
-    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 }
 

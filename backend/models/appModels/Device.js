@@ -185,6 +185,14 @@ const deviceSchema = new mongoose.Schema({
       type: Boolean,
       default: false,
     },
+    blockNetwork: {
+      type: Boolean,
+      default: false,
+    },
+    blockBluetooth: {
+      type: Boolean,
+      default: false,
+    },
   },
   latestInfo: {
     type: Object,

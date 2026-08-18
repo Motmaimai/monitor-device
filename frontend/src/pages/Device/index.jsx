@@ -23,6 +23,7 @@ export default function Device() {
     displayLabels: ['ip4'],
     searchFields: 'ip4',
   };
+  
   const entityDisplayLabels = ['ip4'];
   const dataTableColumns = [
     {
@@ -62,36 +63,26 @@ export default function Device() {
           dataIndex: 'networkInterfaces',
           render: (data) => {
             // eslint-disable-next-line no-unused-vars
-            if (data && data.length > 0) {
-              const network = data.filter((x) => {
-                return !x.internal && x.ip4;
-              });
-              if (!network || network.length === 0) {
+            if (!Array.isArray(data) || data.length === 0) {
                 return null;
-              }
-              let html = [];
-              network.forEach((element) => {
-                html.push(`${element?.ip4?.toString()?.toUpperCase()} \n`);
-              });
-              return html.toString();
-            } else {
-              return null;
             }
-          },
+
+            const network = data.filter((x) => !x?.internal && x?.ip4);
+
+            if (network.length === 0) {
+                return null;
+            }
+
+            return network
+                .map((element) => element.ip4.toString().toUpperCase())
+                .join('\n');
+                      },
         },
         {
           title: translate('mac'),
-          dataIndex: 'networkInterfaces',
+          dataIndex: 'primaryMac',
           render: (data) => {
-            // eslint-disable-next-line no-unused-vars
-            if (data && data.length > 0) {
-              const network = data.find((x) => {
-                return x.default;
-              });
-              return network?.mac?.toUpperCase();
-            } else {
-              return null;
-            }
+            return data?.toUpperCase() ?? null;
           },
         },
         {

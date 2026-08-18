@@ -12,7 +12,6 @@ import ChangeInfoModal from '@/components/MonitorModal/ChangeInfoModal';
 import { Button, Card, Col, Row } from 'antd';
 import RightItem from './RightItem';
 import { selectAuth } from '@/redux/auth/selectors';
-import SortWareCheckModal from '@/components/MonitorModal/SortWareCheckModal';
 import SearchTable from './SearchTable';
 import { ArrowsAltOutlined, ShrinkOutlined } from '@ant-design/icons';
 import { useAppContext } from '@/context/appContext';
@@ -69,7 +68,6 @@ export default function MonitorPanel({ config, extra, headerAction, searchForm, 
       </Row>
 
       <ChangeInfoModal />
-      <SortWareCheckModal />
       <Delete config={config} isOpen={deleteModal.isOpen} />
     </>
   );

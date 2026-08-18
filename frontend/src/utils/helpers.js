@@ -686,8 +686,8 @@ export async function exportDevices(data, fileName = 'device_export') {
     const net = item.networkInterfaces?.find((i) => i.default);
     const row = ws.addRow([
       item.info?.username || '',
-      item.info?.factory.name || '',
-      item.info?.part.name || '',
+      item.info?.factory?.name || '',
+      item.info?.part?.name || '',
       item.info?.version || '',
       item.chassis?.type || '',
       item.osInfo?.hostname || '',

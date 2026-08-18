@@ -19,9 +19,6 @@ export const initialState = {
   changeInfoModal: {
     isOpen: false,
   },
-  softWareModal: {
-    isOpen: false,
-  },
   dataTableList: {
     isOpen: true,
   },
@@ -60,16 +57,6 @@ export function contextReducer(state, action) {
       return {
         ...state,
         changeInfoModal: { isOpen: false, action: action },
-      };
-    case actionTypes.OPEN_MODAL_SOFT_WARE:
-      return {
-        ...state,
-        softWareModal: { isOpen: true, action: action },
-      };
-    case actionTypes.CLOSE_MODAL_SOFT_WARE:
-      return {
-        ...state,
-        softWareModal: { isOpen: false, action: action },
       };
     case actionTypes.OPEN_PANEL:
       return {

@@ -13,18 +13,11 @@ const updateInfoAgent = async (req, res) => {
   try {
     let mac = normalizeMac(req.params.mac.toLowerCase().trim());
 
-    // Find document by id
     const result = await Model.findOne({
-      networkInterfaces: {
-        $elemMatch: {
-          mac: { $regex: new RegExp(mac, 'i') },
-          default: true,
-        },
-      },
+      primaryMac: { $regex: new RegExp(mac, 'i') },
       removed: false,
     });
 
-    // If no results found, return document not found
     if (!result) {
       return res.status(404).json({
         success: false,
@@ -32,7 +25,6 @@ const updateInfoAgent = async (req, res) => {
         message: 'No document found by this mac: ' + req.params.mac,
       });
     } else {
-      // Return success resposne
       return res.status(200).json({
         success: true,
         result: { info: result.info },
@@ -40,7 +32,6 @@ const updateInfoAgent = async (req, res) => {
       });
     }
   } catch (error) {
-    // Server Error
     return res.status(500).json({
       success: false,
       result: null,

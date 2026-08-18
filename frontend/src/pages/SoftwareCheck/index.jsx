@@ -18,7 +18,7 @@ export default function SoftwareCheck() {
 
   const entityDisplayLabels = ['identify'];
 
-  const dataTableColumns = [
+ const dataTableColumns = [
     {
       title: translate('identify'),
       dataIndex: 'identify',
@@ -40,6 +40,18 @@ export default function SoftwareCheck() {
     {
       title: translate('keywords'),
       dataIndex: 'keywords',
+      render: (data) => {
+        let text = [];
+        if (!data) return '';
+        data.forEach((element) => {
+          text.push(`${element.tag}, `);
+        });
+        return text;
+      },
+    },
+    {
+      title: translate('excludes') || 'Excludes', // Cột mới hiển thị danh sách ngoại trừ
+      dataIndex: 'excludes',
       render: (data) => {
         let text = [];
         if (!data) return '';

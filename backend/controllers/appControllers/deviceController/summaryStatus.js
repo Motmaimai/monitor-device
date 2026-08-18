@@ -22,18 +22,6 @@ const summaryStatus = async (req, res) => {
               $cond: [{ $eq: ['$isOnline', false] }, 1, 0],
             },
           },
-
-          infringing: {
-            $sum: {
-              $cond: [{ $eq: ['$softwareInfringement', true] }, 1, 0],
-            },
-          },
-
-          nonInfringing: {
-            $sum: {
-              $cond: [{ $eq: ['$softwareInfringement', false] }, 1, 0],
-            },
-          },
         },
       },
       {
@@ -41,8 +29,6 @@ const summaryStatus = async (req, res) => {
           _id: 0,
           online: 1,
           offline: 1,
-          infringing: 1,
-          nonInfringing: 1,
         },
       },
     ]);

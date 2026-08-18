@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Alert, Button, Card, Col, Divider, FloatButton, Form, Input, Modal, Result, Row, Select } from 'antd';
+import { Button, Card, Col, Divider, FloatButton, Form, Input, Modal, Result, Row, Select, message } from 'antd';
 import SystemInfo from '../SystemInfo/SystemInfo';
 import Battery from '../Battery/Battery';
 import Bluetooth from '../Bluetooth/Bluetooth';
@@ -14,11 +14,18 @@ import USB from '../USB/USB';
 import WifiNetworks from '../WifiNetworks/WifiNetworks';
 import OS from '../OS/OS';
 import Config from '../Config/Config';
-import { CloudUploadOutlined, SettingOutlined } from '@ant-design/icons';
+import { CloudUploadOutlined, CopyOutlined, EyeInvisibleOutlined, ReloadOutlined, SettingOutlined, SyncOutlined } from '@ant-design/icons';
 import request from '../../utils/request';
 const pjson = require('../../../package.json');
 
 const Home = () => {
+    const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+    const [pendingPassword, setPendingPassword] = useState('');
+
+    const [syncingConfig, setSyncingConfig] = useState(false);
+
+    const [checkingUpdate, setCheckingUpdate] = useState(false);
+
     const [loading, setLoading] = useState(false);
     const [connecting, setConnecting] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -28,6 +35,22 @@ const Home = () => {
     const [config, setConfig] = useState();
     const [information, setInformation] = useState({});
     const [form] = Form.useForm();
+
+    const handleCheckUpdate = async () => {
+        setCheckingUpdate(true);
+        message.loading({ content: 'Đang kiểm tra phiên bản mới...', key: 'updateCheck' });
+        
+        try {
+            const res = await window.clientAPI.checkUpdate();
+            if (res?.status === 'dev') {
+                message.info({ content: 'Đang ở môi trường chạy thử (Dev Mode)!', key: 'updateCheck', duration: 3 });
+            }
+        } catch (error) {
+            message.error({ content: 'Không thể kiểm tra cập nhật lúc này.', key: 'updateCheck', duration: 3 });
+        } finally {
+            setCheckingUpdate(false);
+        }
+    };
 
     const onFinish = (values) => {
         setLoading(true);
@@ -39,6 +62,32 @@ const Home = () => {
     const onFinishFailed = (errorInfo) => {
         console.log('Failed:', errorInfo);
     };  
+
+    const handleManualSyncConfig = async () => {
+        setSyncingConfig(true);
+        message.loading({ content: 'Đang kết nối lấy lại thông tin cấu hình...', key: 'syncConfig' });
+        try {
+            // Gọi IPC xuống Main/Background process để fetch lại thông tin và ghi config.json
+            const res = await window.clientAPI?.manualSyncConfig ? await window.clientAPI.manualSyncConfig() : { success: false, message: 'API not available' };
+            
+            if (res.success) {
+                message.success({ content: res.message || 'Khôi phục cấu hình thành công!', key: 'syncConfig', duration: 3 });
+                
+                // Lấy lại config mới ghi để cập nhật giao diện Form
+                const updatedConfig = await window.clientAPI.requestConfig();
+                if (updatedConfig) {
+                    setConfig(updatedConfig);
+                    form.setFieldsValue(updatedConfig);
+                }
+            } else {
+                message.error({ content: res.message || 'Không thể khôi phục cấu hình lúc này.', key: 'syncConfig', duration: 3 });
+            }
+        } catch (error) {
+            message.error({ content: 'Đã xảy ra lỗi khi đồng bộ cấu hình.', key: 'syncConfig', duration: 3 });
+        } finally {
+            setSyncingConfig(false);
+        }
+    };
 
     const openModal = (key) =>{
         setIsModalOpen(true);
@@ -86,7 +135,7 @@ const Home = () => {
                 setHtml(<OS />);
                 break;
             case 'config':
-                setHtml(<Config />);
+                setHtml(<Config onSuccess={() => setIsModalOpen(false)} />);
                 break;
             default:
                 break;
@@ -131,26 +180,77 @@ const Home = () => {
         });
     }
 
+    const getPasswordDevice = async () => {
+        window.clientAPI.onPasswordTrigger((password) => {
+            setPendingPassword(password);
+            setIsPasswordModalOpen(true);
+        });
+    }
+
+    const handleConfirmPassword = async () => {
+        const success = await window.clientAPI.confirmPassword({ 
+            confirmed: true, 
+            password: pendingPassword 
+        });
+        if (success) {
+            setIsPasswordModalOpen(false);
+        }
+    };
+
+    const handleRestartApp = () => {
+        Modal.confirm({
+            title: 'Khởi động lại ứng dụng',
+            content: 'Bạn có chắc chắn muốn khởi động lại ứng dụng không?',
+            okText: 'Đồng ý',
+            cancelText: 'Hủy',
+            onOk: async () => {
+                await window.clientAPI?.restartApp();
+            }
+        });
+    };
+
+    const handleCopyIp = () => {
+        if (information?.localIp) {
+            navigator.clipboard.writeText(information.localIp);
+            message.success({ content: 'Đã copy địa chỉ IP!', duration: 2 });
+        }
+    };
+
+    const handleHideApp = () => {
+        window.clientAPI?.hideWindow();
+    };
+
     useEffect(() => {
+        getPasswordDevice();
         getInformation();
         getData();
+        window.clientAPI.requestConfig().then(config => {
+            setConfig(config);
+        });
     },[])
 
     useEffect(() => {
         setLoading(true)
+
         if(config){
             form.setFieldsValue(config);
             setTimeout(() => {
                 setLoading(false)
             }, 3000)
         }
-    },[config])
 
-    useEffect(() => {
-        window.clientAPI.requestConfig().then(config => {
-            setConfig(config);
-        });
-    }, []);
+        if (window.clientAPI?.onUpdateStatus) {
+            window.clientAPI.onUpdateStatus((data) => {
+                if (data.status === 'latest') {
+                    message.success({ content: 'Bạn đang dùng phiên bản mới nhất rồi!', key: 'updateCheck', duration: 3 });
+                } else if (data.status === 'available') {
+                    message.loading({ content: 'Phát hiện bản cập nhật mới, đang tải về ngầm...', key: 'updateCheck' });
+                } else if (data.status === 'downloaded') {
+                    message.success({ content: 'Đã tải xong bản mới! Đang chuẩn bị cập nhật...', key: 'updateCheck', duration: 4 });
+                }
+            });
+        }
+    },[config])
 
     return (
         <div
@@ -176,8 +276,72 @@ const Home = () => {
             >
                 <div className='info-card'>
                     <h1>IT TEAM TRACKING TOOL</h1>
-                    <p>IP : {information?.localIp}</p>
-                    <p>Version : {pjson.version}</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '4px 0' }}>
+                        <span>IP : {information?.localIp || 'N/A'}</span>
+                        {information?.localIp && (
+                            <Button 
+                                type="text" 
+                                size="small" 
+                                icon={<CopyOutlined style={{ color: '#fff' }} />} 
+                                onClick={handleCopyIp}
+                                title="Copy IP"
+                                style={{ padding: '0 4px', height: 'auto' }}
+                            />
+                        )}
+                    </div>
+                    
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', flexWrap: 'wrap' }}>
+                        <Button 
+                            type="dashed" 
+                            size="small" 
+                            loading={checkingUpdate}
+                            onClick={handleCheckUpdate}
+                            style={{ 
+                                color: '#fff', 
+                                borderColor: 'rgba(255, 255, 255, 0.3)', 
+                                background: 'rgba(255, 255, 255, 0.05)',
+                                borderRadius: '12px',
+                                fontSize: '11px'
+                            }}
+                            title="Click để kiểm tra cập nhật mới"
+                        >
+                            Version : {pjson.version}
+                        </Button>
+
+                        <Button 
+                            type="dashed" 
+                            size="small"
+                            icon={<ReloadOutlined />} 
+                            onClick={handleRestartApp}
+                            style={{ 
+                                borderColor: '#faad14', 
+                                color: '#faad14', 
+                                background: 'rgba(250, 173, 20, 0.05)',
+                                borderRadius: '12px', 
+                                fontSize: '11px' 
+                            }}
+                            title="Khởi động lại ứng dụng"
+                        >
+                            Khởi động lại
+                        </Button>
+
+                        <Button 
+                            type="dashed" 
+                            size="small"
+                            icon={<EyeInvisibleOutlined />} 
+                            onClick={handleHideApp}
+                            style={{ 
+                                borderColor: '#52c41a', 
+                                color: '#52c41a', 
+                                background: 'rgba(82, 196, 26, 0.05)',
+                                borderRadius: '12px', 
+                                fontSize: '11px' 
+                            }}
+                            title="Ẩn ứng dụng xuống khay hệ thống (Tray)"
+                        >
+                            Ẩn app
+                        </Button>
+                    </div>
                 </div>
 
                 <div className='action-card'>
@@ -267,16 +431,6 @@ const Home = () => {
                 </div>
                 
             </Card>
-            
-            {!connecting && (
-                <Result
-                    className='server-error'
-                    status="error"
-                    title="Not connect to server !"
-                    subTitle="Contact system administrator."
-                ></Result>  
-            )}
-            {connecting && (
                 <Card
                     loading={loading}
                     bordered={true}
@@ -299,6 +453,17 @@ const Home = () => {
                             <Col span={24} className='header-form-information'>
                                 <div className='title-information'>
                                     <h1>THÔNG TIN THIẾT BỊ</h1>
+                                    <Button 
+                                        type="primary" 
+                                        ghost
+                                        icon={<SyncOutlined spin={syncingConfig} />} 
+                                        onClick={handleManualSyncConfig}
+                                        loading={syncingConfig}
+                                        style={{ borderColor: '#fff', color: '#fff', fontSize: '12px' }}
+                                        title="Lấy lại thông tin cấu hình từ Server và ghi vào config.json"
+                                    >
+                                        Đồng bộ cấu hình
+                                    </Button>
                                 </div>
                                 <Form.Item className='form-action'>
                                     <Button type="primary" htmlType="submit">
@@ -306,7 +471,10 @@ const Home = () => {
                                     </Button>
                                 </Form.Item>
                             </Col>
-                            <Divider style={{ borderColor: '#ccc' }} size='large'/>
+                        </Row>
+                        <Divider style={{ borderColor: '#ccc' }} size='large'/>
+                        { connecting && (
+                        <Row gutter={10}>
                             <Col span={12}>
                                 <Form.Item
                                     label="Factory"
@@ -368,9 +536,18 @@ const Home = () => {
                                 </Form.Item>
                             </Col>
                         </Row>
+                        )}
+                        {!connecting && (
+                            <Result
+                                className='server-error'
+                                status="error"
+                                title="Not connect to server !"
+                                subTitle="Contact system administrator."
+                            ></Result>  
+                        )}
                     </Form>
                 </Card>
-            )}
+            
             <FloatButton icon={<SettingOutlined />} onClick={() => {
                 openModal('config')
             }} />  
@@ -378,6 +555,25 @@ const Home = () => {
             <Modal width={800} title="Information" open={isModalOpen} onCancel={cloneModal} okButtonProps={{ style: { display: 'none' } }}>
                 {html}
             </Modal>
+
+            <Modal 
+                title={<span style={{color: '#faad14'}}>⚠️ Cảnh báo bảo mật</span>}
+                open={isPasswordModalOpen}
+                onCancel={() => setIsPasswordModalOpen(false)}
+                footer={[
+                    <Button key="back" onClick={() => setIsPasswordModalOpen(false)}>
+                        Để sau
+                    </Button>,
+                    // <Button key="submit" type="primary" onClick={handleConfirmPassword}>
+                    //     Đồng ý đặt mật khẩu
+                    // </Button>,
+                ]}
+            >
+                <p>Máy tính của bạn hiện chưa có mật khẩu bảo vệ.</p>
+                <p>Hệ thống đề xuất đặt mật khẩu là: <strong>{pendingPassword}</strong></p>
+                <p>Bạn có muốn áp dụng ngay bây giờ?</p>
+            </Modal>
+
         </div>
     )
 }

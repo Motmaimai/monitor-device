@@ -34,11 +34,17 @@ const blockInstall = require('./blockInstall');
 const blockSetting = require('./blockSetting');
 const blockTaskManager = require('./blockTaskManager');
 const blockUSB = require('./blockUSB');
+const blockBluetooth = require('./blockBluetooth');
+const blockNetwork = require('./blockNetwork');
 
 const unblockInstall = require('./unblockInstall');
 const unblockSetting = require('./unblockSetting');
 const unblockTaskManager = require('./unblockTaskManager');
 const unblockUSB = require('./unblockUSB');
+const unblockBluetooth = require('./unblockBluetooth');
+const unblockNetwork = require('./unblockNetwork');
+
+const checkDeviceNAC = require('./checkDeviceNAC');
 
 methods.systeminformation = systeminformationDevice;
 methods.installedApps = installedAppsDevice;
@@ -74,10 +80,16 @@ methods.blockInstall = blockInstall;
 methods.blockSetting = blockSetting;
 methods.blockTaskManager = blockTaskManager;
 methods.blockUSB = blockUSB;
+methods.blockBluetooth = blockBluetooth;
+methods.blockNetwork = blockNetwork;
 
 methods.unblockInstall = unblockInstall;
 methods.unblockSetting = unblockSetting;
 methods.unblockTaskManager = unblockTaskManager;
 methods.unblockUSB = unblockUSB;
+methods.unblockBluetooth = unblockBluetooth;
+methods.unblockNetwork = unblockNetwork;
+
+methods.checkDeviceNAC = checkDeviceNAC;
 
 module.exports = methods;

@@ -26,20 +26,20 @@ const unblockInstall = async (req, res) => {
       });
     }
 
-    // Gọi API sang thiết bị
+    // Gọi API sang thiết bị (Thêm timeout để tránh bị treo request quá lâu)
     const url = `http://${network.ip4}:54321/hook/unblock-install`;
-    const response = await axios.post(url);
+    const response = await axios.post(url, {}, { timeout: 5000 });
 
-    // Kiểm tra phản hồi từ thiết bị
-    if (!response.data?.success) {
+    // Kiểm tra phản hồi từ thiết bị (bắt chặt cả trường hợp data không success)
+    if (!response || !response.data?.success) {
       return res.status(500).json({
         success: false,
-        message: response.data?.message || 'Failed to unblock install on device',
+        message: response?.data?.message || 'Failed to unblock install on device',
       });
     }
 
-    // Cập nhật trạng thái trong database
-    await Model.findByIdAndUpdate(
+    // 🟢 CHỈ KHI GỌI THÀNH CÔNG THÍCH HỢP MỚI CẬP NHẬT DATABASE
+    const updatedDevice = await Model.findByIdAndUpdate(
       id,
       { $set: { 'options.blockInstall': false } },
       { new: true }
@@ -47,16 +47,18 @@ const unblockInstall = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      result: null,
+      result: updatedDevice,
       message: `Unblock install device success: ${id}`,
     });
 
   } catch (error) {
     console.error(`Error unblocking install for device ${req.params.id}:`, error.message);
+    
+    // Đảm bảo khi có bất kỳ lỗi nào (kể cả timeout mạng), database tuyệt đối không bị cập nhật
     return res.status(500).json({
       success: false,
       result: null,
-      message: error.message,
+      message: error.message || 'Internal server error',
     });
   }
 };

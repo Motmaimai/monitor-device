@@ -20,6 +20,7 @@ export default function SoftwareCheckForm() {
       >
         <Input />
       </Form.Item>
+      
       <Form.Item
         name="note"
         label={translate('note')}
@@ -31,6 +32,8 @@ export default function SoftwareCheckForm() {
       >
         <Input />
       </Form.Item>
+
+      {/* --- Keywords Section --- */}
       <Divider orientation="left">{translate('keywords')}</Divider>
       <Form.List name="keywords">
         {(fields, { add, remove }) => (
@@ -49,14 +52,42 @@ export default function SoftwareCheckForm() {
             ))}
             <Form.Item>
               <Button type="dashed" onClick={() => add()} block icon={<PlusOutlined />}>
-                Add field
+                {translate('add_keyword')}
               </Button>
             </Form.Item>
           </>
         )}
       </Form.List>
-      <Form.Item name="isCheck" label={translate('is_check')}>
-        <Switch defaultChecked defaultValue={true} />
+
+      {/* --- Excludes Section (MỚI) --- */}
+      <Divider orientation="left">{translate('excludes') || 'Excludes'}</Divider>
+      <Form.List name="excludes">
+        {(fields, { add, remove }) => (
+          <>
+            {fields.map(({ key, name, ...restField }) => (
+              <Space key={key} style={{ display: 'flex', marginBottom: 8 }} align="baseline">
+                <Form.Item
+                  {...restField}
+                  name={[name, 'tag']}
+                  rules={[{ required: true, message: 'Exclude tag' }]}
+                >
+                  <Input placeholder="Exclude Tag" />
+                </Form.Item>
+                <MinusCircleOutlined onClick={() => remove(name)} />
+              </Space>
+            ))}
+            <Form.Item>
+              <Button type="dashed" onClick={() => add()} block icon={<PlusOutlined />}>
+                {translate('add_exclude')}
+              </Button>
+            </Form.Item>
+          </>
+        )}
+      </Form.List>
+
+      <Divider />
+      <Form.Item name="isCheck" label={translate('is_check')} valuePropName="checked">
+        <Switch defaultChecked />
       </Form.Item>
     </>
   );

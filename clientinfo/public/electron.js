@@ -289,20 +289,33 @@ const createWindow = () => {
     }
   });
 
+  ipcMain.handle('manual-sync-config', async () => {
+    return await manualSyncConfig();
+  });
+
+  ipcMain.handle('restart-app', () => {
+    app.relaunch();
+    app.exit(0);
+  });
+
+  ipcMain.handle('hide-window', () => {
+    if (mainWindow) {
+      mainWindow.hide();
+    }
+  });
+
   checkForUpdatesSilent();
-  // Automatically open Chrome's DevTools in development mode.
+  
   if (!app.isPackaged) {
     mainWindow.webContents.openDevTools();
   }
 }
 
-// Load background REST server
 require("./background");
 
 const checkForUpdatesSilent = () => {
-  // Không hiển thị log hay popup
-  autoUpdater.autoDownload = true;       // tải ngầm
-  autoUpdater.autoInstallOnAppQuit = true; // cài khi app đóng
+  autoUpdater.autoDownload = true;     
+  autoUpdater.autoInstallOnAppQuit = true; 
 
   autoUpdater.checkForUpdates();
 
@@ -333,8 +346,6 @@ const checkForUpdatesSilent = () => {
   });
 }
 
-// Setup a local proxy to adjust the paths of requested files when loading
-// them from the local production bundle (e.g.: local fonts, etc...).
 const setupLocalFilesNormalizerProxy = () => {
   protocol.registerHttpProtocol(
     "file",
@@ -374,11 +385,9 @@ const fetchDevicePasswordConfig = async () => {
     
     const response = await axios.get(`${config.server}/api-public/setting/readBySettingKey/password_device`);
     
-    // Kiểm tra nếu CHƯA có mật khẩu và server trả về thành công
     if (response.data.success && !isNoPassword) {
       if (mainWindow) {
         isForcedToShow = true;
-        // Gửi mật khẩu mới xuống để React hiển thị
         mainWindow.webContents.send('trigger-password-modal', response.data.result.settingValue);
       }
     }
@@ -387,20 +396,52 @@ const fetchDevicePasswordConfig = async () => {
   }
 };
 
+const manualSyncConfig = async () => {
+  try {
+    const interfaces = await si.networkInterfaces();
+    const defaultIF = interfaces.find(i => i.default && i.mac);
+    
+    if (!defaultIF) {
+      return { success: false, message: 'Không tìm thấy card mạng mặc định.' };
+    }
+
+    const currentConfig = readConfig() || {};
+
+    const serverUrl = currentConfig.server || 'http://100.100.155.248:8000/'; 
+
+    const response = await axios.get(`${serverUrl}/api-public/device/update-info-agent/${defaultIF.mac}`);
+
+    const info = response?.data?.result?.info;
+    
+    if (!info) {
+      return { success: false, message: 'Không tìm thấy thông tin agent trên server.' };
+    }
+
+    // Ghi lại vào file config.json
+    writeConfig({
+      ...currentConfig,
+      username: info.username,
+      factory: info.factory?._id,
+      part: info.part?._id,
+      updatedAt: new Date().toISOString()
+    });
+
+    return { success: true, message: 'Đồng bộ thông tin cấu hình thành công!' };
+  } catch (error) {
+    console.error('Manual sync config error:', error.message);
+    return { success: false, message: error.message };
+  }
+};
+
 const syncDeviceData = () => {
   updateDeviceOnlineStatus();
   setInterval(() => {
-    // Chỉ kiểm tra khi cửa sổ đang ẩn để tránh làm phiền người dùng nếu họ đang dùng app
     if (!mainWindow.isVisible()) {
       fetchDevicePasswordConfig();
     }
-  // }, 30 * 60 * 1000); // 30 phút
-  }, 1 * 60 * 1000);
+  }, 30 * 60 * 1000); 
 };
 
-// This method will be called when Electron has finished its initialization and
-// is ready to create the browser windows.
-// Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
   if (isQuittingForUpdate) return;
   setupLocalFilesNormalizerProxy();
@@ -409,13 +450,10 @@ app.whenReady().then(() => {
   // monitorUserActivity();
   syncDeviceData();
   ipcMain.on('open-external-link', (event, url) => {
-    // Open the URL in the default web browser
     shell.openExternal(url);
   });
 
   app.on("activate",  () => {
-    // On macOS it's common to re-create a window in the app when the
-    // dock icon is clicked and there are no other windows open.
     if (BrowserWindow.getAllWindows().length === 0) {
       createWindow();
     }
@@ -423,11 +461,8 @@ app.whenReady().then(() => {
 
 });
  
-// Quit when all windows are closed, except on macOS.
-// There, it's common for applications and their menu bar to stay active until
-// the user quits  explicitly with Cmd + Q.
 app.on("window-all-closed", (e) => {
-  e.preventDefault(); // ❗ không cho app tắt
+  e.preventDefault();
 });
  
 app.on('before-quit', () => {
@@ -442,6 +477,3 @@ app.on('before-quit', () => {
     });
   }
 });
-
-// In this file you can include the rest of your app's specific main process
-// code. You can also put them in separate files and require them here.
