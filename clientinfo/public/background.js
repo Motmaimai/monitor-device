@@ -9,6 +9,7 @@ const path = require('path');
 
 const { readConfig, writeConfig, init } = require('./config');
 const { app } = require('./api');
+const { getOfficeProducts, getWindowsLicense, SYSTEM_OBJECT } = require('./utils/systemHelper');
 
 const config = readConfig();
 const port = 54321;
@@ -96,37 +97,8 @@ const updateInformation = safe(async () => {
 
 /* ======================== INVENTORY ======================== */
 
-const SI_OBJECT = {
-  cpu: '*',
-  cpuCache: '*',
-  currentLoad: '*',
-  mem: '*',
-  memLayout: '*',
-  graphics: 'controllers, displays',
-  battery: '*',
-  osInfo: '*',
-  uuid: '*',
-  versions: '*',
-  diskLayout: '*',
-  fsSize: '*',
-  networkInterfaces: '*',
-  networkStats: '*',
-  networkGatewayDefault: '*',
-  networkInterfaceDefault: '*',
-  wifiNetworks: '*',
-  system: '*',
-  bios: '*',
-  baseboard: '*',
-  chassis: '*',
-  audio: '*',
-  bluetoothDevices: '*',
-  printer: '*',
-  usb: '*',
-  time: '*'
-};
-
 const collectInventory = async () => {
-  const system = await si.get(SI_OBJECT);
+  const system = await si.get(SYSTEM_OBJECT);
   const services = await si.services('*');
   const apps = await getInstalledApps();
 
@@ -168,7 +140,7 @@ const inventoryJob = safe(async () => {
     // Lắng nghe kết quả trả về từ Server xem có bị vi phạm phần mềm không
     if (res.data.isViolated === true) {
       console.warn('[Warning] Server báo cáo thiết bị chứa phần mềm vi phạm:', res.data.violatedList);
-      lockNetwork();
+      // lockNetwork(); Có thể gọi hàm lockNetwork() để tự động khóa mạng nếu muốn
       showWinNotification('[Warning] Server báo cáo thiết bị chứa phần mềm vi phạm');
     }
   }
@@ -176,69 +148,13 @@ const inventoryJob = safe(async () => {
 
 /* ======================== LICENSE ======================== */
 
-const osppPaths = [
-  `"C:\\Program Files\\Microsoft Office\\Office16\\ospp.vbs"`,
-  `"C:\\Program Files (x86)\\Microsoft Office\\Office16\\ospp.vbs"`
-];
-
-const parseOfficeInfo = (output) => {
-  const products = [];
-  const blocks = output.split(/---------------------------------------/g);
-
-  blocks.forEach(block => {
-    const name = block.match(/LICENSE NAME:\s*(.*)/i);
-    const key = block.match(/Last 5 characters of installed product key:\s*([A-Z0-9]+)/i);
-
-    if (name) {
-      products.push({
-        productName: name[1].trim(),
-        last5Key: key ? key[1] : null
-      });
-    }
-  });
-
-  return products;
-};
-
-const getOfficeProducts = async () => {
-  const currentConfig = readConfig();
-
-  if (Date.now() - (currentConfig.lastOfficeScan || 0) < 86400000)
-    return config.officeCache || [];
-
-  let result = [];
-  for (const path of osppPaths) {
-    const out = await runCmd(`cscript //nologo ${path} /dstatus`);
-    if (out) result.push(...parseOfficeInfo(out));
-  }
-
-  writeConfig({
-    officeCache: result,
-    lastOfficeScan: Date.now()
-  });
-
-  return result;
-};
-
-const getWindowsLicense = () => {
-  try {
-    const output = execSync(
-      `cscript //nologo C:\\Windows\\System32\\slmgr.vbs /dlv`,
-      { encoding: 'utf8' }
-    );
-    return output;
-  } catch {
-    return null;
-  }
-};
-
 const licenseJob = safe(async () => {
   const currentConfig = readConfig();
 
   if (Date.now() - (currentConfig.lastLicenseScan || 0) < 86400000) return;
 
   const office = await getOfficeProducts();
-  const windows = getWindowsLicense();
+  const windows = await getWindowsLicense();
 
   await post(`api-public/device/license/${currentConfig.device}`, {
     office: office,

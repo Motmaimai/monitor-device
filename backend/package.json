@@ -39,7 +39,8 @@
     "qs": "^6.11.2",
     "resend": "^0.17.2",
     "swagger-ui-express": "^5.0.0",
-    "transliteration": "^2.3.5"
+    "transliteration": "^2.3.5",
+    "ws": "^8.21.3"
   },
   "devDependencies": {
     "nodemon": "^1.19.2"

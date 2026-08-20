@@ -12,8 +12,9 @@ const systeminformationDevice = async (req, res) => {
       return x.default;
     });
 
+    const agentPort = process.env.PORT_AGENT || 54321;
     axios
-      .get(`http://${network.ip4}:54321/systeminformation`)
+      .get(`http://${network.ip4}:${agentPort}/systeminformation`)
       .then(async (response) => {
         const updated = await Model.findOneAndUpdate(
           { _id: req.params.id },

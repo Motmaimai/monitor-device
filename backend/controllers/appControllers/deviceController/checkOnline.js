@@ -21,8 +21,9 @@ const checkOnlineDevice = async (req, res) => {
         return x.default;
       });
       if (network?.ip4) {
+        const agentPort = process.env.PORT_AGENT || 54321;
         axios
-          .get(`http://${network.ip4}:54321/ping`, {
+          .get(`http://${network.ip4}:${agentPort}/ping`, {
             timeout: 1000, // 1 giây
           })
           .then(async (response) => {

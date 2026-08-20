@@ -1,15 +1,16 @@
 
 import './App.css';
 import { ConfigProvider, Layout, theme } from 'antd';
-import { useEffect } from 'react';
 import Home from './Components/Home/Home';
-import Config from './Components/Config/Config';
-const { Footer, Sider, Content } = Layout;
-// const { ipcRenderer } = window.require('electron');
+import ChatPopup from './Components/Chat/ChatPopup';
+const { Footer, Content } = Layout;
 function App() {
-  // useEffect(() => {
-  //   ipcRenderer.send('async-operation-complete');
-  // }, []);
+
+  const isChatWindow = window.location.hash.includes('/chat');
+
+  if (isChatWindow) {
+    return <ChatPopup />;
+  }
 
   return (
     <Layout

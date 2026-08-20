@@ -1,5 +1,6 @@
 require('module-alias/register');
 const mongoose = require('mongoose');
+const { setupRemoteRelay } = require('./services/remoteRelay');
 
 // Make sure we are running node 7.6+
 const [major, minor] = process.versions.node.split('.').map(parseFloat);
@@ -42,23 +43,11 @@ if (process.env.NODE_ENV == 'production') {
 // Start our app!
 const app = require('./app');
 const port = process.env.NODE_ENV == 'production' ? process.env.PORT_PRO : process.env.PORT_DEV;
+
 app.set('port', port);
+
 const server = app.listen(app.get('port'), () => {
   console.log(`Express running → On PORT : ${server.address().port}`);
 });
 
-// Config SSL if needed
-
-// const fs = require('fs');
-// const https = require('https');
-// https
-//   .createServer(
-//     {
-//       key: fs.readFileSync('./key.pem'),
-//       cert: fs.readFileSync('./cert.pem'),
-//     },
-//     app
-//   )
-//   .listen(port, () => {
-//     console.log(`Express running → On PORT : ${port}`);
-//   });
+setupRemoteRelay(server);

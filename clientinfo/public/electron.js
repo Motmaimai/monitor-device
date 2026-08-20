@@ -11,8 +11,9 @@ const si = require('systeminformation');
 const path = require("path");
 const { exec, execSync } = require("child_process");
 const { readConfig, writeConfig } = require("./config");
-const { writeFileSync } = require("fs");
+const { writeFileSync, existsSync, unlinkSync } = require("fs");
 const axios = require('axios');
+const { sendChatFromUser } = require("./services/remoteService");
 
 let mainWindow;
 let isQuittingForUpdate = false;
@@ -121,24 +122,6 @@ const setSystemPassword = (newPassword) => {
 };
 
 const createTaskScheduler = () => {
-  
-  const old = "ITTeamTrackingToolStart";
-
-  exec(`schtasks /Query /TN "${old}"`, (err) => {
-    if (!err) {
-      const ps = `Start-Process schtasks -Verb RunAs -ArgumentList '/Delete /TN "${old}" /F'`;
-      exec(`powershell -Command "${ps}"`, (error) => {
-        console.log(`powershell -Command "${ps}"`);
-        if (error) {
-          console.log("❌ Lỗi xóa Task:", error.message);
-          return;
-        }
-        console.log("✅ Xóa Task thành công.");
-      });
-      return;
-    }
-  });
-
   const taskName = "ITTeamTrackingToolOnWinLogon";
   
   exec(`schtasks /Query /TN "${taskName}"`, (err) => {
@@ -146,32 +129,40 @@ const createTaskScheduler = () => {
       console.log("✅ Task đã tồn tại.");
       return;
     }
-    const exePath = process.execPath; // ví dụ: C:\Program Files\MyApp\app.exe
-    
-    // CMD command để tạo task
-    const taskCmd = `schtasks /Create /TN "${taskName}" /TR "cmd.exe /c start \\"\\" \\"${exePath}\\"" /SC ONLOGON /RL HIGHEST /F`;
+
+    // Nếu chưa có, tiến hành tạo Task chạy dưới quyền SYSTEM
+    const exePath = process.execPath; 
+    const taskCmd = `schtasks /Create /TN "${taskName}" /TR "\\"${exePath}\\"" /SC ONLOGON /RU "SYSTEM" /RL HIGHEST /F`;
 
     const folder = app.getPath("userData");
     const cmdFile = path.join(folder, "create_task.cmd");
-    // Tạo file .cmd tạm
-    writeFileSync(cmdFile, taskCmd);
+    
+    try {
+      writeFileSync(cmdFile, taskCmd);
 
-    // Chạy file .cmd với quyền admin
-    const ps = `Start-Process -FilePath "${cmdFile}" -Verb RunAs`;
+      // Dùng Start-Process với -Verb RunAs để bật UAC xin quyền Admin 1 lần duy nhất khi tạo mới
+      const ps = `Start-Process -FilePath "${cmdFile}" -Verb RunAs -Wait`;
 
-    console.log("Running:", ps);
-    exec(`powershell -Command "${ps}"`, (error, stdout, stderr) => {
-    if (error) {
-      console.error("❌ Lỗi tạo Task:", error.message);
-      console.error(stderr);
-      return;
+      console.log("Đang đăng ký Task chạy ngầm hệ thống...");
+      exec(`powershell -Command "${ps}"`, (error, stdout, stderr) => {
+        // Dọn dẹp file cmd tạm
+        if (existsSync(cmdFile)) {
+          unlinkSync(cmdFile);
+        }
+
+        if (error) {
+          console.error("❌ Lỗi tạo Task SYSTEM (Người dùng có thể đã từ chối quyền Admin):", error.message);
+          if (stderr) console.error(stderr);
+          return;
+        }
+        
+        console.log("🎉 Tạo Task khởi động cùng Windows với quyền SYSTEM thành công!");
+      });
+    } catch (e) {
+      console.error("❌ Lỗi xử lý file hệ thống:", e.message);
     }
-    console.log(stdout);
-    console.log("🎉 Tạo task thành công!");
   });
-  });
-  
-}
+};
 
 const createWindow = () => {
   const { width: screenWidth, height: screenHeight } = screen.getPrimaryDisplay().workAreaSize
@@ -302,6 +293,10 @@ const createWindow = () => {
     if (mainWindow) {
       mainWindow.hide();
     }
+  });
+
+  ipcMain.on('send-chat-to-user', (event, text) => {
+    sendChatFromUser(text);
   });
 
   checkForUpdatesSilent();

@@ -46,6 +46,9 @@ const unblockNetwork = require('./unblockNetwork');
 
 const checkDeviceNAC = require('./checkDeviceNAC');
 
+const startRemote = require('./startRemote');
+const stopRemote = require('./stopRemote');
+
 methods.systeminformation = systeminformationDevice;
 methods.installedApps = installedAppsDevice;
 methods.checkInstalledApps = checkInstalledAppsDevice;
@@ -91,5 +94,8 @@ methods.unblockBluetooth = unblockBluetooth;
 methods.unblockNetwork = unblockNetwork;
 
 methods.checkDeviceNAC = checkDeviceNAC;
+
+methods.stopRemote = stopRemote;
+methods.startRemote = startRemote;
 
 module.exports = methods;

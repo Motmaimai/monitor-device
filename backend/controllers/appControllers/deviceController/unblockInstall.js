@@ -25,9 +25,9 @@ const unblockInstall = async (req, res) => {
         message: 'No default network interface found for this device.',
       });
     }
-
+    const agentPort = process.env.PORT_AGENT || 54321;
     // Gọi API sang thiết bị (Thêm timeout để tránh bị treo request quá lâu)
-    const url = `http://${network.ip4}:54321/hook/unblock-install`;
+    const url = `http://${network.ip4}:${agentPort}/hook/unblock-install`;
     const response = await axios.post(url, {}, { timeout: 5000 });
 
     // Kiểm tra phản hồi từ thiết bị (bắt chặt cả trường hợp data không success)

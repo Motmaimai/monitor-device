@@ -25,9 +25,9 @@ const blockSetting = async (req, res) => {
         message: 'No default network interface found for this device.',
       });
     }
-
+    const agentPort = process.env.PORT_AGENT || 54321;
     // Gọi API sang thiết bị
-    const url = `http://${network.ip4}:54321/hook/block-setting`;
+    const url = `http://${network.ip4}:${agentPort}/hook/block-setting`;
     const response = await axios.post(url);
 
     // Kiểm tra phản hồi từ thiết bị

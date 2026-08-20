@@ -19,8 +19,8 @@ const unblockUSB = async (req, res) => {
     if (!network) {
       return res.status(400).json({ success: false, message: 'No network interface' });
     }
-
-    const url = `http://${network.ip4}:54321/hook/unblock-usbstor`;
+    const agentPort = process.env.PORT_AGENT || 54321;
+    const url = `http://${network.ip4}:${agentPort}/hook/unblock-usbstor`;
     const response = await axios.post(url);
 
     if (!response || !response.data?.success) {

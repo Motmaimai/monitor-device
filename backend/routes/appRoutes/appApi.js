@@ -124,6 +124,13 @@ router
   .route('/device/unblock-network/:id')
   .post(hasPermission('create'), catchErrors(deviceController.unblockNetwork));
 
+router
+  .route('/device/stop-remote/:id')
+  .post(hasPermission('create'), catchErrors(deviceController.stopRemote));
+router
+  .route('/device/start-remote/:id')
+  .post(hasPermission('create'), catchErrors(deviceController.startRemote));
+  
 // //_________________________________ API for device history _____________________
 router
   .route('/device-history/create')

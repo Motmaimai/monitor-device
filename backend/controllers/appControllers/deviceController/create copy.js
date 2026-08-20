@@ -14,9 +14,10 @@ const DEFAULT_TIMEOUT = 2000;
 const escapeRegExp = (text = '') => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const notifyViolation = (ip4, software) => {
+  const agentPort = process.env.PORT_AGENT || 54321;
   axios
     .post(
-      `http://${ip4}:54321/hook/violation`,
+      `http://${ip4}:${agentPort}/hook/violation`,
       { message: software },
       {
         timeout: DEFAULT_TIMEOUT,

@@ -96,8 +96,9 @@ const installedAppsDevice = async (req, res) => {
       return x.default;
     });
 
+    const agentPort = process.env.PORT_AGENT || 54321;
     axios
-      .get(`http://${network.ip4}:54321/installed-apps`)
+      .get(`http://${network.ip4}:${agentPort}/installed-apps`)
       .then(async (response) => {
         const program = response.data.result;
         const softwareInfringement = await getViolationApps(

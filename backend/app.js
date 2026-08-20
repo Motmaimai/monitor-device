@@ -46,19 +46,6 @@ app.use(
   })
 );
 
-// setting cors at one place for all the routes
-// putting cors as first in order to avoid unneccessary requests from unallowed origins
-
-// app.use(function (req, res, next) {
-//   if (req.url.includes('/api')) {
-//     cors(corsOptions)(req, res, next);
-//   } else {
-//     cors()(req, res, next);
-//   }
-// });
-
-// serves up static files from the public folder. Anything in public/ will just be served up as the file it is
-
 // Takes the raw requests and turns them into usable properties on req.body
 app.use(
   helmet.contentSecurityPolicy({
@@ -75,7 +62,13 @@ app.use(
   })
 );
 
-// app.use(helmet());
+app.use((req, res, next) => {
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; script-src 'self' 'unsafe-inline';"
+  );
+  next();
+});
 
 app.use(cookieParser());
 app.use(express.json({ limit: '1024mb' }));

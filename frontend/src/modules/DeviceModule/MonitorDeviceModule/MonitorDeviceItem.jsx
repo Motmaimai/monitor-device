@@ -25,6 +25,7 @@ import DeviceHeaderCard from './DeviceHeaderCard';
 import DeviceKpiOverview from './DeviceKpiOverview';
 import { formatGB, formatUptime, statusDevice } from '@/utils/helpers';
 import CmdConsole from '@/components/CmdConsole';
+import RemoteViewer from './RemoteViewer';
 
 const { Text } = Typography;
 
@@ -265,7 +266,9 @@ function ServerItem({ device: initialDevice = null }) {
         <Col span={12}>
           <CmdConsole device={device} />
         </Col>
-
+        <Col span={24}>
+          <RemoteViewer device={device} />
+        </Col>
         <Col span={24}>
           <Action
             deviceSystem={deviceSystem}
