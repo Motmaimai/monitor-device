@@ -24,6 +24,9 @@ router
 router
   .route('/device/delete/:id')
   .delete(hasPermission('delete'), catchErrors(deviceController.delete));
+router
+  .route('/device/deleteList')
+  .post(hasPermission('delete'), catchErrors(deviceController.deleteList));
 router.route('/device/search').get(hasPermission('read'), catchErrors(deviceController.search));
 router.route('/device/list').get(hasPermission('read'), catchErrors(deviceController.list));
 router.route('/device/filter').get(hasPermission('read'), catchErrors(deviceController.filter));
@@ -130,7 +133,9 @@ router
 router
   .route('/device/start-remote/:id')
   .post(hasPermission('create'), catchErrors(deviceController.startRemote));
-  
+router
+  .route('/device/software-violations/:deviceId')
+  .get(hasPermission('read'), catchErrors(deviceController.softwareViolations));
 // //_________________________________ API for device history _____________________
 router
   .route('/device-history/create')

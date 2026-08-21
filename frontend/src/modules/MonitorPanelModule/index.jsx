@@ -15,6 +15,7 @@ import { selectAuth } from '@/redux/auth/selectors';
 import SearchTable from './SearchTable';
 import { ArrowsAltOutlined, ShrinkOutlined } from '@ant-design/icons';
 import { useAppContext } from '@/context/appContext';
+import ViolationModal from '@/components/MonitorModal/ViolationModal';
 
 export default function MonitorPanel({ config, extra, headerAction, searchForm, rightElement }) {
   const { state: stateApp, appContextAction } = useAppContext();
@@ -68,6 +69,7 @@ export default function MonitorPanel({ config, extra, headerAction, searchForm, 
       </Row>
 
       <ChangeInfoModal />
+      <ViolationModal />
       <Delete config={config} isOpen={deleteModal.isOpen} />
     </>
   );

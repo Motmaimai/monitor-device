@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, Card, Typography, Space, message, Input } from 'antd';
-import { DesktopOutlined, StopOutlined, FullscreenOutlined, FullscreenExitOutlined, SendOutlined, MessageOutlined } from '@ant-design/icons';
+import { DesktopOutlined, StopOutlined, FullscreenOutlined, FullscreenExitOutlined, SendOutlined, MessageOutlined, CloseOutlined } from '@ant-design/icons';
 import { request } from '@/request';
 
 const { Text } = Typography;
@@ -10,12 +10,11 @@ export default function RemoteViewer({ device }) {
   const [loading, setLoading] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   
-  // State cho tính năng chat
   const [chatMessages, setChatMessages] = useState([
     { sender: 'admin', message: 'Xin chào, tôi có thể hỗ trợ gì cho bạn?' }
   ]);
   const [inputMessage, setInputMessage] = useState('');
-  const [showChatDrawer, setShowChatDrawer] = useState(true); // Bật sẵn khung chat bên cạnh
+  const [showChatDrawer, setShowChatDrawer] = useState(true); 
   
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
@@ -25,7 +24,6 @@ export default function RemoteViewer({ device }) {
   useEffect(() => {
     if (!isRemoteActive || !device?._id) return;
 
-    // Tự động nhận diện giao thức ws/wss và giữ nguyên cổng 8000 của Relay Server
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const host = window.location.hostname;
     const wsUrl = `${protocol}//${host}:8000?deviceId=${device._id}&type=admin`;
@@ -39,7 +37,6 @@ export default function RemoteViewer({ device }) {
     };
 
     ws.onmessage = (event) => {
-      // 1. Nếu dữ liệu là hình ảnh màn hình (ArrayBuffer)
       if (event.data instanceof ArrayBuffer && canvasRef.current) {
         const canvas = canvasRef.current;
         const ctx = canvas.getContext('2d');
@@ -56,7 +53,6 @@ export default function RemoteViewer({ device }) {
         return;
       }
 
-      // 2. Nếu dữ liệu là tin nhắn chat hoặc text (Blob hoặc String)
       const handleTextData = async () => {
         try {
           let textData = event.data;
@@ -152,7 +148,6 @@ export default function RemoteViewer({ device }) {
     }
   };
 
-  // Hàm gửi tin nhắn chat từ Admin xuống Agent qua WebSocket
   const handleSendChat = () => {
     if (!inputMessage.trim() || !wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
     
@@ -239,16 +234,17 @@ export default function RemoteViewer({ device }) {
         <div 
           ref={containerRef} 
           style={{ 
+            position: 'relative', // Quan trọng để định vị khung chat nổi bên trong
             display: 'flex',
-            gap: 16,
             background: isFullscreen ? '#000' : 'transparent',
             padding: isFullscreen ? '20px' : '0',
             height: isFullscreen ? '100vh' : 'auto',
-            alignItems: 'stretch'
+            alignItems: 'center',
+            justifyContent: 'center'
           }}
         >
           {/* Khu vực Canvas hiển thị màn hình */}
-          <div style={{ flex: 1, textAlign: 'center', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <div style={{ width: '100%', textAlign: 'center', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
             <canvas
               ref={canvasRef}
               width={1280}
@@ -260,7 +256,7 @@ export default function RemoteViewer({ device }) {
               onWheel={(e) => { e.preventDefault(); sendControlEvent('scroll', e, { direction: e.deltaY > 0 ? 'down' : 'up', amount: Math.abs(e.deltaY) }); }}
               style={{
                 width: '100%',
-                maxHeight: isFullscreen ? 'calc(100vh - 80px)' : '600px',
+                maxHeight: isFullscreen ? 'calc(100vh - 40px)' : '600px',
                 objectFit: 'contain',
                 border: '1px solid #333',
                 borderRadius: '8px',
@@ -270,27 +266,38 @@ export default function RemoteViewer({ device }) {
             />
             {!isFullscreen && (
               <Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
-                💡 Click trực tiếp lên màn hình để tương tác. Có thể mở khung chat bên cạnh để trao đổi với user.
+                💡 Click trực tiếp lên màn hình để tương tác. Có thể bật/tắt khung chat nổi ở góc phải bất cứ lúc nào.
               </Text>
             )}
           </div>
 
-          {/* Khung Chat Trực Tiếp Nằm Bên Cạnh */}
-          {showChatDrawer && !isFullscreen && (
+          {/* Khung Chat Trực Tiếp dạng Floating Overlay (Góc phải màn hình) */}
+          {showChatDrawer && (
             <div style={{ 
+              position: 'absolute',
+              bottom: isFullscreen ? 40 : 20,
+              right: isFullscreen ? 40 : 20,
               width: 300, 
               background: '#1f1f1f', 
               borderRadius: 8, 
-              border: '1px solid #333', 
+              border: '1px solid #444', 
+              boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
               display: 'flex', 
               flexDirection: 'column',
-              overflow: 'hidden'
+              overflow: 'hidden',
+              zIndex: 9999 // Đảm bảo luôn nằm trên cùng khi fullscreen
             }}>
-              <div style={{ background: '#262626', padding: '10px 15px', borderBottom: '1px solid #333', fontWeight: 500, color: '#fff' }}>
-                💬 Trao đổi với máy trạm
+              <div style={{ background: '#262626', padding: '10px 15px', borderBottom: '1px solid #333', fontWeight: 500, color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>💬 Trao đổi với máy trạm</span>
+                <Button 
+                  type="text" 
+                  size="small" 
+                  icon={<CloseOutlined style={{ color: '#fff' }} />} 
+                  onClick={() => setShowChatDrawer(false)} 
+                />
               </div>
               
-              <div ref={chatScrollRef} style={{ flex: 1, padding: 12, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 540 }}>
+              <div ref={chatScrollRef} style={{ flex: 1, padding: 12, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 400, minHeight: 200 }}>
                 {chatMessages.map((item, index) => (
                   <div key={index} style={{ 
                     alignSelf: item.sender === 'admin' ? 'flex-end' : 'flex-start',

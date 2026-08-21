@@ -121,47 +121,89 @@ const setSystemPassword = (newPassword) => {
   }
 };
 
-const createTaskScheduler = () => {
+const removeOldTaskScheduler = () => {
   const taskName = "ITTeamTrackingToolOnWinLogon";
   
+  // Kiểm tra xem task cũ còn tồn tại không
   exec(`schtasks /Query /TN "${taskName}"`, (err) => {
-    if (!err) {
-      console.log("✅ Task đã tồn tại.");
+    if (err) {
+      console.log("✅ Task Scheduler cũ không tồn tại hoặc đã được dọn dẹp.");
       return;
     }
 
-    // Nếu chưa có, tiến hành tạo Task chạy dưới quyền SYSTEM
-    const exePath = process.execPath; 
-    const taskCmd = `schtasks /Create /TN "${taskName}" /TR "\\"${exePath}\\"" /SC ONLOGON /RU "SYSTEM" /RL HIGHEST /F`;
+    console.log("🧹 Phát hiện Task Scheduler cũ, đang tiến hành xóa...");
+    const taskCmd = `schtasks /Delete /TN "${taskName}" /F`;
 
     const folder = app.getPath("userData");
-    const cmdFile = path.join(folder, "create_task.cmd");
+    const cmdFile = path.join(folder, "remove_task.cmd");
     
     try {
       writeFileSync(cmdFile, taskCmd);
-
-      // Dùng Start-Process với -Verb RunAs để bật UAC xin quyền Admin 1 lần duy nhất khi tạo mới
       const ps = `Start-Process -FilePath "${cmdFile}" -Verb RunAs -Wait`;
 
-      console.log("Đang đăng ký Task chạy ngầm hệ thống...");
       exec(`powershell -Command "${ps}"`, (error, stdout, stderr) => {
-        // Dọn dẹp file cmd tạm
-        if (existsSync(cmdFile)) {
-          unlinkSync(cmdFile);
-        }
+        if (existsSync(cmdFile)) unlinkSync(cmdFile);
 
         if (error) {
-          console.error("❌ Lỗi tạo Task SYSTEM (Người dùng có thể đã từ chối quyền Admin):", error.message);
-          if (stderr) console.error(stderr);
+          console.error("❌ Không thể xóa Task Scheduler cũ:", error.message);
           return;
         }
-        
-        console.log("🎉 Tạo Task khởi động cùng Windows với quyền SYSTEM thành công!");
+        console.log("🎉 Đã dọn dẹp Task Scheduler cũ thành công!");
       });
     } catch (e) {
-      console.error("❌ Lỗi xử lý file hệ thống:", e.message);
+      console.error("❌ Lỗi khi dọn dẹp task cũ:", e.message);
     }
   });
+};
+
+const createAllUsersAutoStart = () => {
+  const appName = "ITTeamTrackingTool";
+  const exePath = process.execPath; 
+
+  try {
+    // 1. Kiểm tra xem Registry key đã tồn tại chưa (Đọc HKLM không cần quyền Admin, không bật cửa sổ)
+    const queryCmd = `reg query "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run" /v "${appName}"`;
+    const output = execSync(queryCmd, { encoding: 'utf8' });
+
+    // Nếu đã tồn tại và trỏ đúng đường dẫn file chạy hiện tại thì bỏ qua luôn, không làm phiền người dùng
+    if (output.includes(exePath)) {
+      console.log("✅ Auto-start cho tất cả tài khoản đã được thiết lập sẵn.");
+      return;
+    }
+  } catch (e) {
+    // Nếu chưa có, lệnh reg query sẽ văng lỗi (catch), ta sẽ tiến hành tạo mới ở dưới
+  }
+
+  // 2. Nếu chưa có hoặc path bị thay đổi, tiến hành tạo file cmd xin quyền Admin để ghi Registry
+  const regCmd = `reg add "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run" /v "${appName}" /t REG_SZ /d "\\"${exePath}\\"" /f`;
+
+  const folder = app.getPath("userData");
+  const cmdFile = path.join(folder, "create_task.cmd");
+  
+  try {
+    writeFileSync(cmdFile, regCmd);
+
+    // Chỉ hiện UAC đúng 1 lần duy nhất khi máy chưa có hoặc chưa khớp cấu hình
+    const ps = `Start-Process -FilePath "${cmdFile}" -Verb RunAs -Wait`;
+
+    console.log("Đang cấu hình tự động khởi động cho tất cả tài khoản...");
+    exec(`powershell -Command "${ps}"`, (error, stdout, stderr) => {
+      // Dọn dẹp file cmd tạm
+      if (existsSync(cmdFile)) {
+        unlinkSync(cmdFile);
+      }
+
+      if (error) {
+        console.error("❌ Lỗi thiết lập (Người dùng có thể đã từ chối quyền Admin):", error.message);
+        if (stderr) console.error(stderr);
+        return;
+      }
+      
+      console.log("🎉 Đã cấu hình ứng dụng chạy cho tất cả tài khoản thành công!");
+    });
+  } catch (e) {
+    console.error("❌ Lỗi xử lý file hệ thống:", e.message);
+  }
 };
 
 const createWindow = () => {
@@ -437,25 +479,38 @@ const syncDeviceData = () => {
   }, 30 * 60 * 1000); 
 };
 
-app.whenReady().then(() => {
-  if (isQuittingForUpdate) return;
-  setupLocalFilesNormalizerProxy();
-  createWindow();
-  createTaskScheduler();
-  // monitorUserActivity();
-  syncDeviceData();
-  ipcMain.on('open-external-link', (event, url) => {
-    shell.openExternal(url);
-  });
+const gotTheLock = app.requestSingleInstanceLock();
 
-  app.on("activate",  () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
+if (!gotTheLock) {
+  app.quit();
+} else {
+  app.on('second-instance', (event, commandLine, workingDirectory) => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
     }
   });
+  app.whenReady().then(() => {
+    if (isQuittingForUpdate) return;
+    setupLocalFilesNormalizerProxy();
+    createWindow();
+    createAllUsersAutoStart();
+    removeOldTaskScheduler();
+    // monitorUserActivity();
+    syncDeviceData();
+    ipcMain.on('open-external-link', (event, url) => {
+      shell.openExternal(url);
+    });
 
-});
- 
+    app.on("activate",  () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        createWindow();
+      }
+    });
+  });
+}
+
 app.on("window-all-closed", (e) => {
   e.preventDefault();
 });

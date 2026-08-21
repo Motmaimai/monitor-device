@@ -188,6 +188,11 @@ export default function SoftwareList() {
       key: 'rawName',
     },
     {
+      title: translate('version'),
+      dataIndex: 'version',
+      key: 'version',
+    },
+    {
       title: translate('count'),
       dataIndex: 'count',
       key: 'count',

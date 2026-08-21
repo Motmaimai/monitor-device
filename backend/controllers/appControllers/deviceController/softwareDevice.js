@@ -101,6 +101,7 @@ const softwareDevice = async (req, res) => {
           part: '$partInfo.name',
           partId: '$partInfo._id',
           appPublisher: '$program.Publisher',
+          appVersion: '$program.appVersion',
           rawName: { $ifNull: ['$program.DisplayName', '$program.appName'] },
           appIdentifier: '$program.appIdentifier',
         },
@@ -138,6 +139,7 @@ const softwareDevice = async (req, res) => {
           name: canonicalName,
           rawName: item.rawName,
           publisher: item.appPublisher,
+          version: item.appVersion,
           identifiers: new Set(),
           devices: new Map(), // tránh trùng thiết bị
         });
@@ -168,6 +170,7 @@ const softwareDevice = async (req, res) => {
       return {
         name: app.name,
         publisher: app.publisher,
+        version: app.version,
         rawName: app.rawName,
         identifiers: Array.from(app.identifiers),
         devices: Array.from(app.devices.values()),

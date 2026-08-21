@@ -26,6 +26,14 @@ const contextActions = (dispatch) => {
         dispatch({ type: actionTypes.CLOSE_MODAL_CHANGE_INFO, action });
       },
     },
+    modalViolation: {
+      open: (data = {}) => {
+        dispatch({ type: actionTypes.OPEN_MODAL_VIOLATION, data });
+      },
+      close: (action = 'ACTION') => {
+        dispatch({ type: actionTypes.CLOSE_MODAL_VIOLATION, action });
+      },
+    },
     readPanel: {
       open: () => {
         dispatch({ type: actionTypes.OPEN_PANEL, keyState: 'read' });

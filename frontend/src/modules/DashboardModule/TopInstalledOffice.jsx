@@ -96,7 +96,7 @@ export default function TopInstalledOffice({ data }) {
                   
                   <Text 
                     type="secondary" 
-                    style={{ cursor: 'pointer', color: '#1890ff' }}
+                    style={{ cursor: 'pointer', color: '#1890ff'}}
                     onClick={() => handleOpenModal(item)}
                   >
                     <DesktopOutlined style={{ marginRight: 4 }} />

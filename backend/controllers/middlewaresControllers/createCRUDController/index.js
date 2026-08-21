@@ -7,6 +7,7 @@ const remove = require('./remove');
 const search = require('./search');
 const filter = require('./filter');
 const listAll = require('./listAll');
+const removeList = require('./removeList');
 const paginatedList = require('./paginatedList');
 
 const createCRUDController = (modelName) => {
@@ -25,6 +26,9 @@ const createCRUDController = (modelName) => {
   crudMethods.delete = async (req, res) => {
     remove(Model, req, res);
   };
+  crudMethods.deleteList = async (req, res) => {
+    removeList(Model, req, res);
+  };
   crudMethods.list = async (req, res) => {
     paginatedList(Model, req, res);
   };
@@ -38,6 +42,7 @@ const createCRUDController = (modelName) => {
   crudMethods.filter = async (req, res) => {
     filter(Model, req, res);
   };
+
 
   return crudMethods;
 };

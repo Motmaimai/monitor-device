@@ -11,6 +11,7 @@ import {
   ArrowDownOutlined,
   ScheduleOutlined,
   UsbOutlined,
+  CloseCircleOutlined,
 } from '@ant-design/icons';
 import { Dropdown, Button, Flex, Progress } from 'antd';
 import { PageHeader } from '@ant-design/pro-layout';
@@ -43,8 +44,9 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
   const [selectedRowItems, setSelectedRowItems] = useState([]);
   const [summaryCount, setSummaryCount] = useState({});
   const [buttonActionLoading, setButtonActionLoading] = useState(new Map());
-  const [loadProcess, setLoadProcess] = useState(null);
-  const { modal, modalChangeInfo } = monitorContextAction;
+  const [loadProcess] = useState(null);
+  const { modal, modalChangeInfo, modalViolation } = monitorContextAction;
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const items = [
     {
@@ -63,17 +65,6 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
       icon: <FilePdfOutlined />,
     },
     ...extra,
-    {
-      type: 'divider',
-    },
-    {
-      label: translate('delete'),
-      key: 'delete',
-      icon: <DeleteOutlined />,
-    },
-    {
-      type: 'divider',
-    },
     {
       type: 'divider',
     },
@@ -116,12 +107,10 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
         key: 'history',
         icon: <FilePdfOutlined />,
       },
-      { type: 'divider' },
-
       {
-        label: translate('delete'),
-        key: 'delete',
-        icon: <DeleteOutlined />,
+        label: translate('software_violations'),
+        key: 'software-violations',
+        icon: <CloseCircleOutlined />, 
       },
       {
         type: 'divider',
@@ -281,9 +270,12 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
     request.post({ entity: `${entity}/unblock-usb/${record._id}` });
   };
 
-  const handleDelete = (record) => {
-    dispatch(monitor.currentAction({ actionType: 'delete', data: record }));
-    modal.open();
+  const handleSoftwareViolations = (record) => {
+    request.get({ entity: `/device/software-violations/${record._id}`}).then((result) => {
+      if (result.success) {
+        modalViolation.open(result.result);
+      }
+    });
   };
 
   const handelExportExcel = async () => {
@@ -319,6 +311,26 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
     }
   };
 
+  const handleDeleteList = async () => {
+    setIsDeleting(true);
+    try {
+      // Gọi API xóa danh sách (giả sử bạn đã có route remove-list)
+      const result = await request.post({ 
+        entity: `/${entity}/deleteList`, 
+        jsonData: { ids: selectedRowKeys } 
+      });
+      
+      if (result.success) {
+        setSelectedRowKeys([]);
+        setSelectedRowItems([]);
+      }
+    } catch (error) {
+      console.error("Delete failed", error);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   dataTableColumns = [
     ...dataTableColumns,
     ...( [
@@ -340,9 +352,6 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
                           break;
                         case 'event-log':
                           handleEventLog(record);
-                          break;
-                        case 'delete':
-                          handleDelete(record);
                           break;
                         case 'history':
                           handleHistory(record);
@@ -370,6 +379,9 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
                           break;
                         case 'unblock-usb':
                           handleUnblockUsb(record);
+                          break;
+                        case 'software-violations':
+                          handleSoftwareViolations(record);
                           break;
                         default:
                           break;
@@ -451,7 +463,7 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
       getSummaryCount(params);
       dispatch(monitor.list({ entity, options: params }));
     }
-  }, [searchParams]);
+  }, [searchParams, isDeleting]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -490,6 +502,16 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
         key={`${uniqueId()}`}
         // eslint-disable-next-line react/jsx-key
         toolBarRender={() => [
+          selectedRowKeys.length > 0 && (
+            <Button 
+              danger 
+              loading={isDeleting} 
+              onClick={handleDeleteList}
+              icon={<DeleteOutlined />}
+            >
+              {translate('delete_selected')} ({selectedRowKeys.length})
+            </Button>
+          ),
           // eslint-disable-next-line react/jsx-key
           <Button>
             {translate('online')} - {summaryCount.online}

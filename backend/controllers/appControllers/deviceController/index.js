@@ -49,6 +49,8 @@ const checkDeviceNAC = require('./checkDeviceNAC');
 const startRemote = require('./startRemote');
 const stopRemote = require('./stopRemote');
 
+const softwareViolations = require('./softwareViolations');
+
 methods.systeminformation = systeminformationDevice;
 methods.installedApps = installedAppsDevice;
 methods.checkInstalledApps = checkInstalledAppsDevice;
@@ -97,5 +99,7 @@ methods.checkDeviceNAC = checkDeviceNAC;
 
 methods.stopRemote = stopRemote;
 methods.startRemote = startRemote;
+
+methods.softwareViolations = softwareViolations;
 
 module.exports = methods;
