@@ -1,4 +1,4 @@
-const { app, desktopCapturer, BrowserWindow } = require('electron');
+const { app, desktopCapturer, BrowserWindow, screen } = require('electron');
 const WebSocket = require('ws');
 const { mouse, Point, Button } = require('@nut-tree-fork/nut-js');
 const path = require("path");
@@ -11,6 +11,10 @@ let captureInterval = null;
 const startRemoteAgent = (serverUrl) => {
   if (activeWs && activeWs.readyState === WebSocket.OPEN) return;
 
+  const primaryDisplay = screen.getPrimaryDisplay();
+  const { width: nativeWidth, height: nativeHeight } = primaryDisplay.size;
+  console.log(`[Remote] Target screen resolution: ${nativeWidth}x${nativeHeight}`);
+
   activeWs = new WebSocket(serverUrl);
 
   activeWs.on('open', () => {
@@ -21,7 +25,7 @@ const startRemoteAgent = (serverUrl) => {
       try {
         const sources = await desktopCapturer.getSources({
           types: ['screen'],
-          thumbnailSize: { width: 1280, height: 720 }
+          thumbnailSize: { width: nativeWidth, height: nativeHeight }
         });
 
         if (sources.length > 0) {
@@ -91,7 +95,8 @@ const startRemoteAgent = (serverUrl) => {
       }
 
       // 2. Xử lý sự kiện điều khiển chuột/phím
-      const targetPoint = new Point(event.x, event.y);
+      const dpiScale = primaryDisplay.scaleFactor || 1.0;
+      const targetPoint = new Point(Math.round(event.x * dpiScale), Math.round(event.y * dpiScale));
 
       switch (event.action) {
         case 'mousemove':

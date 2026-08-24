@@ -26,7 +26,7 @@ export default function RemoteViewer({ device }) {
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const host = window.location.hostname;
-    const wsUrl = `${protocol}//${host}:8000?deviceId=${device._id}&type=admin`;
+    const wsUrl = `${protocol}//${host}:8003?deviceId=${device._id}&type=admin`;
 
     const ws = new WebSocket(wsUrl);
     ws.binaryType = 'arraybuffer';
@@ -166,13 +166,52 @@ export default function RemoteViewer({ device }) {
     if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    
+
     const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
     
-    const x = Math.round((e.clientX - rect.left) * scaleX);
-    const y = Math.round((e.clientY - rect.top) * scaleY);
+    // 1. Tọa độ chuột so với thẻ canvas trên UI
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+
+    // 2. Kích thước gốc của buffer ảnh do Agent gửi lên (ví dụ: nativeWidth x nativeHeight)
+    const sourceWidth = canvas.width;   
+    const sourceHeight = canvas.height; 
+
+    // 3. Tính toán vùng hiển thị thực tế của ảnh bên trong canvas (do dùng object-fit: contain)
+    const canvasDisplayWidth = rect.width;
+    const canvasDisplayHeight = rect.height;
+
+    const sourceAspect = sourceWidth / sourceHeight;
+    const displayAspect = canvasDisplayWidth / canvasDisplayHeight;
+
+    let renderWidth, renderHeight, offsetX = 0, offsetY = 0;
+
+    if (displayAspect > sourceAspect) {
+      // Bị dư khoảng đen ở 2 bên trái/phải (pillarbox)
+      renderHeight = canvasDisplayHeight;
+      renderWidth = renderHeight * sourceAspect;
+      offsetX = (canvasDisplayWidth - renderWidth) / 2;
+    } else {
+      // Bị dư khoảng đen ở trên/dưới (letterbox)
+      renderWidth = canvasDisplayWidth;
+      renderHeight = renderWidth / sourceAspect;
+      offsetY = (canvasDisplayHeight - renderHeight) / 2;
+    }
+
+    // Kiểm tra xem click có nằm vào vùng hiển thị của ảnh không hay bấm nhầm vào khoảng đen
+    if (
+      clickX < offsetX || clickX > offsetX + renderWidth ||
+      clickY < offsetY || clickY > offsetY + renderHeight
+    ) {
+      return; // Bấm ngoài vùng hiển thị ảnh thì bỏ qua
+    }
+
+    // 4. Quy đổi tọa độ từ vùng ảnh hiển thị sang tọa độ thực tế trên màn hình Agent
+    const scaleX = sourceWidth / renderWidth;
+    const scaleY = sourceHeight / renderHeight;
+
+    const x = Math.round((clickX - offsetX) * scaleX);
+    const y = Math.round((clickY - offsetY) * scaleY);
 
     wsRef.current.send(JSON.stringify({
         action,
