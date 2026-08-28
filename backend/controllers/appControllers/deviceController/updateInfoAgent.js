@@ -27,7 +27,7 @@ const updateInfoAgent = async (req, res) => {
     } else {
       return res.status(200).json({
         success: true,
-        result: { info: result.info },
+        result: { info: result.info, options: result.options },
         message: 'we found this document by this mac: ' + req.params.mac,
       });
     }

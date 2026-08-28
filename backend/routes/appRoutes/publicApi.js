@@ -10,7 +10,7 @@ const toolVersionController = require('@/controllers/appControllers/toolVersionC
 const factoryController = require('@/controllers/appControllers/factoryController');
 const partController = require('@/controllers/appControllers/partController');
 const settingController = require('@/controllers/coreControllers/settingController');
-
+const usbWhileListController = require('@/controllers/appControllers/usbWhileListController');
 // //_________________________________ API for device history _____________________
 router.route('/device-history/create').post(catchErrors(deviceHistoryController.create));
 // //_________________________________ API for device _____________________
@@ -30,10 +30,12 @@ router.route('/tool-version/last-version').get(catchErrors(toolVersionController
 router.route('/factory/listAll').get(catchErrors(factoryController.listAll));
 // //_________________________________ API for part _____________________
 router.route('/part/listAll').get(catchErrors(partController.listAll));
+// //_________________________________ API for usb while list _____________________
+router.route('/part/listAll').get(catchErrors(partController.listAll));
 // //_________________________________ API for setting _____________________
 router
-  .route('/setting/readBySettingKey/:settingKey')
-  .get(catchErrors(settingController.readBySettingKey));
+  .route('/usb-while-list/usb-check/:device')
+  .post(catchErrors(usbWhileListController.usbCheck));
 
 router.route('/device/software-device').get(catchErrors(deviceController.softwareDevice));
 router.route('/device-history/scanChange').get(catchErrors(deviceHistoryController.scanChange));

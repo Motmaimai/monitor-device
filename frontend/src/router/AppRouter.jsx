@@ -29,6 +29,7 @@ const SoftwareDevice = lazy(() => import('@/pages/SoftwareDevice'));
 const OfficeDevice = lazy(() => import('@/pages/OfficeDevice'));
 const WindowsDevice = lazy(() => import('@/pages/WindowsDevice'));
 const SoftwareCheck = lazy(() => import('@/pages/SoftwareCheck'));
+const UsbWhileList = lazy(() => import('@/pages/UsbWhileList'));
 const ServiceDevice = lazy(() => import('@/pages/ServiceDevice'));
 const ToolVersion = lazy(() => import('@/pages/ToolVersion'));
 const Factory = lazy(() => import('@/pages/Factory'));
@@ -174,6 +175,11 @@ const adminRouter = [
   {
     path: '/software-check',
     element: <SoftwareCheck />,
+  },
+  // USB WHILE LIST
+  {
+    path: '/usb-while-list',
+    element: <UsbWhileList />,
   },
   // TOOL VERSION
   {

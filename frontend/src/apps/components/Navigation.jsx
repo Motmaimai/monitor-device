@@ -119,6 +119,10 @@ function Sidebar({ collapsible }) {
           label: <Link to={'/software-check'}>{translate('software_check')}</Link>,
         },
         {
+          key: 'usbWhileList',
+          label: <Link to={'/usb-while-list'}>{translate('usb_while_list')}</Link>,
+        },
+        {
           key: 'toolVersion',
           label: <Link to={'/tool-version'}>{translate('tool_version')}</Link>,
         },

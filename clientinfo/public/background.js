@@ -2,15 +2,15 @@ const axios = require('axios');
 const si = require('systeminformation');
 const cron = require('node-cron');
 const crypto = require('crypto');
-const { exec, execSync } = require('child_process');
 const { getInstalledApps } = require('get-installed-apps');
 const notifier = require('node-notifier');
 const path = require('path');
+const { usb } = require('usb');
 
 const { readConfig, writeConfig, init } = require('./config');
 const { app } = require('./api');
 const { getOfficeProducts, getWindowsLicense, SYSTEM_OBJECT } = require('./utils/systemHelper');
-
+const { exec } = require('child_process');
 const config = readConfig();
 const port = 54321;
 
@@ -38,13 +38,6 @@ const safe = fn => async (...args) => {
 const hash = (data) =>
   crypto.createHash('md5').update(JSON.stringify(data)).digest('hex');
 
-const runCmd = (cmd, timeout = 7000) =>
-  new Promise(resolve => {
-    exec(cmd, { timeout }, (err, stdout) => {
-      resolve(err ? null : stdout);
-    });
-  });
-
 const showWinNotification = (message) => {
   notifier.notify({
     title: 'Cảnh báo phần mềm vi phạm',
@@ -54,6 +47,7 @@ const showWinNotification = (message) => {
     timeout: 5
   });
 };
+
 /* ======================== HEARTBEAT ======================== */
 
 const heartbeat = safe(async () => {
@@ -65,16 +59,6 @@ const heartbeat = safe(async () => {
   });
 });
 
-const lockNetwork = () => {
-  try {
-    const psCmd = "Get-NetAdapter | Where-Object {$_.Status -eq 'Up'} | Disable-NetAdapter -Confirm:$false";
-    execSync(`powershell -Command "${psCmd}"`, { encoding: 'utf8' });
-    console.log('[Security] Phát hiện phần mềm vi phạm. Đã tự động khóa mạng thành công!');
-  } catch (e) {
-    console.error('[lockNetwork error]', e.message);
-  }
-};
-
 /* ======================== DEVICE INFO UPDATE ======================== */
 
 const updateInformation = safe(async () => {
@@ -84,14 +68,23 @@ const updateInformation = safe(async () => {
   if (!defaultIF) return;
 
   const res = await get(`api-public/device/update-info-agent/${defaultIF.mac}`);
-  const info = res?.data?.result?.info;
+  const resultData = res?.data?.result;
   
-  if (!info) return;
+  if (!resultData) return;
+
+  const { info, options } = resultData;
 
   writeConfig({
-    username: info.username,
-    factory: info.factory?._id,
-    part: info.part?._id
+    username: info?.username,
+    factory: info?.factory?._id,
+    part: info?.part?._id,
+    lockSetting: !!options.blockSetting,
+    lockUSB: !!options.blockUsb,
+    lockNetwork: !!options.blockNetwork,
+    lockBluetooth: !!options.blockBluetooth,
+    lockInstall: !!options.blockInstall,
+    lockTaskMgr: !!options.blockTaskManager,
+    lastOfficeScan: Date.now() 
   });
 });
 
@@ -117,30 +110,21 @@ const inventoryJob = safe(async () => {
   if (!inventory) return;
 
   const inventoryHash = hash(inventory);
-  // (Tùy chọn) Nếu muốn mỗi lần quét đều check hoặc giữ logic hash thay đổi mới gửi
-  // Nếu bro muốn cứ 5p check 1 lần sát với thay đổi phần mềm thì giữ nguyên logic hash:
   if (inventoryHash === currentConfig.lastInventoryHash) {
-    // Dù hash không đổi, nếu muốn chắc chắn server trả về trạng thái, có thể gọi API riêng hoặc giữ nguyên. 
-    // Thông thường giữ nguyên để tối ưu request.
     return;
   }
 
-  // Gọi API inventoryDevice (endpoint PUT/POST tùy route của bro, giả sử là api-public/device/inventory/:id)
   const res = await post(`api-public/device/inventory/${currentConfig.device}`, {
     ...inventory
   });
 
   if (res && res.data && res.data.success) {
-    // Cập nhật lại config hash
     writeConfig({
       lastInventoryHash: inventoryHash,
       lastInventoryAt: Date.now()
     });
 
-    // Lắng nghe kết quả trả về từ Server xem có bị vi phạm phần mềm không
     if (res.data.isViolated === true) {
-      console.warn('[Warning] Server báo cáo thiết bị chứa phần mềm vi phạm:', res.data.violatedList);
-      // lockNetwork(); Có thể gọi hàm lockNetwork() để tự động khóa mạng nếu muốn
       showWinNotification('[Warning] Server báo cáo thiết bị chứa phần mềm vi phạm');
     }
   }
@@ -192,6 +176,88 @@ const registerDevice = safe(async () => {
   });
 });
 
+/* ======================== USB MONITOR & WHITELIST CHECK ======================== */
+const monitorUSB = () => {
+  console.log("=== EPS AGENT: ĐANG GIÁM SÁT THIẾT BỊ USB ===");
+
+  usb.addEventListener('connect', async (event) => {
+    try {
+      const devices = await usb.getDevices();
+      if (!devices) return;
+
+      for (const device of devices) {
+        // Thu thập toàn bộ thông tin chi tiết của UsbDevice theo chuẩn interface mới
+        const vendorId = device.vendorId ?? 0;
+        const productId = device.productId ?? 0;
+        const serialNumber = device.serialNumber || 'UNKNOWN_SERIAL';
+        
+        // Tạo định danh duy nhất (deviceId) cho kết hợp device + thông số cơ bản của thiết bị này
+        const hexVid = vendorId.toString(16).padStart(4, '0');
+        const hexPid = productId.toString(16).padStart(4, '0');
+        const usbId = `${hexVid}_${hexPid}_${serialNumber}`;
+
+        const payload = {
+          usbId,
+          vendorId: vendorId,
+          productId: productId,
+          serialNumber: serialNumber,
+          manufacturerName: device.manufacturerName || null,
+          productName: device.productName || null,
+          deviceVersionMajor: device.deviceVersionMajor ?? 0,
+          deviceVersionMinor: device.deviceVersionMinor ?? 0,
+          deviceVersionSubminor: device.deviceVersionSubminor ?? 0,
+          usbVersionMajor: device.usbVersionMajor ?? 0,
+          usbVersionMinor: device.usbVersionMinor ?? 0,
+          usbVersionSubminor: device.usbVersionSubminor ?? 0,
+          deviceClass: device.deviceClass ?? 0,
+          deviceSubclass: device.deviceSubclass ?? 0,
+          deviceProtocol: device.deviceProtocol ?? 0,
+          bus: device.bus || '',
+          address: device.address ?? 0,
+          speed: device.speed || '',
+          name: device.productName || `USB (${hexVid}:${hexPid})`
+        };
+
+        console.log(`[+] Phát hiện USB: ${payload.name} [VID=${hexVid}, PID=${hexPid}]`);
+
+        const currentConfig = readConfig();
+        if (!currentConfig.device) return;
+
+        const res = await post(`api-public/usb-while-list/usb-check/${currentConfig.device}`, payload);
+
+        if (res && res.data && res.data.allowed) {
+          console.log(`    -> TRẠNG THÁI: [HỢP LỆ] Cho phép sử dụng thiết bị.\n`);
+          // --- UNBLOCK: Gán lại ký tự ổ đĩa hoặc kích hoạt lại volume dựa theo serial ---
+          const unblockCmd = `powershell -Command "$disk = Get-Disk | Where-Object { $_.SerialNumber -eq '${serialNumber}' }; if ($disk) { $partition = $disk | Get-Partition; if ($partition -and !$partition.DriveLetter) { Set-Partition -InputObject $partition -AssignDriveLetter } }"`;
+          exec(unblockCmd, (error) => {
+            if (error) return;
+            console.log(`    -> [SEC-ACTION]: Đã mở khóa (Unblock) phân vùng USB thành công.`);
+          });
+
+        } else {
+          console.log(`    -> TRẠNG THÁI: [BỊ CHẶN] Thiết bị chưa được cấp phép hoặc chờ Admin phê duyệt!\n`);
+          showWinNotification('[Cảnh báo bảo mật] Thiết bị USB lạ bị từ chối hoặc đang chờ duyệt!');
+          // --- BLOCK CHÍNH XÁC: Gỡ bỏ Drive Letter (Ẩn/Ngắt phân vùng) của riêng Serial này ---
+          const blockCmd = `powershell -Command "$disk = Get-Disk | Where-Object { $_.SerialNumber -eq '${serialNumber}' }; if ($disk) { $partition = $disk | Get-Partition; if ($partition -and $partition.DriveLetter) { Remove-PartitionAccessPath -InputObject $partition -AccessPath ($partition.DriveLetter + ':\\') -Confirm:$false } }"`;
+          exec(blockCmd, (error, stdout, stderr) => {
+            if (error) {
+              console.error(`    [X] Không thể khóa phân vùng USB:`, error.message);
+              return;
+            }
+            console.log(`    -> [SEC-ACTION]: Đã khóa thành công phân vùng của đúng thiết bị USB này.`);
+          });
+        }
+
+      }
+    } catch (err) {
+      console.error(`    [X] Lỗi xử lý sự kiện cắm USB:`, err.message);
+    }
+  });
+
+  usb.addEventListener('disconnect', (event) => {
+    console.log(`[-] Thiết bị USB đã được rút ra.\n`);
+  });
+};
 /* ======================== CRON ======================== */
 
 cron.schedule('10,40 * * * *', inventoryJob);  
@@ -204,9 +270,9 @@ cron.schedule('*/5 * * * *', updateInformation);
 
 app.listen(port, async () => {
   init();
-
   if (!config.device) {
     await registerDevice();
   }
+  monitorUSB();
   console.log(`Agent running at http://localhost:${port}`);
 });

@@ -14,6 +14,7 @@ const toolVersionController = require('@/controllers/appControllers/toolVersionC
 const factoryController = require('@/controllers/appControllers/factoryController');
 const partController = require('@/controllers/appControllers/partController');
 const auditLogController = require('@/controllers/appControllers/auditLogController');
+const usbWhileListController = require('@/controllers/appControllers/usbWhileListController');
 
 // //_________________________________ API for device _____________________
 router.route('/device/create').post(hasPermission('create'), catchErrors(deviceController.create));
@@ -258,5 +259,16 @@ router.route('/part/filter').get(hasPermission('read'), catchErrors(partControll
 router.route('/part/listAll').get(hasPermission('read'), catchErrors(partController.listAll));
 // //_________________________________ API for audit log _____________________
 router.route('/audit-log/list').get(hasPermission('read'), catchErrors(auditLogController.list));
+// //_________________________________ API for usb while list _____________________
+router.route('/usb-while-list/create').post(hasPermission('create'), catchErrors(usbWhileListController.create));
+router.route('/usb-while-list/read/:id').get(hasPermission('read'), catchErrors(usbWhileListController.read));
+router.route('/usb-while-list/update/:id').patch(hasPermission('update'), catchErrors(usbWhileListController.update));
+router
+  .route('/usb-while-list/delete/:id')
+  .delete(hasPermission('delete'), catchErrors(usbWhileListController.delete));
+router.route('/usb-while-list/search').get(hasPermission('read'), catchErrors(usbWhileListController.search));
+router.route('/usb-while-list/list').get(hasPermission('read'), catchErrors(usbWhileListController.list));
+router.route('/usb-while-list/filter').get(hasPermission('read'), catchErrors(usbWhileListController.filter));
+router.route('/usb-while-list/listAll').get(hasPermission('read'), catchErrors(usbWhileListController.listAll));
 
 module.exports = router;

@@ -73,7 +73,7 @@ const policyActions = [
   },
 ];
 
-function Action({ deviceSystem, deviceProgram, disabled = false, device, onUpdateDevice }) {
+function Action({ deviceSystem, deviceProgram, disabled = false, device, onUpdateDevice, loadingSystem, loadingProgram }) {
   const translate = useLanguage();
   const [loadingStates, setLoadingStates] = useState({});
 
@@ -87,7 +87,6 @@ function Action({ deviceSystem, deviceProgram, disabled = false, device, onUpdat
         setLoadingStates((prev) => ({ ...prev, [key]: false }));
 
         if (res && res.success) {
-          // Tự động cập nhật lại state thiết bị ngay lập tức
           if (res.result && onUpdateDevice) {
             onUpdateDevice(res.result);
           }
@@ -106,7 +105,6 @@ function Action({ deviceSystem, deviceProgram, disabled = false, device, onUpdat
         boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.03)',
       }}
     >
-      {/* POLICY SECTION */}
       <Flex vertical gap={12}>
         <Text type="secondary" style={{ fontWeight: 500 }}>
           ⚙️ {translate('device_policies') || 'Chính sách bảo mật & Kiểm soát thiết bị'}
@@ -155,18 +153,27 @@ function Action({ deviceSystem, deviceProgram, disabled = false, device, onUpdat
 
       <Divider style={{ margin: '16px 0' }} />
 
-      {/* DIAGNOSTIC SECTION */}
       <Flex justify="space-between" align="center">
         <Text type="secondary" style={{ fontWeight: 500 }}>
           🔍 {translate('diagnostics') || 'Công cụ chẩn đoán'}
         </Text>
 
         <Space>
-          <Button icon={<GlobalOutlined />} onClick={deviceSystem} disabled={disabled}>
+          <Button 
+            icon={<GlobalOutlined />} 
+            onClick={deviceSystem} 
+            disabled={disabled}
+            loading={loadingSystem}
+          >
             {translate('check_network')}
           </Button>
 
-          <Button icon={<AppstoreOutlined />} onClick={deviceProgram} disabled={disabled}>
+          <Button 
+            icon={<AppstoreOutlined />} 
+            onClick={deviceProgram} 
+            disabled={disabled}
+            loading={loadingProgram}
+          >
             {translate('check_program')}
           </Button>
         </Space>
@@ -184,7 +191,9 @@ function ServerItem({ device: initialDevice = null }) {
   const [disk, setDisk] = useState({});
   const [systemInfo, setSystemInfo] = useState();
 
-  // Đồng bộ lại state khi initialDevice thay đổi từ bên ngoài
+  const [loadingSystem, setLoadingSystem] = useState(false);
+  const [loadingProgram, setLoadingProgram] = useState(false);
+
   useEffect(() => {
     setDevice(initialDevice);
     setSystemInfo(initialDevice);
@@ -208,15 +217,23 @@ function ServerItem({ device: initialDevice = null }) {
 
   const getSysteminformation = () => {
     let entity = `device/systeminformation/${device._id}`;
+    setLoadingSystem(true); 
     request.get({ entity: entity }).then((response) => {
       setSystemInfo(response?.result);
+      setLoadingSystem(false); 
+    }).catch(() => {
+      setLoadingSystem(false);
     });
   };
 
   const getInstalledApps = () => {
     let entity = `device/installed-apps/${device._id}`;
+    setLoadingProgram(true); 
     request.get({ entity: entity }).then((response) => {
       setSystemInfo({ ...systemInfo, program: response?.result });
+      setLoadingProgram(false); 
+    }).catch(() => {
+      setLoadingProgram(false);
     });
   };
 
@@ -276,6 +293,8 @@ function ServerItem({ device: initialDevice = null }) {
             disabled={false}
             device={device}
             onUpdateDevice={(updatedData) => setDevice(updatedData)}
+            loadingSystem={loadingSystem}  
+            loadingProgram={loadingProgram}
           />
         </Col>
       </Row>

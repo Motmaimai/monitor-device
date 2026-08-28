@@ -14,6 +14,7 @@ const { readConfig, writeConfig } = require("./config");
 const { writeFileSync, existsSync, unlinkSync } = require("fs");
 const axios = require('axios');
 const { sendChatFromUser } = require("./services/remoteService");
+const { initStates } = require("./services/systemService");
 
 let mainWindow;
 let isQuittingForUpdate = false;
@@ -499,6 +500,7 @@ if (!gotTheLock) {
     removeOldTaskScheduler();
     // monitorUserActivity();
     syncDeviceData();
+    initStates();
     ipcMain.on('open-external-link', (event, url) => {
       shell.openExternal(url);
     });

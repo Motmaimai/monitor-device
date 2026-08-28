@@ -190,7 +190,7 @@ app.post('/hook/violation', asyncHandler(async (req, res) => {
 
 app.post('/hook/block-setting', asyncHandler(async (_, res) => {
   lockSetting();
-
+  showWinNotification('[Success] Khóa truy cập cài đặt thành công');
   return res.status(200).json({
     success: true,
     result: null,
@@ -200,7 +200,7 @@ app.post('/hook/block-setting', asyncHandler(async (_, res) => {
 
 app.post('/hook/unblock-setting',asyncHandler(async (_, res) => {
   unlockSetting();
-
+  showWinNotification('[Success] Mở khóa truy cập cài đặt thành công');
   return res.status(200).json({
     success: true,
     result: null,
@@ -210,7 +210,7 @@ app.post('/hook/unblock-setting',asyncHandler(async (_, res) => {
 
 app.post('/hook/block-usbstor',asyncHandler(async (_, res) => {
   lockUSB();
-
+  showWinNotification('[Success] Khóa cổng USB thành công');
   return res.status(200).json({
     success: true,
     result: null,
@@ -220,6 +220,7 @@ app.post('/hook/block-usbstor',asyncHandler(async (_, res) => {
 
 app.post('/hook/unblock-usbstor',asyncHandler(async (_, res) => {
   unlockUSB();
+  showWinNotification('[Success] Mở khóa cổng USB thành công');
   return res.status(200).json({
     success: true,
     result: null,
@@ -229,7 +230,7 @@ app.post('/hook/unblock-usbstor',asyncHandler(async (_, res) => {
 
 app.post('/hook/block-install',asyncHandler(async (_, res) => {
   await enableInstallBlock();
-
+  showWinNotification('[Success] Khóa cài đặt ứng dụng thành công');
   return res.status(200).json({
     success: true,
     result: null,
@@ -239,7 +240,7 @@ app.post('/hook/block-install',asyncHandler(async (_, res) => {
 
 app.post('/hook/unblock-install',asyncHandler(async (_, res) => {
   await disableInstallBlock();
-
+  showWinNotification('[Success] Mở khóa cài đặt ứng dụng thành công');
   return res.status(200).json({
     success: true,
     result: null,
@@ -249,7 +250,7 @@ app.post('/hook/unblock-install',asyncHandler(async (_, res) => {
 
 app.post('/hook/block-task-manager',asyncHandler(async (_, res) => {
   await startBlockTaskManager();
-
+  showWinNotification('[Success] Khóa taskmanager thành công');
   return res.status(200).json({
     success: true,
     result: null,
@@ -259,7 +260,7 @@ app.post('/hook/block-task-manager',asyncHandler(async (_, res) => {
 
 app.post('/hook/unblock-task-manager',asyncHandler(async  (_, res) => {
   await stopBlockTaskManager();
-
+  showWinNotification('[Success] Mở khóa taskmanager thành công');
   return res.status(200).json({
     success: true,
     result: null,
@@ -278,6 +279,7 @@ app.post('/hook/lock-screen', asyncHandler(async (_, res) => {
 
 app.post('/hook/block-network', asyncHandler(async (_, res) => {
   lockNetwork();
+  showWinNotification('[Success] Khóa mạng thành công');
   return res.status(200).json({
     success: true,
     result: null,
@@ -287,6 +289,7 @@ app.post('/hook/block-network', asyncHandler(async (_, res) => {
 
 app.post('/hook/unblock-network', asyncHandler(async (_, res) => {
   unlockNetwork();
+  showWinNotification('[Success] Mở khóa mạng thành công');
   return res.status(200).json({
     success: true,
     result: null,
@@ -296,6 +299,7 @@ app.post('/hook/unblock-network', asyncHandler(async (_, res) => {
 
 app.post('/hook/block-bluetooth', asyncHandler(async (_, res) => {
   lockBluetooth();
+  showWinNotification('[Success] Khóa bluetooth thành công');
   return res.status(200).json({
     success: true,
     result: null,
@@ -305,6 +309,7 @@ app.post('/hook/block-bluetooth', asyncHandler(async (_, res) => {
 
 app.post('/hook/unblock-bluetooth', asyncHandler(async (_, res) => {
   unlockBluetooth();
+  showWinNotification('[Success] Mở khóa bluetooth thành công');
   return res.status(200).json({
     success: true,
     result: null,
@@ -342,12 +347,10 @@ app.post('/hook/start-remote', asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Device ID not found in config' });
   }
 
-  // Chuyển đổi http/https sang ws/wss cho đúng chuẩn
   const wsProtocol = serverHost.startsWith('https') ? 'wss:' : 'ws:';
   const cleanHost = serverHost.replace(/^https?:\/\//, '');
   const serverUrl = `${wsProtocol}//${cleanHost}?deviceId=${deviceId}&type=agent`;
 
-  // Kích hoạt kết nối Remote WebSocket
   startRemoteAgent(serverUrl);
 
   return res.status(200).json({
