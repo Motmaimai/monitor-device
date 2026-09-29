@@ -1,0 +1,28 @@
+{
+  "name": "agent-service",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node20 --external:electron --outfile=dist/index.js"
+  },
+  "dependencies": {
+    "@nut-tree-fork/nut-js": "^4.2.6",
+    "axios": "^1.20.0",
+    "cors": "^2.8.6",
+    "electron": "^44.4.3",
+    "express": "^5.2.1",
+    "get-installed-apps": "^1.1.1",
+    "node-cron": "^4.6.0",
+    "node-notifier": "^10.0.1",
+    "systeminformation": "^5.33.13",
+    "ws": "^8.21.3"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.2",
+    "@types/node-notifier": "^8.0.5",
+    "@types/ws": "^8.18.1",
+    "esbuild": "^0.28.2"
+  }
+}

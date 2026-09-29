@@ -273,6 +273,5 @@ app.listen(port, async () => {
   if (!config.device) {
     await registerDevice();
   }
-  monitorUSB();
   console.log(`Agent running at http://localhost:${port}`);
 });
