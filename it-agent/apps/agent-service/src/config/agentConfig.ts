@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { app } from 'electron';
-import pjson from '../../package.json'; 
+import os from 'os';
 
 // Định nghĩa kiểu dữ liệu cho cấu hình hệ thống
 export interface AgentConfig {
@@ -25,15 +24,25 @@ export interface AgentConfig {
   [key: string]: any;
 }
 
-export const getConfigPath = (): string | null => {
+export function getConfigPath(): string {
   try {
-    const folder = app.getPath('userData');
-    return path.join(folder, 'config.json');
-  } catch (err: any) {
-    console.error('getConfigPath error:', err.message);
-    return null;
+    // 1. Thử lấy từ Electron app nếu chạy trong app chính
+    const electron = require('electron');
+    if (electron && electron.app) {
+      return path.join(electron.app.getPath('userData'), 'config.json');
+    }
+  } catch (e) {
+    // Bỏ qua nếu không có môi trường Electron
   }
-};
+
+  // 2. Dự phòng chuẩn khi chạy bằng node.exe độc lập
+  const appDataPath = process.env.APPDATA || 
+    (process.platform === 'darwin' 
+      ? path.join(os.homedir(), 'Library', 'Application Support') 
+      : path.join(os.homedir(), '.config'));
+
+  return path.join(appDataPath, 'it-agent-service', 'config.json');
+}
 
 export const readConfig = (): AgentConfig | null => {
   try {
@@ -58,6 +67,12 @@ export const writeConfig = (data: Partial<AgentConfig> = {}): boolean => {
   try {
     const configFile = getConfigPath();
     if (!configFile) return false;
+
+    // ➕ Tự động tạo thư mục cha nếu chưa tồn tại (Tránh lỗi ENOENT khi chạy node.exe độc lập)
+    const dirPath = path.dirname(configFile);
+    if (!fs.existsSync(dirPath)) {
+      fs.mkdirSync(dirPath, { recursive: true });
+    }
 
     const oldConfig = readConfig();
 
@@ -115,7 +130,7 @@ export const init = (): void => {
     if (Object.keys(current).length === 0) {
       writeConfig({
         server: 'http://100.100.155.248:8000',
-        version: pjson.version,
+        version: '1.2.5',
       });
       return;
     }
@@ -128,11 +143,9 @@ export const init = (): void => {
     }
 
     // update version nếu khác (KHÔNG đụng config khác)
-    if (current.version !== pjson.version) {
-      writeConfig({
-        version: pjson.version,
-      });
-    }
+    writeConfig({
+      version: '1.2.5',
+    });
   } catch (err: any) {
     console.error('❌ init config failed:', err.message);
   }

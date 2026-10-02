@@ -2,30 +2,13 @@
   "name": "agent-service",
   "version": "1.0.0",
   "private": true,
-  "bin": "dist/index.js",
-  "pkg": {
-    "scripts": [
-      "dist/**/*.js"
-    ],
-    "assets": [
-      "node_modules/@nut-tree-fork/**/*",
-      "node_modules/systeminformation/**/*",
-      "node_modules/node-notifier/vendor/**/*"
-    ],
-    "targets": [
-      "node18-win-x64"
-    ],
-    "outputPath": "executable"
-  },
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --platform=node --target=node20 --external:electron --outfile=dist/index.js",
-    "package:win": "npm run build && pkg dist/index.js --target node18-win-x64 --output executable/agent-service.exe"
+    "build": "tsc"
   },
   "dependencies": {
     "@nut-tree-fork/nut-js": "^4.2.6",
     "axios": "^1.20.0",
     "cors": "^2.8.6",
-    "electron": "^44.4.3",
     "express": "^5.2.1",
     "get-installed-apps": "^1.1.1",
     "node-cron": "^4.6.0",
@@ -39,8 +22,7 @@
     "@types/node": "^26.6.2",
     "@types/node-notifier": "^8.0.5",
     "@types/ws": "^8.18.1",
-    "@vercel/pkg": "^5.8.1",
-    "esbuild": "^0.28.2",
-    "pkg": "^5.8.1"
+    "electron": "^44.5.1",
+    "typescript": "^5.0.0"
   }
 }

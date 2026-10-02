@@ -78,7 +78,8 @@ const parseOfficeInfo = (output: string): OfficeProduct[] => {
  */
 export const getOfficeProducts = async (): Promise<OfficeProduct[]> => {
   const currentConfig = readConfig();
-
+  if (!currentConfig)
+    return [];
   if (Date.now() - (currentConfig.lastOfficeScan || 0) < 86400000)
     return currentConfig.officeCache || [];
 

@@ -222,19 +222,6 @@ deviceSchema.pre('findOneAndUpdate', function (next) {
 
 deviceSchema.index(
   {
-    'osInfo.serial': 1,
-    primaryMac: 1,
-  },
-  {
-    unique: true,
-    partialFilterExpression: {
-      removed: false,
-    },
-  }
-);
-
-deviceSchema.index(
-  {
     removed: 1,
     isOnline: 1,
     lastSeen: 1,

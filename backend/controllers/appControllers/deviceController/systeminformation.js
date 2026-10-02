@@ -16,14 +16,30 @@ const systeminformationDevice = async (req, res) => {
     axios
       .get(`http://${network.ip4}:${agentPort}/systeminformation`)
       .then(async (response) => {
+        const systemInfoData = response.data.result;
+        let primaryMac = null;
+        if (systemInfoData.networkInterfaces && Array.isArray(systemInfoData.networkInterfaces)) {
+          const defaultNetwork = systemInfoData.networkInterfaces.find((net) => net.default);
+          if (defaultNetwork) {
+            primaryMac = defaultNetwork.mac;
+          }
+        }
+
+        // Chuẩn bị dữ liệu cập nhật bao gồm primaryMac nếu có
+        const updateData = {
+          ...systemInfoData,
+          ...(primaryMac && { primaryMac }),
+        };
+
         const updated = await Model.findOneAndUpdate(
           { _id: req.params.id },
-          { $set: response.data.result },
+          { $set: updateData },
           {
             new: true,
             upsert: true,
           }
         ).exec();
+
         const history = updated.toObject();
         delete history._id;
         delete history.created;

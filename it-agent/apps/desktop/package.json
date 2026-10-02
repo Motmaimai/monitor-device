@@ -82,14 +82,18 @@
         "nsis"
       ]
     },
-    "extraResources": [
+   "extraResources": [
       {
-        "from": "../agent-service/dist/index.js",
-        "to": "service/index.js"
+        "from": "../agent-service/node-runtime",
+        "to": "node-runtime"
       },
       {
-        "from": "../agent-service/package.json",
-        "to": "service/package.json"
+        "from": "../agent-service/dist",
+        "to": "agent-service/dist"
+      },
+      {
+        "from": "../agent-service/node_modules",
+        "to": "agent-service/node_modules"
       }
     ],
     "nsis": {

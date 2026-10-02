@@ -24,6 +24,8 @@ import { createTray, updateTrayStats, destroyTray } from './tray'
 import { buildMenu } from './menu'
 import { relaunchAsAdmin } from './elevate'
 import { autoUpdater } from 'electron-updater';
+import { spawn } from 'child_process';
+import path from 'path';
 
 const APP_ID = 'com.electron.syspeek'
 const SPLASH_FALLBACK_MS = 15000
@@ -35,6 +37,29 @@ let pollTimer: NodeJS.Timeout | null = null
 let isQuitting = false
 const lastNotify: Record<string, number> = {}
 
+
+let agentProcess: ReturnType<typeof spawn> | null = null;
+
+function startAgentService() {
+  const isDev = !app.isPackaged;
+
+  const nodeExe = isDev
+    ? path.join(__dirname, '../../../agent-service/node-runtime/node.exe') 
+    : path.join(process.resourcesPath, 'node-runtime/node.exe');          
+
+  const scriptPath = isDev
+    ? path.join(__dirname, '../../../agent-service/dist/index.js')
+    : path.join(process.resourcesPath, 'agent-service/dist/index.js');
+
+  agentProcess = spawn(nodeExe, [scriptPath], {
+    detached: true,
+    stdio: 'ignore', // Ẩn cửa sổ dòng lệnh đen thui
+    windowsHide: true
+  });
+
+  agentProcess.unref();
+  console.log('Agent service started successfully with portable Node.js!');
+}
 
 /* -------------------------------------------------------------------------- */
 /* Update                                                                       */
@@ -493,6 +518,8 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc()
     
     checkForUpdatesSilent();
+    
+    startAgentService();
 
     createTray({
       onToggleWindow: () => toggleWindow(),
