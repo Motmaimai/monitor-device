@@ -34,7 +34,7 @@ export const showWinNotification = (message: string): void => {
   notifier.notify({
     title: 'Cảnh báo phần mềm vi phạm',
     message,
-    icon: path.join(__dirname, '../logo192.png'), // Điều chỉnh lại đường dẫn icon nếu cần thiết tùy theo cấu trúc thư mục dist
+    icon: path.join(__dirname, '../../icon.png'),
     sound: true,
     timeout: 5
   });

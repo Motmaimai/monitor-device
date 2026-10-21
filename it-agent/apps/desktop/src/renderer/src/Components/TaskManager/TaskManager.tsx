@@ -13,6 +13,10 @@ import {
   Statistic,
   Badge,
   Dropdown,
+  Form,
+  Select,
+  Button,
+  message,
   type TableProps
 } from 'antd'
 import {
@@ -30,7 +34,13 @@ import {
   DatabaseOutlined,
   SwapOutlined,
   FundOutlined,
-  LineChartOutlined
+  LineChartOutlined,
+  IdcardOutlined,
+  SyncOutlined,
+  CheckCircleOutlined,
+  AppstoreOutlined,
+  GlobalOutlined,
+  CloseCircleOutlined
 } from '@ant-design/icons'
 import type { DynamicStats, AppSettings, ProcessInfo } from '@shared/ipc'
 import { sysapi } from '../../lib/api'
@@ -166,6 +176,242 @@ function MiniStat({ label, value, color, icon }: MiniStatProps): React.JSX.Eleme
         <Typography.Text className="mini-stat-label">{label}</Typography.Text>
       </div>
     </div>
+  )
+}
+
+interface FactoryItem {
+  _id: string
+  name: string
+}
+
+interface PartItem {
+  _id: string
+  factory: string
+  name: string
+}
+
+type ApiStatus = 'connecting' | 'online' | 'offline'
+
+// Form đăng ký thiết bị, nằm ngay đầu tab Overview (đã gộp, không còn tab riêng).
+function RegisterPanel(): React.JSX.Element {
+  const [form] = Form.useForm()
+  const [loading, setLoading] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+  const [optionsLoading, setOptionsLoading] = useState(true)
+  const [apiStatus, setApiStatus] = useState<ApiStatus>('connecting')
+
+  const [factories, setFactories] = useState<FactoryItem[]>([])
+  const [parts, setParts] = useState<PartItem[]>([])
+
+  // Tải song song danh sách Factory + Part, dùng chung cho mount lẫn đồng bộ thủ công
+  const loadOptions = async (): Promise<boolean> => {
+    const [resFactory, resPart] = await Promise.all([
+      fetch('http://localhost:54321/factory'),
+      fetch('http://localhost:54321/part'),
+    ])
+    const [dataFactory, dataPart] = await Promise.all([resFactory.json(), resPart.json()])
+
+    if (!dataFactory.success || !dataPart.success) return false
+
+    setFactories(dataFactory.result)
+    setParts(dataPart.result)
+
+    // Factory và Part độc lập hoàn toàn: không tự chọn mặc định, không lọc chéo.
+    // Chỉ dọn giá trị đã chọn nếu nó không còn tồn tại sau khi đồng bộ.
+    const validFactory = dataFactory.result.some((f: FactoryItem) => f._id === form.getFieldValue('factory'))
+    if (!validFactory) form.setFieldValue('factory', undefined)
+    const validPart = dataPart.result.some((p: PartItem) => p._id === form.getFieldValue('part'))
+    if (!validPart) form.setFieldValue('part', undefined)
+
+    return true
+  }
+
+  // Tách riêng khỏi useEffect để có thể gọi lại thủ công bằng nút bấm
+  // (phòng trường hợp lần chạy đầu lúc mount vì lý do nào đó không kích hoạt).
+  const fetchData = async () => {
+    setOptionsLoading(true)
+    try {
+      const ok = await loadOptions()
+      setApiStatus(ok ? 'online' : 'offline')
+    } catch (error) {
+      console.error('Lỗi khi tải dữ liệu API:', error)
+      setApiStatus('offline')
+    } finally {
+      setOptionsLoading(false)
+    }
+  }
+
+  // Tải dữ liệu Factory/Part ngay khi panel mount (Overview là tab mặc định).
+  useEffect(() => {
+    fetchData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+
+  // Xử lý khi submit form đăng ký -> POST lên localhost:54321/information
+  const handleSubmit = async (values: any) => {
+    setLoading(true)
+    try {
+      const response = await fetch('http://localhost:54321/information', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(values),
+      })
+
+      const result = await response.json()
+      if (response.ok) {
+        message.success('Đã đẩy thông tin thiết bị lên hệ thống thành công!')
+      } else {
+        message.error(result.message || 'Lưu thông tin thất bại.')
+      }
+    } catch (error) {
+      console.error('Lỗi khi đẩy thông tin thiết bị:', error)
+      message.error('Không thể kết nối tới agent cục bộ (cổng 54321). Vui lòng kiểm tra dịch vụ.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Xử lý đồng bộ cấu hình
+  const handleSyncConfig = async () => {
+    setSyncing(true)
+    try {
+      const ok = await loadOptions()
+      setApiStatus(ok ? 'online' : 'offline')
+      if (ok) {
+        message.success('Đồng bộ cấu hình từ máy chủ thành công!')
+      } else {
+        message.error('Máy chủ phản hồi nhưng dữ liệu không hợp lệ.')
+      }
+    } catch (error) {
+      setApiStatus('offline')
+      message.error('Không thể kết nối đến máy chủ đồng bộ.')
+    } finally {
+      setSyncing(false)
+    }
+  }
+
+  const statusConfig: Record<ApiStatus, { icon: React.ReactNode; text: string; color: string; bg: string; border: string }> = {
+    connecting: { icon: <SyncOutlined spin />, text: 'Đang kết nối...', color: '#ffd666', bg: 'rgba(255, 214, 102, 0.1)', border: 'rgba(255, 214, 102, 0.25)' },
+    online: { icon: <CloudUploadOutlined />, text: 'Kết nối API: Ổn định', color: '#7cc4ff', bg: 'rgba(124, 196, 255, 0.1)', border: 'rgba(124, 196, 255, 0.2)' },
+    offline: { icon: <CloseCircleOutlined />, text: 'Mất kết nối Agent (54321)', color: '#ff7875', bg: 'rgba(255, 120, 117, 0.1)', border: 'rgba(255, 120, 117, 0.25)' },
+  }
+  const status = statusConfig[apiStatus]
+
+  return (
+    <Card className="dashboard-card tm-register-card" variant="borderless">
+      <div className="tm-reg-header">
+        <div className="tm-reg-title">
+          <div className="card-icon" style={{ background: '#5dd39e22', color: '#5dd39e' }}>
+            <IdcardOutlined />
+          </div>
+          <div>
+            <Typography.Text strong style={{ fontSize: 16, color: '#fff', display: 'block' }}>
+              Đăng ký trạm làm việc
+            </Typography.Text>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              Gắn thiết bị này với nhà máy, bộ phận và người sử dụng
+            </Typography.Text>
+          </div>
+        </div>
+        <div className="tm-reg-status">
+          <Tag icon={<GlobalOutlined />} color="blue" style={{ margin: 0 }}>
+            {optionsLoading ? '…' : factories.length} nhà máy
+          </Tag>
+          <Tag icon={<AppstoreOutlined />} color="green" style={{ margin: 0 }}>
+            {optionsLoading ? '…' : parts.length} bộ phận
+          </Tag>
+          <div
+            style={{
+              background: status.bg,
+              padding: '4px 12px',
+              borderRadius: 8,
+              border: `1px solid ${status.border}`,
+              color: status.color,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              fontSize: 12
+            }}
+          >
+            {status.icon}
+            <span>{status.text}</span>
+          </div>
+          <Button size="small" icon={<SyncOutlined spin={optionsLoading} />} loading={optionsLoading} onClick={fetchData}>
+            Tải dữ liệu
+          </Button>
+        </div>
+      </div>
+
+      <Form
+        form={form}
+        layout="vertical"
+        initialValues={{ username: 'Nguyễn Trọng Nhất' }}
+        onFinish={handleSubmit}
+        className="tm-reg-form"
+      >
+        <Row gutter={[16, 0]} align="bottom">
+          <Col xs={24} md={12} xl={6}>
+            <Form.Item label={<span style={{ color: '#b8c5d6' }}>Factory (Nhà máy)</span>} name="factory">
+              <Select
+                size="large"
+                placeholder="Chọn nhà máy"
+                loading={optionsLoading}
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                notFoundContent={optionsLoading ? 'Đang tải...' : 'Không có dữ liệu nhà máy'}
+                options={factories.map((f) => ({ value: f._id, label: f.name }))}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12} xl={6}>
+            <Form.Item label={<span style={{ color: '#b8c5d6' }}>Part (Bộ phận)</span>} name="part">
+              <Select
+                size="large"
+                placeholder="Chọn bộ phận"
+                loading={optionsLoading}
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                notFoundContent={optionsLoading ? 'Đang tải...' : 'Không có dữ liệu bộ phận'}
+                options={parts.map((p) => ({ value: p._id, label: p.name }))}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} xl={6}>
+            <Form.Item
+              label={<span style={{ color: '#b8c5d6' }}>USER (Người quản lý/Sử dụng)</span>}
+              name="username"
+              rules={[{ required: true, message: 'Vui lòng nhập tên người dùng!' }]}
+            >
+              <Input size="large" placeholder="Nhập tên người sử dụng thiết bị" />
+            </Form.Item>
+          </Col>
+          <Col xs={24} xl={6}>
+            <Form.Item>
+              <div className="tm-reg-actions">
+                <Button size="large" icon={<SyncOutlined spin={syncing} />} onClick={handleSyncConfig} loading={syncing}>
+                  Đồng bộ
+                </Button>
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  size="large"
+                  icon={<CheckCircleOutlined />}
+                  loading={loading}
+                  style={{ background: '#5dd39e', borderColor: '#5dd39e', color: '#000', fontWeight: 600, flex: 1 }}
+                >
+                  Lưu & Đẩy thông tin
+                </Button>
+              </div>
+            </Form.Item>
+          </Col>
+        </Row>
+      </Form>
+    </Card>
   )
 }
 
@@ -490,7 +736,8 @@ export default function TaskManager({ settings }: TaskManagerProps): React.JSX.E
             label: 'Overview',
             children: (
               <div className="tm-overview">
-                <Row gutter={[16, 16]}>
+                <RegisterPanel />
+                <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
                   <Col xs={24} lg={12} xl={6}>
                     <StatCard
                       icon={<DesktopOutlined />}

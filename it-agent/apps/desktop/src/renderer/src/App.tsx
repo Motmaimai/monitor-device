@@ -49,14 +49,12 @@ import TaskManager from './Components/TaskManager/TaskManager'
 import About from './Components/About/About'
 import SettingsPanel from './Components/Settings/SettingsPanel'
 import UpdateBanner from './Components/Updates/UpdateBanner'
-import Register from './Components/Register/Register'
 
 const { Footer, Sider, Content } = Layout
 const { useBreakpoint } = Grid
 
 
 const menuConfig: MenuProps['items'] = [
-  { key: 'register', label: 'Register', icon: <DashboardOutlined /> },
   { key: 'dashboard', label: 'Dashboard', icon: <DashboardOutlined /> },
   { type: 'divider' },
   { key: 'system', label: 'System Info', icon: <InfoCircleOutlined /> },
@@ -81,7 +79,6 @@ const menuConfig: MenuProps['items'] = [
 ]
 
 const SECTION_META: Record<string, { title: string; icon: React.ReactNode }> = {
-  register: { title: 'Register', icon: <DashboardOutlined /> },
   dashboard: { title: 'System Monitor', icon: <DashboardOutlined /> },
   system: { title: 'System Information', icon: <InfoCircleOutlined /> },
   cpu: { title: 'Processor', icon: <ThunderboltOutlined /> },
@@ -218,9 +215,7 @@ function AppShell(): React.JSX.Element {
       case 'about':
         return <About meta={meta} />
       default:
-        return <Register />
-      // default:
-      //   return <TaskManager settings={settings} />
+        return <TaskManager settings={settings} />
     }
   }, [selectedKey, loading, error, staticInfo, meta, settings])
 

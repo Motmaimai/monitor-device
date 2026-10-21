@@ -98,19 +98,6 @@ export default function StatusBar({ meta, staticInfo }: StatusBarProps): React.J
           </span>
         </Tooltip>
       </div>
-
-      <div className="statusbar-group statusbar-credit">
-        <span className="statusbar-dim">
-          Made with <HeartFilled className="statusbar-heart" /> by
-        </span>
-        <button
-          type="button"
-          className="statusbar-author"
-          onClick={() => sysapi.openExternal('https://github.com/shehari007')}
-        >
-          <GithubOutlined /> Muhammad Sheharyar Butt
-        </button>
-      </div>
     </div>
   )
 }

@@ -137,3 +137,36 @@ code {
   border-radius: 4px;
   font-size: 0.9em;
 }
+
+/* Dán vào file CSS đang chứa .task-manager / .dashboard-card */
+.tm-register-card .tm-reg-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.tm-register-card .tm-reg-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tm-register-card .tm-reg-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tm-register-card .tm-reg-form .ant-form-item {
+  margin-bottom: 0;
+}
+.tm-register-card .tm-reg-actions {
+  display: flex;
+  gap: 10px;
+}
+@media (max-width: 1199px) {
+  .tm-register-card .tm-reg-form .ant-form-item {
+    margin-bottom: 16px;
+  }
+}

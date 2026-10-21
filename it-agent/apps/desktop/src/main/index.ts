@@ -261,10 +261,12 @@ function toggleWindow(): void {
 function contentSecurityPolicy(): string {
   const common =
     "default-src 'self'; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none';"
+  
   if (isDev()) {
-    return `${common} script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'self' ws: http: https:;`
+    return `${common} script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'self' http://localhost:54321 ws: http: https:;`
   }
-  return `${common} script-src 'self'; connect-src 'self';`
+  
+  return `${common} script-src 'self'; connect-src 'self' http://localhost:54321;`
 }
 
 function installCsp(): void {
