@@ -1,37 +1,82 @@
 import express from 'express';
-import cors from 'cors';
 import si from 'systeminformation';
 // @ts-ignore
 import { getInstalledApps } from 'get-installed-apps';
-import { readConfig, writeConfig } from '../config/agentConfig';
+import { readConfig, writeConfig, isObjectId } from '../config/agentConfig';
 import { SYSTEM_OBJECT, getOfficeProducts } from '../utils/systemHelper';
 import { getSlmgrInfo, cleanSlmgrJson } from '../services/licenseService';
-import { 
-  lockSetting, unlockSetting, lockUSB, unlockUSB, 
-  enableInstallBlock, disableInstallBlock, 
-  startBlockTaskManager, stopBlockTaskManager, 
-  lockScreen, lockNetwork, unlockNetwork, 
-  lockBluetooth, unlockBluetooth 
+import {
+  lockSetting, unlockSetting, lockUSB, unlockUSB,
+  enableInstallBlock, disableInstallBlock,
+  startBlockTaskManager, stopBlockTaskManager,
+  lockNetwork, unlockNetwork,
+  lockBluetooth, unlockBluetooth,
+  NotSupportedError,
 } from '../services/systemService';
 import { executeCmd } from '../utils/cmdExecutor';
-import { startRemoteAgent, stopRemoteAgent } from '../services/remoteService';
-import { apiGet, apiPost, asyncHandler, showWinNotification } from '../utils/apiHelper';
+import { apiGet, apiPost, asyncHandler, notifyUser, ValidationError } from '../utils/apiHelper';
+import { backendState } from '../services/backgroundService';
+import { allow, rejectBrowserRequests, normalizeAddress } from './access';
+import { subscribe, publish, subscriberCount } from './events';
+import { AGENT_VERSION, PROTOCOL_VERSION } from '../version';
+import { log } from '../utils/logger';
 
+const startedAt = new Date().toISOString();
+
+const ok = (res: express.Response, message: string, result: unknown = null, extra: object = {}) =>
+  res.status(200).json({ success: true, result, message, ...extra });
+
+/**
+ * Local API of the agent. Every route declares who may call it (see access.ts):
+ *  local   – desktop app on this machine (loopback)
+ *  backend – the configured server (backend calls the agent at the device's LAN address)
+ * The protocol is documented in IT_AGENT_COMMUNICATION_CONTRACT.md.
+ */
 export function createLocalServer() {
   const app = express();
-  app.use(cors());
-  app.use(express.json());
-  
-  app.get('/ping',asyncHandler (async (_, res) => {
-    return res.status(200).json({
-      success: true,
-      message: 'Hello from your REST API!',
-    });
-  }));
+  app.disable('x-powered-by');
+  app.use(rejectBrowserRequests);
+  app.use(express.json({ limit: '256kb' }));
 
-  app.get('/config',asyncHandler (async (_, res) => {
+  /* ======================== HEALTH / STATUS ======================== */
+
+  app.get('/ping', allow('any'), (_req, res) => {
+    ok(res, 'Hello from your REST API!');
+  });
+
+  // For the desktop: what the service is doing, so the UI shows real state instead of guessing.
+  app.get('/status', allow('local'), (_req, res) => {
+    const config = readConfig();
+    ok(res, 'Agent status', {
+      protocolVersion: PROTOCOL_VERSION,
+      agentVersion: AGENT_VERSION,
+      pid: process.pid,
+      startedAt,
+      configReadable: config !== null,
+      device: { registered: Boolean(config?.device), id: config?.device ?? null },
+      registration: {
+        username: config?.username ?? null,
+        factory: config?.factory ?? null,
+        part: config?.part ?? null,
+      },
+      backend: { server: config?.server ?? null, ...backendState },
+      policies: {
+        lockSetting: Boolean(config?.lockSetting),
+        lockInstall: Boolean(config?.lockInstall),
+        lockTaskMgr: Boolean(config?.lockTaskMgr),
+        lockBluetooth: Boolean(config?.lockBluetooth),
+      },
+      desktopSessions: subscriberCount(),
+    });
+  });
+
+  app.get('/events', allow('local'), (req, res) => subscribe(req, res));
+
+  /* ======================== DESKTOP (local) ======================== */
+
+  app.get('/config', allow('local'), asyncHandler(async (_, res) => {
     const data = readConfig();
-    
+
     if (!data) {
       return res.status(404).json({ success: false, message: "Config not found" });
     }
@@ -39,9 +84,12 @@ export function createLocalServer() {
     return res.status(200).json({ success: true, result: data });
   }));
 
-  app.post('/information', asyncHandler (async (req, res) => {
-    const info = { ...readConfig(), ...req.body };
-    writeConfig(info);
+  // Registration form of the desktop: who uses this device and where. Only these three fields
+  // are accepted (the old handler merged the whole body into config, so any caller could
+  // replace the server address or device id).
+  app.post('/information', allow('local'), asyncHandler(async (req, res) => {
+    const info = parseRegistration(req.body);
+    const merged = { ...readConfig(), ...info };
 
     const system = await si.get(SYSTEM_OBJECT);
     const apps = await getInstalledApps();
@@ -50,290 +98,167 @@ export function createLocalServer() {
     const devicePayload = {
       ...system,
       program: apps,
-      info,
+      info: merged,
       office,
       windowsKey: cleanSlmgrJson(getSlmgrInfo())
     };
 
     const response = await apiPost('api-public/device/create', devicePayload);
-    if (!response.data.success) throw new Error();
+    if (!response.data?.success || !response.data.result?._id) {
+      throw new Error(response.data?.message || 'Server did not accept the registration');
+    }
 
-    writeConfig({ device: response.data.result._id });
+    // Persist only after the server accepted it, so a failed attempt leaves config unchanged.
+    if (!writeConfig({ ...info, device: response.data.result._id })) {
+      throw new Error('Registered on the server but the local configuration could not be saved');
+    }
 
-    return res.status(200).json({ success: true, message: "Update informaiton success !!" });
+    return ok(res, 'Update informaiton success !!', { device: response.data.result._id });
   }));
 
-  app.get('/factory', asyncHandler (async (_, res) => {
+  app.get('/factory', allow('local'), asyncHandler(async (_, res) => {
     const { data } = await apiGet('api-public/factory/listAll');
-    
-    return res.status(200).json({ 
-      success: true, 
-      result: data.result 
-    });
+    return ok(res, 'Factories', Array.isArray(data?.result) ? data.result : []);
   }));
 
-  app.get('/part', asyncHandler (async (_, res) => {
+  app.get('/part', allow('local'), asyncHandler(async (_, res) => {
     const { data } = await apiGet('api-public/part/listAll');
-    
-    return res.status(200).json({ 
-      success: true, 
-      result: data.result 
-    });
+    return ok(res, 'Parts', Array.isArray(data?.result) ? data.result : []);
   }));
 
-  app.post('/system', asyncHandler (async (req, res) => {
+  // si.get() with a caller-chosen selection of systeminformation functions.
+  app.post('/system', allow('local'), asyncHandler(async (req, res) => {
     const obj = req.body;
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new ValidationError('Body must be an object');
     const system = await si.get(obj);
-    
-    return res.status(200).json({
-      success: true,
-      result: system,
-      message: 'Get system information success'
-    });
+    return ok(res, 'Get system information success', system);
   }));
 
-  app.get('/systeminformation', asyncHandler (async  (_, res) => {
+  /* ======================== SERVER (backend) ======================== */
+
+  app.get('/systeminformation', allow('backend'), asyncHandler(async (_, res) => {
     const system = await si.get(SYSTEM_OBJECT);
-    
-    return res.status(200).json({
-      success: true,
-      result: system,
-      message: 'Get system information success'
-    });
+    return ok(res, 'Get system information success', system);
   }));
 
-  app.get('/installed-apps', asyncHandler (async (_, res) => {
+  app.get('/installed-apps', allow('backend'), asyncHandler(async (_, res) => {
     const apps = await getInstalledApps();
-    
-    return res.status(200).json({
-      success: true,
-      result: apps,
-      message: 'Get installed apps success'
-    });
+    return ok(res, 'Get installed apps success', apps);
   }));
 
-  app.get('/tracking', asyncHandler(async (_, res) => {
-      const config = readConfig();
-      const system = await si.get(SYSTEM_OBJECT);
-      const apps = await getInstalledApps();
-      const office = await getOfficeProducts();
-      const slmgrInfo = getSlmgrInfo();
-
-      return res.status(200).json({
-        success: true,
-        result: {
-          ...system,
-          program: apps,
-          info: config,
-          office,
-          windowsKey: cleanSlmgrJson(slmgrInfo)
-        },
-        message: 'Get tracking information success'
-      })
-    }) 
-  );
-  /* ======================== HOOKS ======================== */
-
-  app.post('/hook/violation', asyncHandler(async (req, res) => {
-    const { message } = req.body;
-    if (!message) {
-      return res.status(400).json({
-        success: false,
-        result: null,
-        message: 'Message is required',
-        error: 'Invalid request body'
-      });
-    }
-
-    showWinNotification(message);
-
-    return res.status(200).json({
-      success: true,
-      result: null,
-      message: 'Hooking action success !'
-    });
-  }));
-
-  app.post('/hook/block-setting', asyncHandler(async (_, res) => {
-    lockSetting();
-    showWinNotification('[Success] Khóa truy cập cài đặt thành công');
-    return res.status(200).json({
-      success: true,
-      result: null,
-      message: 'Hooking action success !'
-    });
-  }));
-
-  app.post('/hook/unblock-setting',asyncHandler(async (_, res) => {
-    unlockSetting();
-    showWinNotification('[Success] Mở khóa truy cập cài đặt thành công');
-    return res.status(200).json({
-      success: true,
-      result: null,
-      message: 'Hooking action success !'
-    });
-  }));
-
-  app.post('/hook/block-usbstor',asyncHandler(async (_, res) => {
-    lockUSB();
-    showWinNotification('[Success] Khóa cổng USB thành công');
-    return res.status(200).json({
-      success: true,
-      result: null,
-      message: 'Hooking action success !'
-    });
-  }));
-
-  app.post('/hook/unblock-usbstor',asyncHandler(async (_, res) => {
-    unlockUSB();
-    showWinNotification('[Success] Mở khóa cổng USB thành công');
-    return res.status(200).json({
-      success: true,
-      result: null,
-      message: 'Hooking action success !'
-    });
-  }));
-
-  app.post('/hook/block-install',asyncHandler(async (_, res) => {
-    await enableInstallBlock();
-    showWinNotification('[Success] Khóa cài đặt ứng dụng thành công');
-    return res.status(200).json({
-      success: true,
-      result: null,
-      message: 'Hooking action success !'
-    });
-  }));
-
-  app.post('/hook/unblock-install',asyncHandler(async (_, res) => {
-    await disableInstallBlock();
-    showWinNotification('[Success] Mở khóa cài đặt ứng dụng thành công');
-    return res.status(200).json({
-      success: true,
-      result: null,
-      message: 'Hooking action success !'
-    });
-  }));
-
-  app.post('/hook/block-task-manager',asyncHandler(async (_, res) => {
-    await startBlockTaskManager();
-    showWinNotification('[Success] Khóa taskmanager thành công');
-    return res.status(200).json({
-      success: true,
-      result: null,
-      message: 'Hooking action success !'
-    });
-  }));
-
-  app.post('/hook/unblock-task-manager',asyncHandler(async  (_, res) => {
-    await stopBlockTaskManager();
-    showWinNotification('[Success] Mở khóa taskmanager thành công');
-    return res.status(200).json({
-      success: true,
-      result: null,
-      message: 'Hooking action success !'
-    });
-  }));
-
-  app.post('/hook/lock-screen', asyncHandler(async (_, res) => {
-    await lockScreen();
-    return res.status(200).json({
-      success: true,
-      result: null,
-      message: 'Screen locked successfully!'
-    });
-  }));
-
-  app.post('/hook/block-network', asyncHandler(async (_, res) => {
-    lockNetwork();
-    showWinNotification('[Success] Khóa mạng thành công');
-    return res.status(200).json({
-      success: true,
-      result: null,
-      message: 'Network blocked successfully!'
-    });
-  }));
-
-  app.post('/hook/unblock-network', asyncHandler(async (_, res) => {
-    unlockNetwork();
-    showWinNotification('[Success] Mở khóa mạng thành công');
-    return res.status(200).json({
-      success: true,
-      result: null,
-      message: 'Network unblocked successfully!'
-    });
-  }));
-
-  app.post('/hook/block-bluetooth', asyncHandler(async (_, res) => {
-    lockBluetooth();
-    showWinNotification('[Success] Khóa bluetooth thành công');
-    return res.status(200).json({
-      success: true,
-      result: null,
-      message: 'Bluetooth blocked successfully!'
-    });
-  }));
-
-  app.post('/hook/unblock-bluetooth', asyncHandler(async (_, res) => {
-    unlockBluetooth();
-    showWinNotification('[Success] Mở khóa bluetooth thành công');
-    return res.status(200).json({
-      success: true,
-      result: null,
-      message: 'Bluetooth unblocked successfully!'
-    });
-  }));
-
-  app.post('/hook/exec-cmd', asyncHandler(async (req, res) => {
-    const { cmd, cwd, timeout } = req.body;
-
-    if (!cmd) {
-      return res.status(400).json({
-        success: false,
-        result: null,
-        message: "cmd is required",
-        error: "Validation failed"
-      });
-    }
-
-    const result = await executeCmd({ cmd, cwd, timeout });
-
-    return res.status(200).json({
-      success: true,
-      result: result,
-      message: 'Command executed successfully'
-    });
-  }));
-
-  app.post('/hook/start-remote', asyncHandler(async (req, res) => {
+  app.get('/tracking', allow('backend'), asyncHandler(async (_, res) => {
     const config = readConfig();
-    const deviceId = config?.device;
-    const serverHost = config?.server || 'http://localhost:5000';
+    const system = await si.get(SYSTEM_OBJECT);
+    const apps = await getInstalledApps();
+    const office = await getOfficeProducts();
+    const slmgrInfo = getSlmgrInfo();
 
-    if (!deviceId) {
-      return res.status(400).json({ success: false, message: 'Device ID not found in config' });
+    return ok(res, 'Get tracking information success', {
+      ...system,
+      program: apps,
+      info: config,
+      office,
+      windowsKey: cleanSlmgrJson(slmgrInfo)
+    });
+  }));
+
+  /* ======================== HOOKS (backend) ======================== */
+
+  const hooks = express.Router();
+  hooks.use(allow('backend'));
+  hooks.use((req, _res, next) => {
+    log.info('hook.called', { path: req.path, source: normalizeAddress(req.socket.remoteAddress) });
+    next();
+  });
+
+  hooks.post('/violation', asyncHandler(async (req, res) => {
+    const { message } = req.body || {};
+    if (typeof message !== 'string' || !message.trim()) {
+      throw new ValidationError('Message is required');
     }
-
-    const wsProtocol = serverHost.startsWith('https') ? 'wss:' : 'ws:';
-    const cleanHost = serverHost.replace(/^https?:\/\//, '');
-    const serverUrl = `${wsProtocol}//${cleanHost}?deviceId=${deviceId}&type=agent`;
-
-    startRemoteAgent(serverUrl);
-
-    return res.status(200).json({
-      success: true,
-      result: null,
-      message: 'Remote session started successfully!'
-    });
+    const delivered = notifyUser(message.slice(0, 500));
+    return ok(res, delivered ? 'Hooking action success !' : 'No user session is connected; notification not shown', null, { delivered });
   }));
 
-  app.post('/hook/stop-remote', asyncHandler(async (_, res) => {
-    stopRemoteAgent();
+  // block/unblock policies: the success message is shown to the logged-in user(s) afterwards.
+  const policy = (path: string, apply: () => unknown, notice: string) =>
+    hooks.post(path, asyncHandler(async (_, res) => {
+      await apply();
+      const delivered = notifyUser(notice, 'IT Agent');
+      return ok(res, 'Hooking action success !', null, { delivered });
+    }));
 
-    return res.status(200).json({
-      success: true,
-      result: null,
-      message: 'Remote session stopped successfully!'
-    });
+  policy('/block-setting', lockSetting, '[Success] Khóa truy cập cài đặt thành công');
+  policy('/unblock-setting', unlockSetting, '[Success] Mở khóa truy cập cài đặt thành công');
+  policy('/block-usbstor', lockUSB, '[Success] Khóa cổng USB thành công');
+  policy('/unblock-usbstor', unlockUSB, '[Success] Mở khóa cổng USB thành công');
+  policy('/block-install', enableInstallBlock, '[Success] Khóa cài đặt ứng dụng thành công');
+  policy('/unblock-install', disableInstallBlock, '[Success] Mở khóa cài đặt ứng dụng thành công');
+  policy('/block-task-manager', startBlockTaskManager, '[Success] Khóa taskmanager thành công');
+  policy('/unblock-task-manager', stopBlockTaskManager, '[Success] Mở khóa taskmanager thành công');
+  policy('/block-network', lockNetwork, '[Success] Khóa mạng thành công');
+  policy('/unblock-network', unlockNetwork, '[Success] Mở khóa mạng thành công');
+  policy('/block-bluetooth', lockBluetooth, '[Success] Khóa bluetooth thành công');
+  policy('/unblock-bluetooth', unlockBluetooth, '[Success] Mở khóa bluetooth thành công');
+
+  // The service cannot lock a user's workstation from session 0; the desktop app in each
+  // session does it. Fails when no desktop is connected rather than claiming success.
+  hooks.post('/lock-screen', asyncHandler(async (_, res) => {
+    const delivered = publish({ type: 'lock-screen' });
+    if (!delivered) {
+      return res.status(409).json({
+        success: false,
+        result: null,
+        message: 'No user session is connected to the agent; the screen was not locked',
+        error: 'NO_DESKTOP_SESSION',
+      });
+    }
+    return ok(res, 'Screen lock requested', null, { delivered });
   }));
+
+  hooks.post('/exec-cmd', asyncHandler(async (req, res) => {
+    const { cmd, cwd, timeout } = req.body || {};
+    log.info('hook.exec_cmd', { length: typeof cmd === 'string' ? cmd.length : 0 });
+    const result = await executeCmd({ cmd, cwd, timeout });
+    return ok(res, 'Command executed successfully', result);
+  }));
+
+  // Remote desktop needs screen capture and input injection inside the user's session, which a
+  // session-0 service cannot do (the previous implementation imported Electron APIs that do not
+  // exist under node.exe, so it always failed). Reported explicitly until it moves to the desktop.
+  hooks.post('/start-remote', asyncHandler(async () => {
+    throw new NotSupportedError('Remote desktop is not available from the background service');
+  }));
+
+  hooks.post('/stop-remote', (_req, res) => {
+    ok(res, 'No remote session is running');
+  });
+
+  app.use('/hook', hooks);
+
+  app.use((req, res) => {
+    res.status(404).json({ success: false, result: null, message: `Unknown endpoint ${req.method} ${req.path}` });
+  });
+
+  // Malformed / oversized JSON bodies and other synchronous errors.
+  app.use((err: any, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    const status = err?.type === 'entity.too.large' ? 413 : err?.type === 'entity.parse.failed' ? 400 : 500;
+    log.warn('api.bad_request', { path: req.path, status, error: err?.message });
+    res.status(status).json({ success: false, result: null, message: status === 500 ? 'Internal error' : err.message });
+  });
+
   return app;
+}
+
+function parseRegistration(body: any): { username: string; factory?: string; part?: string } {
+  if (!body || typeof body !== 'object') throw new ValidationError('Body must be an object');
+  const username = typeof body.username === 'string' ? body.username.trim() : '';
+  if (!username || username.length > 100) throw new ValidationError('username is required (max 100 characters)');
+  const info: { username: string; factory?: string; part?: string } = { username };
+  for (const key of ['factory', 'part'] as const) {
+    if (body[key] === undefined || body[key] === null || body[key] === '') continue;
+    if (!isObjectId(body[key])) throw new ValidationError(`${key} is not a valid id`);
+    info[key] = body[key];
+  }
+  return info;
 }
