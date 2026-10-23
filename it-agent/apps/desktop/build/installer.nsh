@@ -1,67 +1,67 @@
-; Yêu cầu:
-;  - Đóng gói nssm.exe (bản win64) vào resources\nssm\nssm.exe qua extraResources
-;  - electron-builder: nsis.perMachine = true (tạo service cần quyền admin)
+; IT Agent installer hooks (electron-builder NSIS, per-machine install with UAC elevation).
+;
+; The background agent runs as the Windows service ITAgentBackgroundService (LocalSystem,
+; automatic start). Registration, start-up checks and removal are done by service-control.ps1,
+; embedded here; every step reports failure, and a failed service install fails the installer
+; (exit code 2 in silent mode) instead of finishing as if it had worked.
+;
+; Log: %ProgramData%\ITAgent\logs\install.log
 
-!define SVC_NAME "ITAgentBackgroundService"
+!define IT_AGENT_SERVICE "ITAgentBackgroundService"
+!define IT_AGENT_WRAPPER "$INSTDIR\resources\agent-service\service\ITAgentBackgroundService.exe"
 
-!macro customInstall
-  DetailPrint "Đang kiểm tra môi trường Node.js..."
-  StrCpy $1 "$INSTDIR\resources\nssm\nssm.exe"
-  StrCpy $2 "$INSTDIR\resources\node-runtime\node.exe"
-  StrCpy $3 "$INSTDIR\resources\agent-service\dist"
-
-  IfFileExists "$2" 0 node_not_found
-  IfFileExists "$1" 0 nssm_not_found
-  Goto proceed_service
-
-  node_not_found:
-    DetailPrint "LỖI: Không tìm thấy node.exe tại $2 - bỏ qua đăng ký service!"
-    Goto done
-
-  nssm_not_found:
-    DetailPrint "LỖI: Không tìm thấy nssm.exe tại $1 - bỏ qua đăng ký service!"
-    Goto done
-
-  proceed_service:
-    ; Gỡ service cũ nếu có (trường hợp cài đè / update)
-    DetailPrint "Đang gỡ service cũ (nếu có)..."
-    nsExec::ExecToLog 'sc.exe stop ${SVC_NAME}'
-    nsExec::ExecToLog '"$1" remove ${SVC_NAME} confirm'
-
-    DetailPrint "Đang đăng ký IT Agent Background Service..."
-    ; node.exe chạy index.js, thư mục làm việc = dist (tránh lỗi đường dẫn tương đối
-    ; vì service mặc định chạy ở C:\Windows\System32)
-    nsExec::ExecToLog '"$1" install ${SVC_NAME} "$2" index.js'
-    nsExec::ExecToLog '"$1" set ${SVC_NAME} AppDirectory "$3"'
-    nsExec::ExecToLog '"$1" set ${SVC_NAME} DisplayName "IT Agent Background Service"'
-    nsExec::ExecToLog '"$1" set ${SVC_NAME} Description "Hệ thống quản lý và giám sát thiết bị IT ngầm 24/7"'
-
-    ; Tự khởi động cùng Windows.
-    ; Nếu agent cần mạng ngay khi start, đổi thành SERVICE_DELAYED_AUTO_START
-    nsExec::ExecToLog '"$1" set ${SVC_NAME} Start SERVICE_AUTO_START'
-
-    ; Tự khởi động lại nếu node bị crash
-    nsExec::ExecToLog '"$1" set ${SVC_NAME} AppExit Default Restart'
-    nsExec::ExecToLog '"$1" set ${SVC_NAME} AppRestartDelay 5000'
-
-    ; Ghi log stdout/stderr để debug
-    CreateDirectory "$INSTDIR\logs"
-    nsExec::ExecToLog '"$1" set ${SVC_NAME} AppStdout "$INSTDIR\logs\service.log"'
-    nsExec::ExecToLog '"$1" set ${SVC_NAME} AppStderr "$INSTDIR\logs\service-error.log"'
-    nsExec::ExecToLog '"$1" set ${SVC_NAME} AppRotateFiles 1'
-    nsExec::ExecToLog '"$1" set ${SVC_NAME} AppRotateBytes 10485760'
-
-    DetailPrint "Đang khởi động dịch vụ..."
-    nsExec::ExecToLog '"$1" start ${SVC_NAME}'
-
-  done:
+!macro itAgentRunControl ACTION
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\service-control.ps1" "${BUILD_RESOURCES_DIR}\service-control.ps1"
+  nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\service-control.ps1" -Action ${ACTION} -WrapperPath "${IT_AGENT_WRAPPER}"'
+  Pop $0
 !macroend
 
+; Before the old files are replaced: stop the service (it holds node.exe and native modules
+; open) and the agent copies older desktop versions started as the user.
+!macro customInit
+  !insertmacro itAgentRunControl remove
+  ${If} $0 != 0
+    MessageBox MB_ICONEXCLAMATION|MB_OK "The IT Agent background service could not be stopped.$\r$\nSetup will try to continue; if files are in use, restart Windows and run setup again.$\r$\n$\r$\nDetails: %ProgramData%\ITAgent\logs\install.log" /SD IDOK
+  ${EndIf}
+!macroend
+
+!macro customInstall
+  DetailPrint "Installing the IT Agent background service (${IT_AGENT_SERVICE})..."
+  IfFileExists "$INSTDIR\resources\node-runtime\node.exe" 0 itAgentMissingFiles
+  IfFileExists "${IT_AGENT_WRAPPER}" 0 itAgentMissingFiles
+  IfFileExists "$INSTDIR\resources\agent-service\dist\index.js" 0 itAgentMissingFiles
+
+  !insertmacro itAgentRunControl install
+  ${If} $0 != 0
+    DetailPrint "Service installation failed (exit code $0)."
+    MessageBox MB_ICONSTOP|MB_OK "The IT Agent background service could not be installed or started, so this computer is not being monitored.$\r$\n$\r$\nRun setup again as an administrator, or send %ProgramData%\ITAgent\logs\install.log to IT support." /SD IDOK
+    SetErrorLevel 2
+    Abort "IT Agent background service installation failed."
+  ${EndIf}
+  DetailPrint "IT Agent background service is installed (automatic start) and running."
+  Goto itAgentDone
+
+  itAgentMissingFiles:
+    DetailPrint "Agent files are missing from the package."
+    MessageBox MB_ICONSTOP|MB_OK "This installer package is incomplete: the IT Agent background service files are missing." /SD IDOK
+    SetErrorLevel 2
+    Abort "IT Agent package is incomplete."
+
+  itAgentDone:
+!macroend
+
+; Uninstall (also run for the old version during an upgrade, after which the new version
+; installs the service again). Data in %ProgramData%\ITAgent (config with the device identity,
+; logs) is kept so a reinstall reports as the same device.
 !macro customUnInstall
-  DetailPrint "Đang gỡ bỏ IT Agent Background Service..."
-  nsExec::ExecToLog 'sc.exe stop ${SVC_NAME}'
-  IfFileExists "$INSTDIR\resources\nssm\nssm.exe" 0 +3
-    nsExec::ExecToLog '"$INSTDIR\resources\nssm\nssm.exe" remove ${SVC_NAME} confirm'
-    Goto +2
-  nsExec::ExecToLog 'sc.exe delete ${SVC_NAME}'
+  DetailPrint "Removing the IT Agent background service..."
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\service-control.ps1" "${BUILD_RESOURCES_DIR}\service-control.ps1"
+  nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\service-control.ps1" -Action remove'
+  Pop $0
+  ${If} $0 != 0
+    DetailPrint "The service could not be removed completely (exit code $0); it will be removed after a restart."
+    MessageBox MB_ICONEXCLAMATION|MB_OK "The IT Agent background service could not be removed completely. Restart Windows to finish removing it." /SD IDOK
+  ${EndIf}
 !macroend

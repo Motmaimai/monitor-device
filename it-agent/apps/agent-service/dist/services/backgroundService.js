@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.initCronJobs = exports.registerDeviceIfNeeded = void 0;
+exports.stopCronJobs = exports.initCronJobs = exports.registerDeviceIfNeeded = exports.backendState = void 0;
 const node_cron_1 = __importDefault(require("node-cron"));
 const crypto_1 = __importDefault(require("crypto"));
 const systeminformation_1 = __importDefault(require("systeminformation"));
@@ -11,41 +11,71 @@ const get_installed_apps_1 = require("get-installed-apps");
 const systemHelper_1 = require("../utils/systemHelper");
 const apiHelper_1 = require("../utils/apiHelper");
 const agentConfig_1 = require("../config/agentConfig");
-// Hàm an toàn bọc try-catch
-const safe = (fn) => {
-    return async (...args) => {
-        try {
-            return await fn(...args);
-        }
-        catch (e) {
-            console.error(`[${fn.name}]`, e.message);
-            return null;
-        }
-    };
+const logger_1 = require("../utils/logger");
+/** Backend connectivity as last observed; exposed to the desktop through GET /status. */
+exports.backendState = {
+    lastHeartbeatAt: null,
+    lastSuccessAt: null,
+    lastError: null,
+    lastErrorAt: null,
+};
+const recordSuccess = () => {
+    exports.backendState.lastSuccessAt = new Date().toISOString();
+    exports.backendState.lastError = null;
+};
+const recordFailure = (job, err) => {
+    exports.backendState.lastError = `${job}: ${(0, logger_1.errorMessage)(err)}`;
+    exports.backendState.lastErrorAt = new Date().toISOString();
+};
+// Runs a job, never concurrently with itself, and records the outcome instead of throwing.
+const running = new Set();
+const job = (name, fn) => async () => {
+    if (running.has(name)) {
+        logger_1.log.warn('job.skipped_still_running', { job: name });
+        return;
+    }
+    running.add(name);
+    try {
+        await fn();
+    }
+    catch (err) {
+        recordFailure(name, err);
+        logger_1.log.error('job.failed', { job: name, error: (0, logger_1.errorMessage)(err) });
+    }
+    finally {
+        running.delete(name);
+    }
 };
 const hash = (data) => crypto_1.default.createHash('md5').update(JSON.stringify(data)).digest('hex');
 /* ======================== HEARTBEAT ======================== */
-const heartbeat = safe(async () => {
+const heartbeat = job('heartbeat', async () => {
     const currentConfig = (0, agentConfig_1.readConfig)();
     if (!currentConfig)
         return;
-    if (!currentConfig.device)
+    // Registration failed earlier (e.g. server unreachable at boot): retry here until it succeeds.
+    if (!currentConfig.device) {
+        await (0, exports.registerDeviceIfNeeded)();
         return;
+    }
     await (0, apiHelper_1.apiPost)(`api-public/device/heartbeat/${currentConfig.device}`, {
         online: true,
     });
+    exports.backendState.lastHeartbeatAt = new Date().toISOString();
+    recordSuccess();
 });
 /* ======================== DEVICE INFO UPDATE ======================== */
-const updateInformation = safe(async () => {
+const updateInformation = job('update-information', async () => {
     const interfaces = await systeminformation_1.default.networkInterfaces();
-    const defaultIF = interfaces.find(i => i.default && i.mac);
+    const list = Array.isArray(interfaces) ? interfaces : [interfaces];
+    const defaultIF = list.find((i) => i.default && i.mac);
     if (!defaultIF)
         return;
     const res = await (0, apiHelper_1.apiGet)(`api-public/device/update-info-agent/${defaultIF.mac}`);
     const resultData = res?.data?.result;
+    recordSuccess();
     if (!resultData)
         return;
-    const { info, options } = resultData;
+    const { info, options = {} } = resultData;
     (0, agentConfig_1.writeConfig)({
         username: info?.username,
         factory: info?.factory?._id,
@@ -56,7 +86,7 @@ const updateInformation = safe(async () => {
         lockBluetooth: !!options.blockBluetooth,
         lockInstall: !!options.blockInstall,
         lockTaskMgr: !!options.blockTaskManager,
-        lastOfficeScan: Date.now()
+        lastOfficeScan: Date.now(),
     });
 });
 /* ======================== INVENTORY ======================== */
@@ -67,39 +97,35 @@ const collectInventory = async () => {
     return {
         ...system,
         program: apps,
-        services: services
+        services: services,
     };
 };
-const inventoryJob = safe(async () => {
+const inventoryJob = job('inventory', async () => {
     const currentConfig = (0, agentConfig_1.readConfig)();
-    if (!currentConfig)
-        return;
-    if (!currentConfig.device)
+    if (!currentConfig?.device)
         return;
     const inventory = await collectInventory();
-    if (!inventory)
-        return;
     const inventoryHash = hash(inventory);
-    if (inventoryHash === currentConfig.lastInventoryHash) {
+    if (inventoryHash === currentConfig.lastInventoryHash)
         return;
-    }
     const res = await (0, apiHelper_1.apiPost)(`api-public/device/inventory/${currentConfig.device}`, {
-        ...inventory
+        ...inventory,
     });
-    if (res && res.data && res.data.success) {
+    recordSuccess();
+    if (res?.data?.success) {
         (0, agentConfig_1.writeConfig)({
             lastInventoryHash: inventoryHash,
-            lastInventoryAt: Date.now()
+            lastInventoryAt: Date.now(),
         });
         if (res.data.isViolated === true) {
-            (0, apiHelper_1.showWinNotification)('[Warning] Server báo cáo thiết bị chứa phần mềm vi phạm');
+            (0, apiHelper_1.notifyUser)('[Warning] Server báo cáo thiết bị chứa phần mềm vi phạm');
         }
     }
 });
 /* ======================== LICENSE ======================== */
-const licenseJob = safe(async () => {
+const licenseJob = job('license', async () => {
     const currentConfig = (0, agentConfig_1.readConfig)();
-    if (!currentConfig)
+    if (!currentConfig?.device)
         return;
     if (Date.now() - (currentConfig.lastLicenseScan || 0) < 86400000)
         return;
@@ -107,44 +133,51 @@ const licenseJob = safe(async () => {
     const windows = await (0, systemHelper_1.getWindowsLicense)();
     await (0, apiHelper_1.apiPost)(`api-public/device/license/${currentConfig.device}`, {
         office: office,
-        windowsKey: windows
+        windowsKey: windows,
     });
+    recordSuccess();
     (0, agentConfig_1.writeConfig)({
-        lastLicenseScan: Date.now()
+        lastLicenseScan: Date.now(),
     });
 });
 /* ======================== DEVICE REGISTER ======================== */
 const registerDeviceIfNeeded = async () => {
     const currentConfig = (0, agentConfig_1.readConfig)();
-    if (!currentConfig)
-        return;
-    if (currentConfig.device)
+    if (!currentConfig || currentConfig.device)
         return;
     const inventory = await collectInventory();
-    if (!inventory)
-        return;
     const office = await (0, systemHelper_1.getOfficeProducts)();
-    const windows = (0, systemHelper_1.getWindowsLicense)();
+    const windows = await (0, systemHelper_1.getWindowsLicense)();
     const payload = {
         ...inventory,
         office,
         windows,
-        info: currentConfig
+        info: currentConfig,
     };
     const res = await (0, apiHelper_1.apiPost)('api-public/device/create', payload);
-    if (!res?.data?.success)
-        return;
+    if (!res?.data?.success || !res.data.result?._id) {
+        throw new Error(res?.data?.message || 'Server did not accept the device registration');
+    }
     (0, agentConfig_1.writeConfig)({
         device: res.data.result._id,
-        lastInventoryHash: hash(inventory)
+        lastInventoryHash: hash(inventory),
     });
+    recordSuccess();
+    logger_1.log.info('device.registered', { device: res.data.result._id });
 };
 exports.registerDeviceIfNeeded = registerDeviceIfNeeded;
 /* ======================== INIT CRON JOBS ======================== */
+const tasks = [];
 const initCronJobs = () => {
-    node_cron_1.default.schedule('10,40 * * * *', inventoryJob);
-    node_cron_1.default.schedule('*/5 * * * *', heartbeat);
-    node_cron_1.default.schedule('20 * * * *', licenseJob);
-    node_cron_1.default.schedule('*/5 * * * *', updateInformation);
+    tasks.push(node_cron_1.default.schedule('10,40 * * * *', inventoryJob));
+    tasks.push(node_cron_1.default.schedule('*/5 * * * *', heartbeat));
+    tasks.push(node_cron_1.default.schedule('20 * * * *', licenseJob));
+    tasks.push(node_cron_1.default.schedule('*/5 * * * *', updateInformation));
+    // Report in right away instead of waiting up to five minutes after boot.
+    void heartbeat();
 };
 exports.initCronJobs = initCronJobs;
+const stopCronJobs = () => {
+    tasks.splice(0).forEach((task) => task.stop());
+};
+exports.stopCronJobs = stopCronJobs;

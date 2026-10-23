@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Card,
   Col,
@@ -42,8 +42,8 @@ import {
   GlobalOutlined,
   CloseCircleOutlined
 } from '@ant-design/icons'
-import type { DynamicStats, AppSettings, ProcessInfo } from '@shared/ipc'
-import { sysapi } from '../../lib/api'
+import type { DynamicStats, AppSettings, ProcessInfo, AgentOverview, AgentOption } from '@shared/ipc'
+import { sysapi, agent } from '../../lib/api'
 import { useLiveStats } from '../../lib/live'
 import MiniChart from '../Charts/MiniChart'
 
@@ -179,18 +179,66 @@ function MiniStat({ label, value, color, icon }: MiniStatProps): React.JSX.Eleme
   )
 }
 
-interface FactoryItem {
-  _id: string
-  name: string
+type StatusTone = 'ok' | 'warn' | 'error' | 'busy'
+
+const TONE_STYLE: Record<StatusTone, { color: string; bg: string; border: string }> = {
+  ok: { color: '#7cc4ff', bg: 'rgba(124, 196, 255, 0.1)', border: 'rgba(124, 196, 255, 0.2)' },
+  warn: { color: '#ffd666', bg: 'rgba(255, 214, 102, 0.1)', border: 'rgba(255, 214, 102, 0.25)' },
+  error: { color: '#ff7875', bg: 'rgba(255, 120, 117, 0.1)', border: 'rgba(255, 120, 117, 0.25)' },
+  busy: { color: '#ffd666', bg: 'rgba(255, 214, 102, 0.1)', border: 'rgba(255, 214, 102, 0.25)' }
 }
 
-interface PartItem {
-  _id: string
-  factory: string
-  name: string
+const STATUS_POLL_MS = 15_000
+
+const ago = (iso: string | null | undefined): string => {
+  if (!iso) return ''
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+  return min < 1 ? 'vừa xong' : min < 60 ? `${min} phút trước` : `${Math.round(min / 60)} giờ trước`
 }
 
-type ApiStatus = 'connecting' | 'online' | 'offline'
+/**
+ * Turns the service manager state and the agent's own /status answer into one line for the user.
+ * The two are kept apart on purpose: "service stopped" and "service running but not answering"
+ * need different fixes, and the window being open says nothing about monitoring being active.
+ */
+function describeAgent(overview: AgentOverview | null): { tone: StatusTone; text: string; detail?: string } {
+  if (!overview) return { tone: 'busy', text: 'Đang kiểm tra dịch vụ…' }
+  const { service, api } = overview
+
+  if (service === 'not_installed') {
+    return {
+      tone: 'error',
+      text: 'Dịch vụ giám sát chưa được cài đặt',
+      detail: 'Chạy lại trình cài đặt IT Agent (cần quyền quản trị) hoặc liên hệ bộ phận IT.'
+    }
+  }
+  if (service === 'stopped' || service === 'paused') {
+    return {
+      tone: 'error',
+      text: 'Dịch vụ giám sát đang dừng',
+      detail: 'Dịch vụ ITAgentBackgroundService không chạy. Khởi động lại máy hoặc liên hệ bộ phận IT.'
+    }
+  }
+  if (service === 'start_pending' || service === 'stop_pending') {
+    return { tone: 'busy', text: service === 'start_pending' ? 'Dịch vụ đang khởi động…' : 'Dịch vụ đang dừng…' }
+  }
+  if (!api.ok) {
+    if (service === 'running') {
+      return { tone: 'warn', text: 'Dịch vụ đang chạy nhưng chưa phản hồi', detail: api.error.message }
+    }
+    return { tone: 'error', text: 'Không kết nối được agent (cổng 54321)', detail: api.error.message }
+  }
+
+  const status = api.data
+  if (!status.device.registered) {
+    return { tone: 'warn', text: 'Agent hoạt động · thiết bị chưa đăng ký', detail: status.backend.lastError ?? undefined }
+  }
+  if (status.backend.lastError && (!status.backend.lastSuccessAt || status.backend.lastErrorAt! > status.backend.lastSuccessAt)) {
+    return { tone: 'warn', text: 'Agent hoạt động · máy chủ không phản hồi', detail: status.backend.lastError }
+  }
+  const beat = status.backend.lastHeartbeatAt
+  return { tone: 'ok', text: beat ? `Đang giám sát · heartbeat ${ago(beat)}` : 'Đang giám sát' }
+}
 
 // Form đăng ký thiết bị, nằm ngay đầu tab Overview (đã gộp, không còn tab riêng).
 function RegisterPanel(): React.JSX.Element {
@@ -198,107 +246,105 @@ function RegisterPanel(): React.JSX.Element {
   const [loading, setLoading] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [optionsLoading, setOptionsLoading] = useState(true)
-  const [apiStatus, setApiStatus] = useState<ApiStatus>('connecting')
+  const [overview, setOverview] = useState<AgentOverview | null>(null)
 
-  const [factories, setFactories] = useState<FactoryItem[]>([])
-  const [parts, setParts] = useState<PartItem[]>([])
+  const [factories, setFactories] = useState<AgentOption[]>([])
+  const [parts, setParts] = useState<AgentOption[]>([])
+  const prefilled = useRef(false)
 
-  // Tải song song danh sách Factory + Part, dùng chung cho mount lẫn đồng bộ thủ công
-  const loadOptions = async (): Promise<boolean> => {
-    const [resFactory, resPart] = await Promise.all([
-      fetch('http://localhost:54321/factory'),
-      fetch('http://localhost:54321/part'),
-    ])
-    const [dataFactory, dataPart] = await Promise.all([resFactory.json(), resPart.json()])
+  const refreshStatus = useCallback(async (): Promise<AgentOverview> => {
+    const next = await agent.getOverview()
+    setOverview(next)
+    // Show what this device is already registered as, instead of an empty (or someone else's) name.
+    if (!prefilled.current && next.api.ok) {
+      prefilled.current = true
+      const reg = next.api.data.registration
+      if (!form.isFieldsTouched()) {
+        form.setFieldsValue({
+          username: reg.username ?? undefined,
+          factory: reg.factory ?? undefined,
+          part: reg.part ?? undefined
+        })
+      }
+    }
+    return next
+  }, [form])
 
-    if (!dataFactory.success || !dataPart.success) return false
+  // Tải song song danh sách Factory + Part (máy chủ → agent → app), dùng chung cho mount lẫn đồng bộ thủ công
+  const loadOptions = async (): Promise<{ ok: boolean; message?: string }> => {
+    const [resFactory, resPart] = await Promise.all([agent.listFactories(), agent.listParts()])
+    if (!resFactory.ok) return { ok: false, message: resFactory.error.message }
+    if (!resPart.ok) return { ok: false, message: resPart.error.message }
 
-    setFactories(dataFactory.result)
-    setParts(dataPart.result)
+    setFactories(resFactory.data)
+    setParts(resPart.data)
 
     // Factory và Part độc lập hoàn toàn: không tự chọn mặc định, không lọc chéo.
     // Chỉ dọn giá trị đã chọn nếu nó không còn tồn tại sau khi đồng bộ.
-    const validFactory = dataFactory.result.some((f: FactoryItem) => f._id === form.getFieldValue('factory'))
-    if (!validFactory) form.setFieldValue('factory', undefined)
-    const validPart = dataPart.result.some((p: PartItem) => p._id === form.getFieldValue('part'))
-    if (!validPart) form.setFieldValue('part', undefined)
+    if (!resFactory.data.some((f) => f._id === form.getFieldValue('factory'))) form.setFieldValue('factory', undefined)
+    if (!resPart.data.some((p) => p._id === form.getFieldValue('part'))) form.setFieldValue('part', undefined)
 
-    return true
+    return { ok: true }
   }
 
-  // Tách riêng khỏi useEffect để có thể gọi lại thủ công bằng nút bấm
-  // (phòng trường hợp lần chạy đầu lúc mount vì lý do nào đó không kích hoạt).
-  const fetchData = async () => {
+  const fetchData = async (): Promise<void> => {
     setOptionsLoading(true)
     try {
-      const ok = await loadOptions()
-      setApiStatus(ok ? 'online' : 'offline')
-    } catch (error) {
-      console.error('Lỗi khi tải dữ liệu API:', error)
-      setApiStatus('offline')
+      await refreshStatus()
+      const result = await loadOptions()
+      if (!result.ok) message.warning(`Không tải được danh sách nhà máy/bộ phận: ${result.message}`)
     } finally {
       setOptionsLoading(false)
     }
   }
 
-  // Tải dữ liệu Factory/Part ngay khi panel mount (Overview là tab mặc định).
+  // Tải dữ liệu ngay khi panel mount; theo dõi trạng thái dịch vụ định kỳ và khi agent kết nối lại.
   useEffect(() => {
     fetchData()
+    const timer = setInterval(() => void refreshStatus(), STATUS_POLL_MS)
+    const off = agent.onChanged(() => void refreshStatus())
+    return () => {
+      clearInterval(timer)
+      off()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-
-  // Xử lý khi submit form đăng ký -> POST lên localhost:54321/information
-  const handleSubmit = async (values: any) => {
+  // Xử lý khi submit form đăng ký → agent gửi toàn bộ thông tin thiết bị lên máy chủ
+  const handleSubmit = async (values: { username: string; factory?: string; part?: string }): Promise<void> => {
+    if (loading) return
     setLoading(true)
     try {
-      const response = await fetch('http://localhost:54321/information', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(values),
-      })
-
-      const result = await response.json()
-      if (response.ok) {
+      const result = await agent.register(values)
+      if (result.ok) {
         message.success('Đã đẩy thông tin thiết bị lên hệ thống thành công!')
+        await refreshStatus()
+      } else if (result.error.code === 'UNREACHABLE' || result.error.code === 'TIMEOUT') {
+        message.error(`Không kết nối được agent: ${result.error.message}`)
       } else {
-        message.error(result.message || 'Lưu thông tin thất bại.')
+        message.error(result.error.message || 'Lưu thông tin thất bại.')
       }
-    } catch (error) {
-      console.error('Lỗi khi đẩy thông tin thiết bị:', error)
-      message.error('Không thể kết nối tới agent cục bộ (cổng 54321). Vui lòng kiểm tra dịch vụ.')
     } finally {
       setLoading(false)
     }
   }
 
   // Xử lý đồng bộ cấu hình
-  const handleSyncConfig = async () => {
+  const handleSyncConfig = async (): Promise<void> => {
     setSyncing(true)
     try {
-      const ok = await loadOptions()
-      setApiStatus(ok ? 'online' : 'offline')
-      if (ok) {
-        message.success('Đồng bộ cấu hình từ máy chủ thành công!')
-      } else {
-        message.error('Máy chủ phản hồi nhưng dữ liệu không hợp lệ.')
-      }
-    } catch (error) {
-      setApiStatus('offline')
-      message.error('Không thể kết nối đến máy chủ đồng bộ.')
+      await refreshStatus()
+      const result = await loadOptions()
+      if (result.ok) message.success('Đồng bộ cấu hình từ máy chủ thành công!')
+      else message.error(`Không đồng bộ được: ${result.message}`)
     } finally {
       setSyncing(false)
     }
   }
 
-  const statusConfig: Record<ApiStatus, { icon: React.ReactNode; text: string; color: string; bg: string; border: string }> = {
-    connecting: { icon: <SyncOutlined spin />, text: 'Đang kết nối...', color: '#ffd666', bg: 'rgba(255, 214, 102, 0.1)', border: 'rgba(255, 214, 102, 0.25)' },
-    online: { icon: <CloudUploadOutlined />, text: 'Kết nối API: Ổn định', color: '#7cc4ff', bg: 'rgba(124, 196, 255, 0.1)', border: 'rgba(124, 196, 255, 0.2)' },
-    offline: { icon: <CloseCircleOutlined />, text: 'Mất kết nối Agent (54321)', color: '#ff7875', bg: 'rgba(255, 120, 117, 0.1)', border: 'rgba(255, 120, 117, 0.25)' },
-  }
-  const status = statusConfig[apiStatus]
+  const status = describeAgent(overview)
+  const tone = TONE_STYLE[status.tone]
+  const agentUsable = overview?.api.ok === true
 
   return (
     <Card className="dashboard-card tm-register-card" variant="borderless">
@@ -324,19 +370,27 @@ function RegisterPanel(): React.JSX.Element {
             {optionsLoading ? '…' : parts.length} bộ phận
           </Tag>
           <div
+            role="status"
+            title={status.detail}
             style={{
-              background: status.bg,
+              background: tone.bg,
               padding: '4px 12px',
               borderRadius: 8,
-              border: `1px solid ${status.border}`,
-              color: status.color,
+              border: `1px solid ${tone.border}`,
+              color: tone.color,
               display: 'flex',
               alignItems: 'center',
               gap: 8,
               fontSize: 12
             }}
           >
-            {status.icon}
+            {status.tone === 'busy' ? (
+              <SyncOutlined spin />
+            ) : status.tone === 'ok' ? (
+              <CloudUploadOutlined />
+            ) : (
+              <CloseCircleOutlined />
+            )}
             <span>{status.text}</span>
           </div>
           <Button size="small" icon={<SyncOutlined spin={optionsLoading} />} loading={optionsLoading} onClick={fetchData}>
@@ -345,13 +399,13 @@ function RegisterPanel(): React.JSX.Element {
         </div>
       </div>
 
-      <Form
-        form={form}
-        layout="vertical"
-        initialValues={{ username: 'Nguyễn Trọng Nhất' }}
-        onFinish={handleSubmit}
-        className="tm-reg-form"
-      >
+      {status.detail && status.tone !== 'ok' && (
+        <Typography.Paragraph type="secondary" style={{ fontSize: 12, margin: '0 0 12px' }}>
+          {status.detail}
+        </Typography.Paragraph>
+      )}
+
+      <Form form={form} layout="vertical" onFinish={handleSubmit} className="tm-reg-form" disabled={loading}>
         <Row gutter={[16, 0]} align="bottom">
           <Col xs={24} md={12} xl={6}>
             <Form.Item label={<span style={{ color: '#b8c5d6' }}>Factory (Nhà máy)</span>} name="factory">
@@ -385,7 +439,10 @@ function RegisterPanel(): React.JSX.Element {
             <Form.Item
               label={<span style={{ color: '#b8c5d6' }}>USER (Người quản lý/Sử dụng)</span>}
               name="username"
-              rules={[{ required: true, message: 'Vui lòng nhập tên người dùng!' }]}
+              rules={[
+                { required: true, whitespace: true, message: 'Vui lòng nhập tên người dùng!' },
+                { max: 100, message: 'Tối đa 100 ký tự' }
+              ]}
             >
               <Input size="large" placeholder="Nhập tên người sử dụng thiết bị" />
             </Form.Item>
@@ -402,9 +459,11 @@ function RegisterPanel(): React.JSX.Element {
                   size="large"
                   icon={<CheckCircleOutlined />}
                   loading={loading}
+                  disabled={!agentUsable}
+                  title={agentUsable ? undefined : 'Agent chưa sẵn sàng'}
                   style={{ background: '#5dd39e', borderColor: '#5dd39e', color: '#000', fontWeight: 600, flex: 1 }}
                 >
-                  Lưu & Đẩy thông tin
+                  {loading ? 'Đang thu thập & gửi…' : 'Lưu & Đẩy thông tin'}
                 </Button>
               </div>
             </Form.Item>

@@ -1,5 +1,12 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import { CH, type SysApi, type UpdaterApi, type AppSettings } from '@shared/ipc'
+import {
+  CH,
+  type SysApi,
+  type UpdaterApi,
+  type AgentApi,
+  type AppSettings,
+  type AgentRegistration
+} from '@shared/ipc'
 
 // The preload is the only place allowed to touch ipcRenderer. Everything the
 // renderer can do is one explicit method here; there is no passthrough.
@@ -32,11 +39,21 @@ const updater: UpdaterApi = {
   onStatus: (callback) => subscribe(CH.updateStatus, callback)
 }
 
+const agent: AgentApi = {
+  getOverview: () => ipcRenderer.invoke(CH.agentStatus),
+  listFactories: () => ipcRenderer.invoke(CH.agentFactories),
+  listParts: () => ipcRenderer.invoke(CH.agentParts),
+  register: (data: AgentRegistration) => ipcRenderer.invoke(CH.agentRegister, data),
+  onChanged: (callback) => subscribe(CH.agentChanged, () => callback())
+}
+
 if (process.contextIsolated) {
   contextBridge.exposeInMainWorld('sysapi', sysapi)
   contextBridge.exposeInMainWorld('updater', updater)
+  contextBridge.exposeInMainWorld('agent', agent)
 } else {
   // Fallback for the unlikely case contextIsolation is disabled.
   ;(globalThis as unknown as { sysapi: SysApi }).sysapi = sysapi
   ;(globalThis as unknown as { updater: UpdaterApi }).updater = updater
+  ;(globalThis as unknown as { agent: AgentApi }).agent = agent
 }

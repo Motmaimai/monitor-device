@@ -1,0 +1,43 @@
+<!--
+  Windows service definition for the IT Agent, read by WinSW (ITAgentBackgroundService.exe in this
+  folder, fetched and hash-checked by scripts/fetch-winsw.mjs at packaging time).
+
+  node.exe cannot talk to the Service Control Manager itself (sc.exe-registered node.exe fails to
+  start with error 1053), so WinSW is the service process and runs node.exe as its child.
+  Installed layout: resources\agent-service\service\  (this file, %BASE%)
+                    resources\agent-service\dist\index.js
+                    resources\node-runtime\node.exe
+-->
+<service>
+  <id>ITAgentBackgroundService</id>
+  <name>IT Agent Background Service</name>
+  <description>Hệ thống quản lý và giám sát thiết bị IT ngầm 24/7</description>
+
+  <executable>%BASE%\..\..\node-runtime\node.exe</executable>
+  <arguments>"%BASE%\..\dist\index.js"</arguments>
+  <workingdirectory>%BASE%\..</workingdirectory>
+
+  <!-- Machine-wide config and logs; the installer restricts writes to SYSTEM and Administrators. -->
+  <env name="IT_AGENT_DATA_DIR" value="%ProgramData%\ITAgent" />
+  <env name="NODE_ENV" value="production" />
+
+  <!-- Starts at boot without a user logging in. Not delayed: the agent retries the server on its
+       own (heartbeat every 5 minutes, registration until it succeeds). -->
+  <startmode>Automatic</startmode>
+
+  <!-- Recovery: quick restart, then slower; the last action repeats, so a service that keeps
+       failing restarts every 5 minutes instead of looping. Counter resets after 1 hour. -->
+  <onfailure action="restart" delay="10 sec" />
+  <onfailure action="restart" delay="60 sec" />
+  <onfailure action="restart" delay="5 min" />
+  <resetfailure>1 hour</resetfailure>
+
+  <!-- Stop sends Ctrl+C to node (graceful shutdown), then kills it after this timeout. -->
+  <stoptimeout>15 sec</stoptimeout>
+
+  <logpath>%ProgramData%\ITAgent\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+</service>

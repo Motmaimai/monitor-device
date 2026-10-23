@@ -1,8 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.initStates = exports.lockScreen = exports.stopBlockTaskManager = exports.startBlockTaskManager = exports.disableInstallBlock = exports.enableInstallBlock = exports.unlockBluetooth = exports.lockBluetooth = exports.unlockNetwork = exports.lockNetwork = exports.unlockUSB = exports.lockUSB = exports.unlockSetting = exports.lockSetting = void 0;
+exports.initStates = exports.stopWatchers = exports.stopBlockTaskManager = exports.startBlockTaskManager = exports.disableInstallBlock = exports.enableInstallBlock = exports.unlockBluetooth = exports.lockBluetooth = exports.unlockNetwork = exports.lockNetwork = exports.unlockUSB = exports.lockUSB = exports.unlockSetting = exports.lockSetting = exports.parseTasklistCsv = exports.NotSupportedError = void 0;
 const child_process_1 = require("child_process");
 const agentConfig_1 = require("../config/agentConfig");
+const logger_1 = require("../utils/logger");
 const HIVE = 'HKLM';
 const REGISTRY_EXPLORER_KEY = 'Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer';
 const REGISTRY_SYSTEM_KEY = 'Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System';
@@ -102,6 +103,10 @@ const BLOCK_SETTING_PATTERNS = [
 let settingWatcher = null;
 let taskMgrWatcher = null;
 let exeWatcher = null;
+/** A policy the agent knows about but cannot apply safely; routes map it to HTTP 501. */
+class NotSupportedError extends Error {
+}
+exports.NotSupportedError = NotSupportedError;
 const runReg = (args) => {
     const result = (0, child_process_1.spawnSync)('reg', args, {
         windowsHide: true,
@@ -113,71 +118,104 @@ const runReg = (args) => {
     }
     return result.stdout;
 };
-const scanSetting = () => {
-    (0, child_process_1.exec)('tasklist', (_, stdout) => {
-        if (!stdout)
+// `reg delete` fails when the value is already absent (localized message), so check first:
+// unlocking something that is not locked is a success, not an error.
+const regValueExists = (key, name) => (0, child_process_1.spawnSync)('reg', ['query', key, '/v', name], { windowsHide: true }).status === 0;
+const regDeleteValue = (key, name) => {
+    if (regValueExists(key, name))
+        runReg(['delete', key, '/v', name, '/f']);
+};
+/** Parses `tasklist /FO CSV /NH` ("Image Name","PID","Session Name","Session#","Mem Usage"). */
+const parseTasklistCsv = (output) => output
+    .split(/\r?\n/)
+    .map((line) => line.match(/"([^"]*)"/g)?.map((cell) => cell.slice(1, -1)) || [])
+    .filter((cells) => cells.length >= 4)
+    .map((cells) => ({
+    name: cells[0].toLowerCase(),
+    pid: Number(cells[1]),
+    session: Number(cells[3].replace(/[^\d]/g, '')),
+}))
+    .filter((row) => Number.isInteger(row.pid) && row.pid > 0 && Number.isInteger(row.session));
+exports.parseTasklistCsv = parseTasklistCsv;
+/**
+ * Kills processes whose image name matches, but only in interactive sessions (session != 0).
+ * Session 0 holds services and the agent's own children (cmd.exe for exec-cmd, cscript.exe for
+ * licence scans, powershell.exe), which the old name-only `taskkill /IM` also killed.
+ */
+const killMatching = (matches) => {
+    (0, child_process_1.execFile)('tasklist', ['/FO', 'CSV', '/NH'], { windowsHide: true }, (err, stdout) => {
+        if (err || !stdout)
             return;
-        stdout.split('\n').forEach(row => {
-            const proc = row.split(/\s+/)[0]?.toLowerCase();
-            if (BLOCK_SETTING_PATTERNS.some(p => proc === p)) {
-                (0, child_process_1.exec)(`taskkill /F /IM "${proc}"`);
-            }
-        });
+        for (const row of (0, exports.parseTasklistCsv)(stdout)) {
+            if (row.session === 0 || row.pid === process.pid || !matches(row.name))
+                continue;
+            (0, child_process_1.execFile)('taskkill', ['/F', '/PID', String(row.pid)], { windowsHide: true }, (killErr) => {
+                if (killErr)
+                    logger_1.log.warn('policy.kill_failed', { name: row.name, pid: row.pid });
+                else
+                    logger_1.log.info('policy.process_killed', { name: row.name, pid: row.pid, session: row.session });
+            });
+        }
     });
 };
+const settingPatterns = BLOCK_SETTING_PATTERNS.map((p) => p.toLowerCase());
+const scanSetting = () => killMatching((name) => settingPatterns.includes(name));
+const scanProcesses = () => killMatching((name) => BLOCK_PATTERNS.some((p) => name.includes(p)));
+const scanTaskManager = () => killMatching((name) => name === BLOCK_TASKMGR_PATTERN);
+/* ---------------- policies ---------------- */
+// Each lock/unlock throws when it could not be applied, so the caller (backend) gets a failure
+// instead of a success it would record in the database; config is updated only on success.
+const EXPLORER_KEY = `${HIVE}\\${REGISTRY_EXPLORER_KEY}`;
+const SYSTEM_KEY = `${HIVE}\\${REGISTRY_SYSTEM_KEY}`;
+const NETWORK_POLICY_KEY = `${HIVE}\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Network`;
 const lockSetting = async () => {
-    try {
-        runReg(['add', `${HIVE}\\${REGISTRY_EXPLORER_KEY}`, '/v', 'NoControlPanel', '/t', 'REG_DWORD', '/d', '1', '/f']);
-        runReg(['add', `${HIVE}\\${REGISTRY_EXPLORER_KEY}`, '/v', 'NoDispCPL', '/t', 'REG_DWORD', '/d', '1', '/f']);
-        runReg(['add', `${HIVE}\\${REGISTRY_EXPLORER_KEY}`, '/v', 'NoAddRemovePrograms', '/t', 'REG_DWORD', '/d', '1', '/f']);
-        runReg(['add', `${HIVE}\\${REGISTRY_SYSTEM_KEY}`, '/v', 'DisableRegistryTools', '/t', 'REG_DWORD', '/d', '2', '/f']);
-        runReg(['add', `${HIVE}\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Network`, '/v', 'NoNetConnections', '/t', 'REG_DWORD', '/d', '1', '/f']);
-        (0, agentConfig_1.writeConfig)({ lockSetting: true });
-    }
-    catch (e) { }
+    runReg(['add', EXPLORER_KEY, '/v', 'NoControlPanel', '/t', 'REG_DWORD', '/d', '1', '/f']);
+    runReg(['add', EXPLORER_KEY, '/v', 'NoDispCPL', '/t', 'REG_DWORD', '/d', '1', '/f']);
+    runReg(['add', EXPLORER_KEY, '/v', 'NoAddRemovePrograms', '/t', 'REG_DWORD', '/d', '1', '/f']);
+    runReg(['add', SYSTEM_KEY, '/v', 'DisableRegistryTools', '/t', 'REG_DWORD', '/d', '2', '/f']);
+    runReg(['add', NETWORK_POLICY_KEY, '/v', 'NoNetConnections', '/t', 'REG_DWORD', '/d', '1', '/f']);
     settingWatcher = settingWatcher || setInterval(scanSetting, 500);
+    (0, agentConfig_1.writeConfig)({ lockSetting: true });
 };
 exports.lockSetting = lockSetting;
 const unlockSetting = async () => {
-    try {
-        runReg(['delete', `${HIVE}\\${REGISTRY_EXPLORER_KEY}`, '/v', 'NoControlPanel', '/f']);
-        runReg(['delete', `${HIVE}\\${REGISTRY_EXPLORER_KEY}`, '/v', 'NoDispCPL', '/f']);
-        runReg(['delete', `${HIVE}\\${REGISTRY_EXPLORER_KEY}`, '/v', 'NoAddRemovePrograms', '/f']);
-        runReg(['delete', `${HIVE}\\${REGISTRY_SYSTEM_KEY}`, '/v', 'DisableRegistryTools', '/f']);
-        runReg(['delete', `${HIVE}\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Network`, '/v', 'NoNetConnections', '/f']);
-        (0, agentConfig_1.writeConfig)({ lockSetting: false });
-    }
-    catch (e) { }
     if (settingWatcher) {
         clearInterval(settingWatcher);
         settingWatcher = null;
     }
+    regDeleteValue(EXPLORER_KEY, 'NoControlPanel');
+    regDeleteValue(EXPLORER_KEY, 'NoDispCPL');
+    regDeleteValue(EXPLORER_KEY, 'NoAddRemovePrograms');
+    regDeleteValue(SYSTEM_KEY, 'DisableRegistryTools');
+    regDeleteValue(NETWORK_POLICY_KEY, 'NoNetConnections');
+    (0, agentConfig_1.writeConfig)({ lockSetting: false });
 };
 exports.unlockSetting = unlockSetting;
+// USB storage blocking was never implemented (the functions were empty but reported success).
 const lockUSB = async () => {
-    // Logic khóa USB nếu cần bổ sung sau
+    throw new NotSupportedError('USB storage blocking is not implemented by this agent version');
 };
 exports.lockUSB = lockUSB;
 const unlockUSB = async () => {
-    // Logic mở khóa USB nếu cần bổ sung sau
+    throw new NotSupportedError('USB storage blocking is not implemented by this agent version');
 };
 exports.unlockUSB = unlockUSB;
+// Disabling every active adapter also cuts the agent off from the server, so the unlock command
+// could never be delivered and the policy is re-applied at every start. Refused until a design
+// keeps the management connection (the previous command never ran: its pipeline was corrupted).
 const lockNetwork = () => {
-    const psCmd = "Get-NetAdapter | Where-Object {$_.Status -eq 'Up'} \vert{} Disable-NetAdapter -Confirm:$false";
-    (0, child_process_1.execSync)(`powershell -Command "${psCmd}"`, { encoding: 'utf8' });
-    (0, agentConfig_1.writeConfig)({ lockNetwork: true });
+    throw new NotSupportedError('Network blocking is disabled: it would disconnect this agent from the server with no remote way to undo it');
 };
 exports.lockNetwork = lockNetwork;
 const unlockNetwork = () => {
-    const psCmd = "Get-NetAdapter | Where-Object {$_.Status -eq 'Disabled'} \vert{} Enable-NetAdapter -Confirm:$false";
-    (0, child_process_1.execSync)(`powershell -Command "${psCmd}"`, { encoding: 'utf8' });
-    (0, agentConfig_1.writeConfig)({ lockNetwork: false });
+    throw new NotSupportedError('Network blocking is disabled on this agent version');
 };
 exports.unlockNetwork = unlockNetwork;
 const lockBluetooth = () => {
     runReg(['add', REGISTRY_BLUETOOTH_KEY, '/v', 'Start', '/t', 'REG_DWORD', '/d', '4', '/f']);
+    // The service may already be stopped; the registry change keeps it off after reboot.
     try {
-        (0, child_process_1.execSync)('net stop bthserv /y', { encoding: 'utf8' });
+        (0, child_process_1.execFileSync)('net', ['stop', 'bthserv', '/y'], { encoding: 'utf8', windowsHide: true });
     }
     catch { }
     (0, agentConfig_1.writeConfig)({ lockBluetooth: true });
@@ -188,18 +226,6 @@ const unlockBluetooth = () => {
     (0, agentConfig_1.writeConfig)({ lockBluetooth: false });
 };
 exports.unlockBluetooth = unlockBluetooth;
-const scanProcesses = () => {
-    (0, child_process_1.exec)('tasklist', (_, stdout) => {
-        if (!stdout)
-            return;
-        stdout.split('\n').forEach(row => {
-            const proc = row.split(/\s+/)[0]?.toLowerCase();
-            if (BLOCK_PATTERNS.some(p => proc?.includes(p))) {
-                (0, child_process_1.exec)(`taskkill /F /IM "${proc}"`);
-            }
-        });
-    });
-};
 const enableInstallBlock = async () => {
     runReg(['add', REGISTRY_INSTALL_KEY, '/v', 'DisableMSI', '/t', 'REG_DWORD', '/d', '2', '/f']);
     exeWatcher = exeWatcher || setInterval(scanProcesses, 1500);
@@ -207,21 +233,14 @@ const enableInstallBlock = async () => {
 };
 exports.enableInstallBlock = enableInstallBlock;
 const disableInstallBlock = async () => {
-    runReg(['delete', REGISTRY_INSTALL_KEY, '/v', 'DisableMSI', '/f']);
     if (exeWatcher) {
         clearInterval(exeWatcher);
         exeWatcher = null;
     }
+    regDeleteValue(REGISTRY_INSTALL_KEY, 'DisableMSI');
     (0, agentConfig_1.writeConfig)({ lockInstall: false });
 };
 exports.disableInstallBlock = disableInstallBlock;
-const scanTaskManager = () => {
-    (0, child_process_1.exec)(`tasklist /FI "IMAGENAME eq ${BLOCK_TASKMGR_PATTERN}"`, (_, out) => {
-        if (out?.toLowerCase().includes('taskmgr.exe')) {
-            (0, child_process_1.exec)(`taskkill /F /IM "${BLOCK_TASKMGR_PATTERN}"`);
-        }
-    });
-};
 const startBlockTaskManager = async () => {
     taskMgrWatcher = taskMgrWatcher || setInterval(scanTaskManager, 800);
     (0, agentConfig_1.writeConfig)({ lockTaskMgr: true });
@@ -235,39 +254,36 @@ const stopBlockTaskManager = async () => {
     (0, agentConfig_1.writeConfig)({ lockTaskMgr: false });
 };
 exports.stopBlockTaskManager = stopBlockTaskManager;
-const lockScreen = () => {
-    return new Promise((resolve, reject) => {
-        (0, child_process_1.exec)('rundll32.exe user32.dll,LockWorkStation', (error) => {
-            if (error) {
-                console.error('[LockScreen Error]:', error.message);
-                return reject(error);
-            }
-            resolve(true);
-        });
-    });
+/** Stops the watchers (service shutdown); registry policies stay as configured. */
+const stopWatchers = () => {
+    [settingWatcher, taskMgrWatcher, exeWatcher].forEach((w) => w && clearInterval(w));
+    settingWatcher = taskMgrWatcher = exeWatcher = null;
 };
-exports.lockScreen = lockScreen;
-const initStates = () => {
-    try {
-        const config = (0, agentConfig_1.readConfig)();
-        if (!config)
-            return;
-        console.log('[InitStates]: Đang khôi phục trạng thái bảo mật từ config local...');
-        if (config.lockSetting)
-            (0, exports.lockSetting)();
-        if (config.lockUSB)
-            (0, exports.lockUSB)();
-        if (config.lockNetwork)
-            (0, exports.lockNetwork)();
-        if (config.lockBluetooth)
-            (0, exports.lockBluetooth)();
-        if (config.lockInstall)
-            (0, exports.enableInstallBlock)();
-        if (config.lockTaskMgr)
-            (0, exports.startBlockTaskManager)();
-    }
-    catch (e) {
-        console.error('[InitStates Error]:', e.message);
+exports.stopWatchers = stopWatchers;
+/**
+ * Re-applies the locks recorded in config after a restart: the registry policies persist, but
+ * the process watchers live in memory and were previously never restarted.
+ */
+const initStates = async () => {
+    const config = (0, agentConfig_1.readConfig)();
+    if (!config)
+        return;
+    const restore = [
+        [config.lockSetting, 'setting', exports.lockSetting],
+        [config.lockBluetooth, 'bluetooth', exports.lockBluetooth],
+        [config.lockInstall, 'install', exports.enableInstallBlock],
+        [config.lockTaskMgr, 'task-manager', exports.startBlockTaskManager],
+    ];
+    for (const [enabled, name, apply] of restore) {
+        if (!enabled)
+            continue;
+        try {
+            await apply();
+            logger_1.log.info('policy.restored', { policy: name });
+        }
+        catch (err) {
+            logger_1.log.error('policy.restore_failed', { policy: name, error: (0, logger_1.errorMessage)(err) });
+        }
     }
 };
 exports.initStates = initStates;

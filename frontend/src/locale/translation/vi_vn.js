@@ -462,6 +462,9 @@ const lang = {
   windows_inventory_hint: 'Phiên bản Windows và bản quyền trên từng máy',
   service_inventory_hint: 'Dịch vụ Windows trên các máy được quản lý',
   default_network: 'Card mạng & gateway mặc định',
+  operating_system: 'Hệ điều hành',
+  no_system_information: 'Chưa thu thập thông tin hệ thống cho thiết bị này.',
+  publisher: 'Nhà phát hành',
 };
 
 export default lang;

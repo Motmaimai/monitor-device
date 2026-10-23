@@ -22,3 +22,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+build-test/
+
+# Service host binary, fetched (and hash-checked) at packaging time
+/apps/agent-service/service/*.exe

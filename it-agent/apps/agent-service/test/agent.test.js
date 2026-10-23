@@ -1,0 +1,295 @@
+// Agent local API tests: node --test (see package.json "test"). Runs the compiled build in
+// build-test/ against a throwaway data directory; Windows-only collectors are stubbed.
+const { test, before, after, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const http = require('node:http');
+
+const BUILD = path.join(__dirname, '..', 'build-test');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'it-agent-test-'));
+process.env.IT_AGENT_DATA_DIR = path.join(tmp, 'data');
+process.env.APPDATA = path.join(tmp, 'systemprofile');
+process.env.IT_AGENT_USERS_DIR = path.join(tmp, 'Users');
+
+// Stub collectors that only work on Windows (or are slow); keep everything else real.
+const stub = (name, exports) => {
+  const id = require.resolve(name);
+  require.cache[id] = { id, filename: id, loaded: true, exports };
+};
+stub('get-installed-apps', { getInstalledApps: async () => [{ DisplayName: 'Test App' }] });
+stub('systeminformation', {
+  get: async () => ({ osInfo: { hostname: 'test-pc' } }),
+  networkInterfaces: async () => [],
+  services: async () => [],
+});
+
+const { createLocalServer } = require(path.join(BUILD, 'api/localServer'));
+const { matchesSource, isLoopback, normalizeAddress } = require(path.join(BUILD, 'api/access'));
+const { parseTasklistCsv } = require(path.join(BUILD, 'services/systemService'));
+const config = require(path.join(BUILD, 'config/agentConfig'));
+const { executeCmd, CommandRejectedError } = require(path.join(BUILD, 'utils/cmdExecutor'));
+
+let agent;
+let agentUrl;
+let backend;
+let backendUrl;
+let backendHandler;
+
+const listen = (srv) =>
+  new Promise((resolve) => srv.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${srv.address().port}`)));
+
+const request = (url, { method = 'GET', headers = {}, body } = {}) =>
+  new Promise((resolve, reject) => {
+    const req = http.request(url, { method, headers: { 'content-type': 'application/json', ...headers } }, (res) => {
+      let data = '';
+      res.on('data', (c) => (data += c));
+      res.on('end', () => {
+        let json = null;
+        try {
+          json = JSON.parse(data);
+        } catch {}
+        resolve({ status: res.statusCode, json, text: data });
+      });
+    });
+    req.on('error', reject);
+    if (body !== undefined) req.write(typeof body === 'string' ? body : JSON.stringify(body));
+    req.end();
+  });
+
+const writeConfigFile = (data) => {
+  fs.mkdirSync(process.env.IT_AGENT_DATA_DIR, { recursive: true });
+  fs.writeFileSync(config.getConfigPath(), JSON.stringify(data));
+};
+const readConfigFile = () => JSON.parse(fs.readFileSync(config.getConfigPath(), 'utf8'));
+
+before(async () => {
+  backend = http.createServer((req, res) => backendHandler(req, res));
+  backendUrl = await listen(backend);
+  agent = createLocalServer().listen(0, '127.0.0.1');
+  await new Promise((r) => agent.once('listening', r));
+  agentUrl = `http://127.0.0.1:${agent.address().port}`;
+});
+
+after(() => {
+  agent.close();
+  backend.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+beforeEach(() => {
+  fs.rmSync(process.env.IT_AGENT_DATA_DIR, { recursive: true, force: true });
+  backendHandler = (_req, res) => {
+    res.writeHead(500);
+    res.end();
+  };
+});
+
+/* ---------------- access rules ---------------- */
+
+test('address helpers', () => {
+  assert.equal(normalizeAddress('::ffff:10.1.2.3'), '10.1.2.3');
+  assert.ok(isLoopback('127.0.0.1') && isLoopback('::1'));
+  assert.ok(!isLoopback('10.0.0.1'));
+  assert.ok(matchesSource('10.1.2.3', '10.0.0.0/8'));
+  assert.ok(!matchesSource('11.1.2.3', '10.0.0.0/8'));
+  assert.ok(matchesSource('100.100.155.248', '100.100.155.248'));
+  assert.ok(!matchesSource('10.1.2.3', '10.0.0.0/99'));
+});
+
+test('browser requests are refused on every route', async () => {
+  for (const headers of [{ origin: 'https://evil.example' }, { origin: 'null' }, { 'sec-fetch-site': 'cross-site' }]) {
+    const res = await request(`${agentUrl}/ping`, { headers });
+    assert.equal(res.status, 403, JSON.stringify(headers));
+  }
+});
+
+test('hooks are refused when the caller is not the configured server', async () => {
+  writeConfigFile({ server: 'http://203.0.113.10:8000' });
+  for (const path of ['/hook/exec-cmd', '/hook/block-setting', '/hook/violation']) {
+    const res = await request(`${agentUrl}${path}`, { method: 'POST', body: { cmd: 'whoami', message: 'x' } });
+    assert.equal(res.status, 403, path);
+  }
+  for (const path of ['/tracking', '/systeminformation', '/installed-apps']) {
+    assert.equal((await request(`${agentUrl}${path}`)).status, 403, path);
+  }
+  // Health check stays open.
+  assert.equal((await request(`${agentUrl}/ping`)).status, 200);
+});
+
+test('hookAllowedSources admits an extra address', async () => {
+  writeConfigFile({ server: 'http://203.0.113.10:8000', hookAllowedSources: ['127.0.0.0/8'] });
+  const res = await request(`${agentUrl}/hook/violation`, { method: 'POST', body: { message: 'hello' } });
+  assert.equal(res.status, 200);
+});
+
+/* ---------------- desktop routes ---------------- */
+
+test('status reports registration and backend state', async () => {
+  writeConfigFile({ server: backendUrl, device: 'a'.repeat(24), username: 'u1' });
+  const res = await request(`${agentUrl}/status`);
+  assert.equal(res.status, 200);
+  assert.equal(res.json.result.protocolVersion, 2);
+  assert.equal(res.json.result.device.registered, true);
+  assert.equal(res.json.result.registration.username, 'u1');
+  assert.equal(res.json.result.backend.server, backendUrl);
+});
+
+test('registration validates input and persists only after the server accepts it', async () => {
+  writeConfigFile({ server: backendUrl });
+
+  let res = await request(`${agentUrl}/information`, { method: 'POST', body: { factory: 'x' } });
+  assert.equal(res.status, 400);
+  res = await request(`${agentUrl}/information`, { method: 'POST', body: { username: 'u', factory: 'not-an-id' } });
+  assert.equal(res.status, 400);
+
+  // Server error → 502, config untouched.
+  res = await request(`${agentUrl}/information`, { method: 'POST', body: { username: 'alice' } });
+  assert.equal(res.status, 502);
+  assert.equal(readConfigFile().username, undefined);
+
+  // Server accepts → device id saved; extra fields such as server are ignored.
+  let received;
+  backendHandler = (req, res2) => {
+    let data = '';
+    req.on('data', (c) => (data += c));
+    req.on('end', () => {
+      received = { url: req.url, body: JSON.parse(data) };
+      res2.writeHead(200, { 'content-type': 'application/json' });
+      res2.end(JSON.stringify({ success: true, result: { _id: 'b'.repeat(24) } }));
+    });
+  };
+  const factory = 'c'.repeat(24);
+  res = await request(`${agentUrl}/information`, {
+    method: 'POST',
+    body: { username: 'alice', factory, server: 'http://attacker.example', device: 'd'.repeat(24), lockSetting: false },
+  });
+  assert.equal(res.status, 200, res.text);
+  assert.equal(received.url, '/api-public/device/create');
+  assert.equal(received.body.info.username, 'alice');
+  const saved = readConfigFile();
+  assert.equal(saved.server, backendUrl);
+  assert.equal(saved.device, 'b'.repeat(24));
+  assert.equal(saved.factory, factory);
+});
+
+test('factory/part lists return an array even when the server sends none', async () => {
+  writeConfigFile({ server: backendUrl });
+  backendHandler = (_req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ success: true }));
+  };
+  const res = await request(`${agentUrl}/factory`);
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.json.result, []);
+});
+
+test('malformed, oversized and unknown requests', async () => {
+  assert.equal((await request(`${agentUrl}/information`, { method: 'POST', body: '{bad json' })).status, 400);
+  const big = JSON.stringify({ username: 'x'.repeat(300 * 1024) });
+  assert.equal((await request(`${agentUrl}/information`, { method: 'POST', body: big })).status, 413);
+  assert.equal((await request(`${agentUrl}/nope`)).status, 404);
+});
+
+/* ---------------- hooks with the server on loopback ---------------- */
+
+test('unsupported policies fail explicitly instead of reporting success', async () => {
+  writeConfigFile({ server: backendUrl });
+  for (const path of ['/hook/block-usbstor', '/hook/unblock-usbstor', '/hook/block-network', '/hook/unblock-network', '/hook/start-remote']) {
+    const res = await request(`${agentUrl}${path}`, { method: 'POST' });
+    assert.equal(res.status, 501, path);
+    assert.equal(res.json.success, false);
+  }
+  assert.equal((await request(`${agentUrl}/hook/stop-remote`, { method: 'POST' })).status, 200);
+});
+
+test('exec-cmd validates input before running anything', async () => {
+  writeConfigFile({ server: backendUrl });
+  assert.equal((await request(`${agentUrl}/hook/exec-cmd`, { method: 'POST', body: {} })).status, 400);
+  assert.equal((await request(`${agentUrl}/hook/exec-cmd`, { method: 'POST', body: { cmd: 'shutdown /s' } })).status, 400);
+  await assert.rejects(executeCmd({ cmd: 'dir', cwd: 'relative\\path' }), CommandRejectedError);
+  await assert.rejects(executeCmd({ cmd: 'x'.repeat(5000) }), CommandRejectedError);
+});
+
+test('events: notifications and lock-screen reach a subscribed desktop', async () => {
+  writeConfigFile({ server: backendUrl });
+
+  // No desktop connected → lock-screen refuses, violation succeeds with delivered 0.
+  let res = await request(`${agentUrl}/hook/lock-screen`, { method: 'POST' });
+  assert.equal(res.status, 409);
+  res = await request(`${agentUrl}/hook/violation`, { method: 'POST', body: { message: 'm1' } });
+  assert.equal(res.status, 200);
+  assert.equal(res.json.delivered, 0);
+
+  const received = [];
+  const stream = await new Promise((resolve) => {
+    http.get(`${agentUrl}/events`, (r) => {
+      r.setEncoding('utf8');
+      r.on('data', (chunk) => received.push(chunk));
+      resolve(r);
+    });
+  });
+  await new Promise((r) => setTimeout(r, 50));
+
+  res = await request(`${agentUrl}/hook/violation`, { method: 'POST', body: { message: 'Phần mềm X' } });
+  assert.equal(res.json.delivered, 1);
+  res = await request(`${agentUrl}/hook/lock-screen`, { method: 'POST' });
+  assert.equal(res.status, 200);
+  await new Promise((r) => setTimeout(r, 50));
+  const text = received.join('');
+  assert.match(text, /event: notification\ndata: .*Phần mềm X/);
+  assert.match(text, /event: lock-screen/);
+  stream.destroy();
+});
+
+/* ---------------- helpers ---------------- */
+
+test('tasklist CSV parsing keeps session numbers', () => {
+  const rows = parseTasklistCsv(
+    '"System Idle Process","0","Services","0","8 K"\r\n' +
+      '"cmd.exe","4321","Services","0","4,000 K"\r\n' +
+      '"Taskmgr.exe","9876","Console","1","20,000 K"\r\n' +
+      'garbage line\r\n'
+  );
+  assert.deepEqual(
+    rows.map((r) => [r.name, r.pid, r.session]),
+    [
+      ['cmd.exe', 4321, 0],
+      ['taskmgr.exe', 9876, 1],
+    ]
+  );
+});
+
+test('config migration takes the device identity but not a server from user profiles', () => {
+  const userDir = path.join(process.env.IT_AGENT_USERS_DIR, 'bob', 'AppData', 'Roaming', 'it-agent-service');
+  fs.mkdirSync(userDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(userDir, 'config.json'),
+    JSON.stringify({ server: 'http://attacker.example', device: 'e'.repeat(24), username: 'bob', factory: 'bad' })
+  );
+  config.init();
+  const saved = readConfigFile();
+  assert.equal(saved.device, 'e'.repeat(24));
+  assert.equal(saved.username, 'bob');
+  assert.equal(saved.factory, undefined);
+  assert.equal(saved.server, config.DEFAULT_SERVER);
+  assert.equal(saved.version, '1.2.5');
+
+  // The SYSTEM-profile copy (written by the service itself) is trusted for the server.
+  fs.rmSync(process.env.IT_AGENT_DATA_DIR, { recursive: true, force: true });
+  const sysDir = path.join(process.env.APPDATA, 'it-agent-service');
+  fs.mkdirSync(sysDir, { recursive: true });
+  fs.writeFileSync(path.join(sysDir, 'config.json'), JSON.stringify({ server: 'http://10.0.0.5:8000', device: 'f'.repeat(24) }));
+  config.init();
+  assert.equal(readConfigFile().server, 'http://10.0.0.5:8000');
+  assert.equal(readConfigFile().device, 'f'.repeat(24));
+});
+
+test('invalid config file is reported, not overwritten', () => {
+  fs.mkdirSync(process.env.IT_AGENT_DATA_DIR, { recursive: true });
+  fs.writeFileSync(config.getConfigPath(), '{not json');
+  assert.equal(config.readConfig(), null);
+  assert.equal(config.writeConfig({ username: 'x' }), false);
+  assert.equal(fs.readFileSync(config.getConfigPath(), 'utf8'), '{not json');
+});

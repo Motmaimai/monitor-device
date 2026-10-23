@@ -3,26 +3,20 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "tsc"
+    "build": "tsc",
+    "test": "tsc --outDir build-test && node --test test/agent.test.js",
+    "package": "tsc && node scripts/fetch-winsw.mjs"
   },
   "dependencies": {
-    "@nut-tree-fork/nut-js": "^4.2.6",
     "axios": "^1.20.0",
-    "cors": "^2.8.6",
     "express": "^5.2.1",
     "get-installed-apps": "^1.1.1",
     "node-cron": "^4.6.0",
-    "node-notifier": "^10.0.1",
-    "systeminformation": "^5.33.13",
-    "ws": "^8.21.3"
+    "systeminformation": "^5.33.13"
   },
   "devDependencies": {
-    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.2",
-    "@types/node-notifier": "^8.0.5",
-    "@types/ws": "^8.18.1",
-    "electron": "^44.5.1",
     "typescript": "^5.0.0"
   }
 }
