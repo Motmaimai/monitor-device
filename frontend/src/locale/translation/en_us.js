@@ -374,6 +374,7 @@ const lang = {
   office_inventory_hint: 'Microsoft Office products and licence keys per device',
   windows_inventory_hint: 'Windows edition and licence per device',
   service_inventory_hint: 'Windows services across managed devices',
+  default_network: 'Default interface & gateway',
 };
 
 export default lang;

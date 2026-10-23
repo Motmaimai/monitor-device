@@ -11,8 +11,8 @@ import antdLocale from './antdLocale';
 export default function Localization({ children }) {
   const { langCode, langDirection } = useSelector(selectLangState);
 
-  const [locale, setLocal] = useState();
-  const [direction, setDirection] = useState();
+  const [locale, setLocal] = useState(() => antdLocale[langCode]);
+  const [direction, setDirection] = useState(langDirection);
 
   useEffect(() => {
     const lang = antdLocale[langCode];

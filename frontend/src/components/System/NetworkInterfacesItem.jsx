@@ -13,7 +13,7 @@ export default function NetworkInterfacesItem({ siData }) {
   const [defInterface, setDefInterface] = useState(null);
 
   useEffect(() => {
-    const data2 = siData.networkInterfaces;
+    const data2 = Array.isArray(siData.networkInterfaces) ? siData.networkInterfaces : [];
     const mappedData = data2.map((drive, index) => {
       const keys = Object.keys(drive);
 
@@ -33,7 +33,7 @@ export default function NetworkInterfacesItem({ siData }) {
       ));
 
       return {
-        label: <b>{drive.ifaceName.toUpperCase()}</b>,
+        label: <b>{String(drive.ifaceName || drive.iface || `#${index + 1}`).toUpperCase()}</b>,
         value: <div>{renderedKeyValues}</div>,
         key: index + 1,
       };
@@ -58,12 +58,12 @@ export default function NetworkInterfacesItem({ siData }) {
     <>
       <Row gutter={[16, 16]}>
         <Col span={24}>
-          <InfoCard title={translate('graphics_info')}>
+          <InfoCard title={translate('network_if')}>
             <InfoList items={interfaceInfo || []} />
           </InfoCard>
         </Col>
         <Col span={24}>
-          <InfoCard title={translate('graphics_info')}>
+          <InfoCard title={translate('default_network')}>
             <InfoList items={defInterface || []} />
           </InfoCard>
         </Col>

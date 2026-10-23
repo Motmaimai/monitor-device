@@ -461,6 +461,7 @@ const lang = {
   office_inventory_hint: 'Sản phẩm Microsoft Office và key bản quyền trên từng máy',
   windows_inventory_hint: 'Phiên bản Windows và bản quyền trên từng máy',
   service_inventory_hint: 'Dịch vụ Windows trên các máy được quản lý',
+  default_network: 'Card mạng & gateway mặc định',
 };
 
 export default lang;

@@ -688,3 +688,23 @@ button.md-stat:focus-visible {
     border-bottom: 1px solid var(--md-border);
   }
 }
+
+/* Panels in a row keep their own height (a short panel next to a long table stays compact). */
+.md-grid--2,
+.md-grid--3 {
+  align-items: start;
+}
+
+@media (max-width: 768px) {
+  /* The drawer toggle sits over the sticky header; keep it on top and leave room for it. */
+  .ant-btn.mobile-sidebar-btn {
+    position: fixed !important;
+    top: 10px !important;
+    left: 8px;
+    margin-left: 0 !important;
+    z-index: 95;
+  }
+  .header-menu.ant-layout-header {
+    padding-left: 56px;
+  }
+}

@@ -1,3 +1,4 @@
+import { useMemo, useRef } from 'react';
 import { Tabs, Image } from 'antd';
 import useLanguage from '@/locale/useLanguage';
 import SystemInfoItem from '@/components/System/SystemInfoItem';
@@ -47,10 +48,15 @@ const TabLabel = ({ icon, label }) => (
 export default function SystemInfo({ systemInfo, position = 'left' }) {
   const translate = useLanguage();
 
+  // The tab components read siData once on mount, so give them a new key whenever a different
+  // snapshot (history row, live agent check) is passed in; the selected tab is kept.
+  const revision = useRef(0);
+  const dataKey = useMemo(() => ++revision.current, [systemInfo]);
+
   const createTab = (key, label, icon, Component) => ({
     key,
     label: <TabLabel icon={icon} label={label} />,
-    children: systemInfo ? <Component siData={systemInfo} /> : null,
+    children: systemInfo ? <Component key={dataKey} siData={systemInfo} /> : null,
   });
 
   const items = [
