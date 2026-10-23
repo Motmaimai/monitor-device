@@ -2,6 +2,20 @@
 
 All notable changes to SysPeek are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- Closing the window now keeps the app running in the system tray by default, so monitoring and threshold notifications continue in the background. Quit from the tray icon menu (or File > Quit) to exit completely. Existing installs are switched to the new default once; the "Keep running in tray on close" setting still turns it off.
+- The first time the window is hidden to the tray, a one off hint says the app is still running.
+- Clicking a threshold notification opens the window.
+- When launched at login, the app starts hidden in the tray instead of opening a window.
+
+### Fixed
+
+- A window hidden to the tray within the first 15 seconds no longer pops back up on its own.
+- Hiding to the tray no longer holds up Windows log off or shut down.
+
 ## 2.0.0
 
 Version 2 is a full rewrite of the build system and the application architecture.

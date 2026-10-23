@@ -8,7 +8,7 @@ export const defaultSettings: AppSettings = {
   refreshMs: 2000,
   showSystemDrives: false,
   minimizeToTray: true,
-  closeToTray: false,
+  closeToTray: true,
   launchAtStartup: false,
   notificationsEnabled: true,
   thresholds: { cpuTemp: 85, cpuLoad: 90, memUsage: 90, diskUsage: 90 },
@@ -26,7 +26,14 @@ export interface WindowBounds {
 interface StoreSchema {
   settings: AppSettings
   windowBounds: WindowBounds
+  settingsVersion: number
+  trayHintShown: boolean
 }
+
+// Bumped whenever a default changes in a way that must also reach existing
+// installs. Deliberately absent from the store defaults below: electron-store
+// writes missing defaults on open, which would mark old installs as migrated.
+const SETTINGS_VERSION = 2
 
 // electron-store reads app.getPath('userData') in its constructor, so it is
 // created lazily on first use rather than at module import time.
@@ -38,11 +45,25 @@ function db(): Store<StoreSchema> {
       name: 'syspeek-config',
       defaults: {
         settings: defaultSettings,
-        windowBounds: { width: 1280, height: 800, maximized: true }
+        windowBounds: { width: 1280, height: 800, maximized: true },
+        trayHintShown: false
       }
     })
+    migrateSettings(store)
   }
   return store
+}
+
+function migrateSettings(s: Store<StoreSchema>): void {
+  const version = s.get('settingsVersion', 1)
+  if (version >= SETTINGS_VERSION) return
+  if (version < 2) {
+    // v2: closing the window keeps the app running in the tray. Earlier builds
+    // saved the old `false` default into every config, so it is reset once;
+    // the switch in Settings still turns it off afterwards.
+    s.set('settings', { ...defaultSettings, ...s.get('settings'), closeToTray: true })
+  }
+  s.set('settingsVersion', SETTINGS_VERSION)
 }
 
 export function getSettings(): AppSettings {
@@ -71,4 +92,12 @@ export function getBounds(): WindowBounds {
 
 export function setBounds(bounds: WindowBounds): void {
   db().set('windowBounds', bounds)
+}
+
+export function getTrayHintShown(): boolean {
+  return db().get('trayHintShown')
+}
+
+export function setTrayHintShown(): void {
+  db().set('trayHintShown', true)
 }
