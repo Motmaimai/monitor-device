@@ -181,7 +181,23 @@ const createW10 = async (req, res) => {
     let deviceQuery;
 
     if (deviceId) {
-      deviceQuery = { _id: new ObjectID(deviceId), removed: false };
+      const activeDevice = await Device.findOne({ _id: new ObjectID(deviceId), removed: false });
+      
+      if (activeDevice) {
+        deviceQuery = { _id: new ObjectID(deviceId), removed: false };
+      } else {
+        deviceQuery = {
+          removed: false,
+          $or: [
+            { 'uuid.os': osId },
+            { 'uuid.hardware': hardwareId }
+          ]
+        };
+
+        if (!osId && !hardwareId && serial) {
+          deviceQuery = { 'osInfo.serial': serial, removed: false };
+        }
+      }
     } else {
       deviceQuery = {
         removed: false,
@@ -196,11 +212,10 @@ const createW10 = async (req, res) => {
       }
     }
 
-    // Kiểm tra và quét phần mềm vi phạm trực tiếp
     const violationResult = await getViolationApps(ip4, program, softwareChecks);
     
     body.softwareInfringement = violationResult.softwareInfringement;
-    body.infringingSoftware = violationResult.infringingSoftware; // Thêm trường này vào Device schema nếu muốn lưu trực tiếp
+    body.infringingSoftware = violationResult.infringingSoftware; 
 
     const result = await saveDeviceAndHistory(deviceQuery, body);
 
