@@ -18,5 +18,7 @@ notes.md
 .env.local
 
 *.pdf
+# Cho phép commit hướng dẫn cài đặt phục vụ tĩnh cho trang chủ.
+!frontend/public/docs/*.pdf
 clientinfo/package-lock.json
 clientinfo/package-lock.json

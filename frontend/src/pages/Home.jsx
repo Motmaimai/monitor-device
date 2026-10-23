@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Layout, Row, Col, Typography, Button, Card, Space, Tag, Divider } from 'antd';
 import {
   DownloadOutlined,
@@ -9,8 +9,12 @@ import {
 import axios from 'axios';
 import { BASE_URL } from '@/config/serverApiConfig';
 import logoIcon from '@/style/images/logo.png';
-import doc from '@/style/docs/setup.pdf';
 import { Link } from 'react-router-dom';
+
+// Hướng dẫn cài đặt được phục vụ như một file tĩnh (public/docs/setup.pdf),
+// không import vào bundle — nhờ vậy build không phụ thuộc vào việc file có mặt
+// hay không (file *.pdf đang bị .gitignore bỏ qua nên không nằm trong repo).
+const SETUP_GUIDE_URL = `${import.meta.env.BASE_URL}docs/setup.pdf`;
 
 const { Header, Content, Footer } = Layout;
 const { Title, Paragraph, Text } = Typography;
@@ -45,8 +49,8 @@ const HomePage = () => {
     window.location.href = BASE_URL + toolW7?.file;
   };
   const handleDownloadGuide = () => {
-    // TODO: Link tới file PDF / trang hướng dẫn cài đặt
-    window.open(doc, '_blank');
+    // Mở hướng dẫn cài đặt (đặt file tại frontend/public/docs/setup.pdf).
+    window.open(SETUP_GUIDE_URL, '_blank');
   };
 
   return (
