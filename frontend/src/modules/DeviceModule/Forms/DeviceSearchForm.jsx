@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Form, Input, Row, Col, Select } from 'antd';
 
 import useLanguage from '@/locale/useLanguage';
@@ -24,22 +24,22 @@ export default function DeviceSearchForm() {
   return (
     <>
       <Row gutter={[12, 0]}>
-        <Col className="gutter-row" span={6}>
+        <Col className="gutter-row" xs={24} sm={12} lg={8} xl={6}>
           <Form.Item label={translate('ip4')} name="ip4">
             <Input placeholder={translate('id_address')} />
           </Form.Item>
         </Col>
-        <Col className="gutter-row" span={6}>
+        <Col className="gutter-row" xs={24} sm={12} lg={8} xl={6}>
           <Form.Item label={translate('mac')} name="mac">
             <Input placeholder={translate('mac')} />
           </Form.Item>
         </Col>
-        <Col className="gutter-row" span={6}>
+        <Col className="gutter-row" xs={24} sm={12} lg={8} xl={6}>
           <Form.Item label={translate('hostname')} name="hostname">
             <Input placeholder={translate('hostname')} />
           </Form.Item>
         </Col>
-        <Col className="gutter-row" span={6}>
+        <Col className="gutter-row" xs={24} sm={12} lg={8} xl={6}>
           <Form.Item label={translate('tool-version')} name="version">
             <AutoCompleteAsync
               entity={'tool-version'}
@@ -49,7 +49,7 @@ export default function DeviceSearchForm() {
             />
           </Form.Item>
         </Col>
-        <Col className="gutter-row" span={6}>
+        <Col className="gutter-row" xs={24} sm={12} lg={8} xl={6}>
           <Form.Item label={translate('factory')} name="factory">
             <AutoCompleteAsync
               disabled={disableFactory}
@@ -59,7 +59,7 @@ export default function DeviceSearchForm() {
             />
           </Form.Item>
         </Col>
-        <Col className="gutter-row" span={6}>
+        <Col className="gutter-row" xs={24} sm={12} lg={8} xl={6}>
           <Form.Item label={translate('part')} name="part">
             <AutoCompleteAsync
               disabled={disablePart}
@@ -70,7 +70,7 @@ export default function DeviceSearchForm() {
           </Form.Item>
         </Col>
 
-        <Col className="gutter-row" span={6}>
+        <Col className="gutter-row" xs={24} sm={12} lg={8} xl={6}>
           <Form.Item label={translate('is_online')} name="isOnline">
             <Select
               options={[
@@ -82,7 +82,7 @@ export default function DeviceSearchForm() {
           </Form.Item>
         </Col>
 
-        <Col className="gutter-row" span={6}>
+        <Col className="gutter-row" xs={24} sm={12} lg={8} xl={6}>
           <Form.Item label={translate('software_infringement')} name="softwareInfringement">
             <Select
               options={[

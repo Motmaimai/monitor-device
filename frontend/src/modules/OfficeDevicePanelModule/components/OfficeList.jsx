@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { Button, Card, Col, Form, Input, List, Row, Space, Tag } from 'antd';
+import { useEffect, useState } from 'react';
+import { Button, Col, Form, List, Row, Space, Tag } from 'antd';
 import { request } from '@/request';
 import useLanguage from '@/locale/useLanguage';
-import { generate as uniqueId } from 'shortid';
 import {
   ClearOutlined,
   DownloadOutlined,
@@ -31,7 +30,7 @@ export default function OfficeList() {
 
   const getData = () => {
     request.get({ entity: 'device/office-device' }).then((res) => {
-      const data = res.result.map((x, i) => {
+      const data = (res?.result || []).map((x, i) => {
         return {
           ...x,
           key: i,
@@ -114,7 +113,7 @@ export default function OfficeList() {
     if (options?.factory || options?.part) {
       setLoading(true);
       request.get({ entity: 'device/office-device', options: options }).then((res) => {
-        const data = res.result.map((x, i) => {
+        const data = (res?.result || []).map((x, i) => {
           return {
             ...x,
             key: i,
@@ -161,10 +160,11 @@ export default function OfficeList() {
 
   return (
     <>
-      <Card title={translate('search')}>
+      <div className="md-panel md-section">
+        <div className="md-filters">
         <Row gutter={[5, 5]}>
           <Form style={{ width: '100%' }} form={form} layout="inline" onFinish={onSubmit}>
-            <Col className="gutter-row" span={10}>
+            <Col className="gutter-row" xs={24} md={12} xl={10}>
               <Form.Item label={translate('factory')} name="factory">
                 <AutoCompleteAsync
                   disabled={disableFactory}
@@ -177,7 +177,7 @@ export default function OfficeList() {
                 />
               </Form.Item>
             </Col>
-            <Col className="gutter-row" span={10}>
+            <Col className="gutter-row" xs={24} md={12} xl={10}>
               <Form.Item label={translate('part')} name="part">
                 <AutoCompleteAsync
                   disabled={disablePart}
@@ -190,7 +190,7 @@ export default function OfficeList() {
                 />
               </Form.Item>
             </Col>
-            <Col className="gutter-row" span={4}>
+            <Col className="gutter-row" xs={24} md={12} xl={4}>
               <div style={{ textAlign: 'right' }}>
                 <Space size="small">
                   <Button
@@ -211,8 +211,8 @@ export default function OfficeList() {
             </Col>
           </Form>
         </Row>
-      </Card>
-      <br />
+        </div>
+      </div>
       <ProTable
         loading={loading}
         columns={columns}

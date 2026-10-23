@@ -1,14 +1,11 @@
 import { useEffect, useLayoutEffect } from 'react';
-import { Divider } from 'antd';
-
 import { Button } from 'antd';
-import { PageHeader } from '@ant-design/pro-layout';
-import { CloseCircleOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined } from '@ant-design/icons';
+import { PageHeader } from '@/components/Monitor';
 
 import { useSelector, useDispatch } from 'react-redux';
 import useLanguage from '@/locale/useLanguage';
 import { monitor } from '@/redux/monitor/actions';
-import { generate as uniqueId } from 'shortid';
 import { useNavigate, useParams } from 'react-router-dom';
 import NotFound from '@/components/NotFound';
 import Loading from '@/components/Loading';
@@ -38,19 +35,14 @@ export default function HistoryItem({ config, HistoryView }) {
   return (
     <>
       <PageHeader
-        onBack={goBack}
         title={`${ENTITY_NAME}`}
-        // subTitle="This is cuurent erp page"
-        extra={[
-          <Button key={`${uniqueId()}`} onClick={goBack} icon={<CloseCircleOutlined />}>
-            {translate('Close')}
-          </Button>,
-        ]}
-        style={{
-          padding: '20px 0px',
-        }}
-      ></PageHeader>
-      <Divider dashed />
+        subtitle={currentResult?.osInfo?.hostname}
+        actions={
+          <Button onClick={goBack} icon={<ArrowLeftOutlined />}>
+            {translate('back')}
+          </Button>
+        }
+      />
       <Loading isLoading={isLoading}>
         {isSuccess ? (
           <HistoryView config={config} selectedItem={currentResult} />

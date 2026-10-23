@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
   EditOutlined,
   DeleteOutlined,
-  FilePdfOutlined,
   RedoOutlined,
   EllipsisOutlined,
   FileExcelOutlined,
@@ -12,217 +11,98 @@ import {
   ScheduleOutlined,
   UsbOutlined,
   CloseCircleOutlined,
+  DashboardOutlined,
+  HistoryOutlined,
+  FilterOutlined,
+  SearchOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
 } from '@ant-design/icons';
-import { Dropdown, Button, Flex, Progress } from 'antd';
-import { PageHeader } from '@ant-design/pro-layout';
+import { Dropdown, Button, Input, Popconfirm, Table, Tooltip, Badge } from 'antd';
 
 import { useSelector, useDispatch } from 'react-redux';
 import useLanguage from '@/locale/useLanguage';
 import { monitor } from '@/redux/monitor/actions';
 import { selectListItems } from '@/redux/monitor/selectors';
 import { useMonitorContext } from '@/context/monitor';
-import { generate as uniqueId } from 'shortid';
-import { useNavigate } from 'react-router-dom';
+import { useAppContext } from '@/context/appContext';
 
-import useResponsiveTable from '@/hooks/useResponsiveTable';
-import { ProTable } from '@ant-design/pro-components';
 import { request } from '@/request';
 import ExpandedTableRow from './ExpandedTableRow';
 import { selectAuth } from '@/redux/auth/selectors';
 import { exportDevices } from '@/utils/helpers';
+import { forEachFactoryPart } from '@/utils/factoryParts';
+import { PageHeader, UpdatedAt } from '@/components/Monitor';
 
-export default function DataTable({ config, extra = [], headerAction = [], searchForm }) {
+// Lean rows for the table and export; detail/edit pages re-read the full document.
+const LIST_VIEW = 'summary';
+const PAGE_SIZES = [20, 50, 100, 200];
+const SEARCH_DEBOUNCE_MS = 400;
+// Params that are not filters (used to tell whether the filter panel has anything set).
+const NON_FILTER_PARAMS = new Set(['page', 'items', 'sortBy', 'sortOrder', 'q']);
+
+export default function DataTable({ config, extra = [], headerAction = [], searchForm, canToggleSidePanel }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const translate = useLanguage();
-  let { entity, dataTableColumns, create = true } = config;
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  let { entity, dataTableColumns } = config;
   const { DATATABLE_TITLE } = config;
   const { current: authCurrent } = useSelector(selectAuth);
   const { result: listResult, isLoading: listIsLoading } = useSelector(selectListItems);
   const { pagination, items: dataSource } = listResult;
   const { monitorContextAction } = useMonitorContext();
+  const { modalChangeInfo, modalViolation } = monitorContextAction;
+  const { state: stateApp, appContextAction } = useAppContext();
+
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
-  const [selectedRowItems, setSelectedRowItems] = useState([]);
   const [summaryCount, setSummaryCount] = useState({});
-  const [buttonActionLoading, setButtonActionLoading] = useState(new Map());
-  const [loadProcess] = useState(null);
-  const { modal, modalChangeInfo, modalViolation } = monitorContextAction;
+  const [buttonActionLoading, setButtonActionLoading] = useState({});
   const [isDeleting, setIsDeleting] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState(null);
 
-  const items = [
-    {
-      label: translate('edit'),
-      key: 'edit',
-      icon: <EditOutlined />,
-    },
-    {
-      label: translate('monitor'),
-      key: 'monitor',
-      icon: <FilePdfOutlined />,
-    },
-    {
-      label: translate('history'),
-      key: 'history',
-      icon: <FilePdfOutlined />,
-    },
-    ...extra,
-    {
-      type: 'divider',
-    },
-    {
-      label: translate('block-install'),
-      key: 'block-install',
-      icon: <ArrowDownOutlined />,
-    },
-    {
-      label: translate('block-setting'),
-      key: 'block-setting',
-      icon: <SettingOutlined />,
-    },
-    {
-      label: translate('block-task-manager'),
-      key: 'block-task-manager',
-      icon: <ScheduleOutlined />,
-    },
-    {
-      label: translate('block-usb'),
-      key: 'block-usb',
-      icon: <UsbOutlined />,
-    },
-  ];
+  const params = useMemo(() => Object.fromEntries(searchParams.entries()), [searchParams]);
+  const activeFilters = Object.keys(params).filter((k) => !NON_FILTER_PARAMS.has(k)).length;
+  const [filtersOpen, setFiltersOpen] = useState(activeFilters > 0);
+  const [quickSearch, setQuickSearch] = useState(params.q || '');
 
-  const getRowActions = (record) => {
-    return [
-      {
-        label: translate('edit'),
-        key: 'edit',
-        icon: <EditOutlined />,
-      },
-      {
-        label: translate('monitor'),
-        key: 'monitor',
-        icon: <FilePdfOutlined />,
-      },
-      {
-        label: translate('history'),
-        key: 'history',
-        icon: <FilePdfOutlined />,
-      },
-      {
-        label: translate('software_violations'),
-        key: 'software-violations',
-        icon: <CloseCircleOutlined />, 
-      },
-      {
-        type: 'divider',
-      },
-      // --- BLOCK / UNBLOCK dynamic ---
-      {
-        label: record.options?.blockInstall
-          ? translate('unblock-install')
-          : translate('block-install'),
-        key: record.options?.blockInstall ? 'unblock-install' : 'block-install',
-        icon: <ArrowDownOutlined />,
-      },
-      {
-        label: record.options?.blockSetting
-          ? translate('unblock-setting')
-          : translate('block-setting'),
-        key: record.options?.blockSetting ? 'unblock-setting' : 'block-setting',
-        icon: <SettingOutlined />,
-      },
-      {
-        label: record.options?.blockTaskManager
-          ? translate('unblock-task-manager')
-          : translate('block-task-manager'),
-        key: record.options?.blockTaskManager ? 'unblock-task-manager' : 'block-task-manager',
-        icon: <ScheduleOutlined />,
-      },
-      {
-        label: record.options?.blockUsb ? translate('unblock-usb') : translate('block-usb'),
-        key: record.options?.blockUsb ? 'unblock-usb' : 'block-usb',
-        icon: <UsbOutlined />,
-      },
-    ];
-  };
+  /* ---------- data loading ---------- */
 
-  const buttons = [
-    {
-      label: translate('export_excel'),
-      key: 'export_excel',
-      icon: <FileExcelOutlined />,
-    },
-    ...headerAction,
-  ];
-
-  const navigate = useNavigate();
-
-  const buttonActions = () => {
-    let actions = [];
-    buttons.forEach((element) => {
-      if (!element.role) {
-        actions.push(
-          <Button
-            loading={buttonActionLoading.get(element.key)}
-            onClick={() => {
-              handleButtonAction(element.key);
-            }}
-            key={`${uniqueId()}`}
-            icon={element.icon}
-          >
-            {element.label}
-          </Button>
-        );
-      }
-      if (authCurrent.role === element.role)
-        actions.push(
-          <Button
-            loading={buttonActionLoading.get(element.key)}
-            onClick={() => {
-              handleButtonAction(element.key);
-            }}
-            key={`${uniqueId()}`}
-            icon={element.icon}
-          >
-            {element.label}
-          </Button>
-        );
+  const load = useCallback(() => {
+    request.get({ entity: '/device/summary-count', options: params }).then((result) => {
+      if (result?.success) setSummaryCount(result.result || {});
     });
-    actions.push(
-      <Button onClick={handelDataTableLoad} key={`${uniqueId()}`} icon={<RedoOutlined />}>
-        {translate('refresh')}
-      </Button>
+    dispatch(
+      monitor.list({ entity, options: { items: PAGE_SIZES[0], ...params, view: LIST_VIEW } })
     );
-    return actions;
-  };
+    setUpdatedAt(new Date());
+  }, [params, entity, dispatch]);
 
-  const handleButtonAction = (key) => {
-    let map = new Map();
-    map.set(key, true);
-    setButtonActionLoading(map);
-    switch (key) {
-      case 'export_excel':
-        handelExportExcel().then(() => {
-          buttonActionLoading.delete(key);
-          setButtonActionLoading(buttonActionLoading);
-        });
-        break;
-      case 'export_excel_by_part':
-        handelExportExcelByPart().then(() => {
-          buttonActionLoading.delete(key);
-          setButtonActionLoading(buttonActionLoading);
-        });
-        break;
-      case 'device_change':
-        request.get({ entity: '/device-history/scan-change' }).then((result) => {
-          if (result.success) {
-            modalChangeInfo.open(result.result);
-            buttonActionLoading.delete(key);
-            setButtonActionLoading(buttonActionLoading);
-          }
-        });
-        break;
-    }
-  };
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // Keep the box in sync when the URL changes elsewhere (back button, dashboard link).
+  useEffect(() => {
+    setQuickSearch(params.q || '');
+  }, [params.q]);
+
+  // Debounced quick search → URL param q (resets to page 1).
+  useEffect(() => {
+    const value = quickSearch.trim();
+    if (value === (params.q || '')) return undefined;
+    const timer = setTimeout(() => {
+      const next = { ...params, page: 1 };
+      if (value) next.q = value;
+      else delete next.q;
+      setSearchParams(next);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [quickSearch, params, setSearchParams]);
+
+  const setLoadingFor = (key, value) => setButtonActionLoading((prev) => ({ ...prev, [key]: value }));
+
+  /* ---------- row actions ---------- */
 
   const handleEdit = (record) => {
     dispatch(monitor.currentAction({ actionType: 'update', data: record }));
@@ -234,318 +114,315 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
     navigate(`/${entity}/monitor/${record._id}`);
   };
 
-  const handleEventLog = (record) => {
-    dispatch(monitor.currentItem({ data: record }));
-    navigate(`/${entity}/event-log/${record._id}`);
-  };
-
   const handleHistory = (record) => {
     dispatch(monitor.currentItem({ data: record }));
     navigate(`/${entity}/history/${record._id}`);
   };
 
-  const handleBlockSetting = (record) => {
-    request.post({ entity: `${entity}/block-setting/${record._id}` });
-  };
-  const handleBlockInstall = (record) => {
-    request.post({ entity: `${entity}/block-install/${record._id}` });
-  };
-  const handleBlockTaskManager = (record) => {
-    request.post({ entity: `${entity}/block-task-manager/${record._id}` });
-  };
-  const handleBlockUsb = (record) => {
-    request.post({ entity: `${entity}/block-usb/${record._id}` });
-  };
-
-  const handleUnblockSetting = (record) => {
-    request.post({ entity: `${entity}/unblock-setting/${record._id}` });
-  };
-  const handleUnblockInstall = (record) => {
-    request.post({ entity: `${entity}/unblock-install/${record._id}` });
-  };
-  const handleUnblockTaskManager = (record) => {
-    request.post({ entity: `${entity}/unblock-task-manager/${record._id}` });
-  };
-  const handleUnblockUsb = (record) => {
-    request.post({ entity: `${entity}/unblock-usb/${record._id}` });
-  };
-
-  const handleSoftwareViolations = (record) => {
-    request.get({ entity: `/device/software-violations/${record._id}`}).then((result) => {
-      if (result.success) {
-        modalViolation.open(result.result);
-      }
+  // block-* / unblock-* policy toggles; reload so the menu shows the new state.
+  const handlePolicy = (action, record) => {
+    request.post({ entity: `${entity}/${action}/${record._id}` }).then((result) => {
+      if (result?.success) load();
     });
   };
 
-  const handelExportExcel = async () => {
-    const params = Object.fromEntries(searchParams.entries());
-    await request
-      .list({ entity: entity, options: { ...params, items: pagination.total } })
-      .then((result) => {
-        let data = result.result;
-        exportDevices(data);
-      });
+  const handleSoftwareViolations = (record) => {
+    request.get({ entity: `/device/software-violations/${record._id}` }).then((result) => {
+      if (result?.success) modalViolation.open(result.result);
+    });
   };
 
-  const handelExportExcelByPart = async () => {
-    const factories = await request.listAll({ entity: 'factory' });
-    if (factories.success) {
-      for (const factory of factories.result || []) {
-        const parts = await request.listAll({ entity: 'part' });
-        if (parts.success) {
-          for (const part of parts.result || []) {
-            const devices = await request.listAll({
-              entity: entity,
-              options: { factory: factory._id, part: part._id },
-            });
-            if (devices.success) {
-              const dataExcel = devices.result;
-              if (dataExcel.length > 0) {
-                exportDevices(dataExcel, `${factory.name}_${part.name}`);
-              }
-            }
-          }
-        }
-      }
+  const getRowActions = (record) => [
+    { label: translate('monitor'), key: 'monitor', icon: <DashboardOutlined /> },
+    { label: translate('history'), key: 'history', icon: <HistoryOutlined /> },
+    { label: translate('edit'), key: 'edit', icon: <EditOutlined /> },
+    { label: translate('software_violations'), key: 'software-violations', icon: <CloseCircleOutlined /> },
+    ...extra.filter((item) => !['history', 'monitor', 'edit'].includes(item.key)),
+    { type: 'divider' },
+    {
+      label: record.options?.blockInstall ? translate('unblock-install') : translate('block-install'),
+      key: record.options?.blockInstall ? 'unblock-install' : 'block-install',
+      icon: <ArrowDownOutlined />,
+    },
+    {
+      label: record.options?.blockSetting ? translate('unblock-setting') : translate('block-setting'),
+      key: record.options?.blockSetting ? 'unblock-setting' : 'block-setting',
+      icon: <SettingOutlined />,
+    },
+    {
+      label: record.options?.blockTaskManager
+        ? translate('unblock-task-manager')
+        : translate('block-task-manager'),
+      key: record.options?.blockTaskManager ? 'unblock-task-manager' : 'block-task-manager',
+      icon: <ScheduleOutlined />,
+    },
+    {
+      label: record.options?.blockUsb ? translate('unblock-usb') : translate('block-usb'),
+      key: record.options?.blockUsb ? 'unblock-usb' : 'block-usb',
+      icon: <UsbOutlined />,
+    },
+  ];
+
+  const onRowAction = (key, record) => {
+    switch (key) {
+      case 'edit':
+        handleEdit(record);
+        break;
+      case 'monitor':
+        handleMonitor(record);
+        break;
+      case 'history':
+        handleHistory(record);
+        break;
+      case 'software-violations':
+        handleSoftwareViolations(record);
+        break;
+      default:
+        if (/^(un)?block-/.test(key)) handlePolicy(key, record);
     }
   };
+
+  /* ---------- header actions ---------- */
+
+  const handleExportExcel = async () => {
+    const result = await request.list({
+      entity,
+      options: { ...params, page: 1, items: pagination.total || 1, view: LIST_VIEW },
+    });
+    if (result?.success) exportDevices(result.result || []);
+  };
+
+  const handleExportExcelByPart = () =>
+    forEachFactoryPart(async (factory, part) => {
+      const devices = await request.listAll({
+        entity,
+        options: { factory: factory.id, part: part.id },
+      });
+      if (devices?.success && devices.result?.length > 0) {
+        exportDevices(devices.result, `${factory.name}_${part.name}`);
+      }
+    });
+
+  const handleDeviceChange = async () => {
+    const result = await request.get({ entity: '/device-history/scan-change' });
+    if (result?.success) modalChangeInfo.open(result.result);
+  };
+
+  const runAction = async (key, fn) => {
+    setLoadingFor(key, true);
+    try {
+      await fn();
+    } finally {
+      setLoadingFor(key, false);
+    }
+  };
+
+  const handleButtonAction = (key) => {
+    switch (key) {
+      case 'export_excel':
+        return runAction(key, handleExportExcel);
+      case 'export_excel_by_part':
+        return runAction(key, handleExportExcelByPart);
+      case 'device_change':
+        return runAction(key, handleDeviceChange);
+      default:
+        return undefined;
+    }
+  };
+
+  const headerButtons = [
+    { label: translate('export_excel'), key: 'export_excel', icon: <FileExcelOutlined /> },
+    ...headerAction,
+  ].filter((element) => !element.role || authCurrent.role === element.role);
 
   const handleDeleteList = async () => {
     setIsDeleting(true);
     try {
-      // Gọi API xóa danh sách (giả sử bạn đã có route remove-list)
-      const result = await request.post({ 
-        entity: `/${entity}/deleteList`, 
-        jsonData: { ids: selectedRowKeys } 
+      const result = await request.post({
+        entity: `/${entity}/deleteList`,
+        jsonData: { ids: selectedRowKeys },
       });
-      
-      if (result.success) {
+      if (result?.success) {
         setSelectedRowKeys([]);
-        setSelectedRowItems([]);
+        load();
       }
-    } catch (error) {
-      console.error("Delete failed", error);
     } finally {
       setIsDeleting(false);
     }
   };
 
-  dataTableColumns = [
-    ...dataTableColumns,
-    ...( [
-          {
-            title: translate('action'),
-            type: 'action',
-            render: (_, record) => {
-              return (
-                <Dropdown
-                  menu={{
-                    items: getRowActions(record),
-                    onClick: ({ key }) => {
-                      switch (key) {
-                        case 'edit':
-                          handleEdit(record);
-                          break;
-                        case 'monitor':
-                          handleMonitor(record);
-                          break;
-                        case 'event-log':
-                          handleEventLog(record);
-                          break;
-                        case 'history':
-                          handleHistory(record);
-                          break;
-                        case 'block-setting':
-                          handleBlockSetting(record);
-                          break;
-                        case 'block-install':
-                          handleBlockInstall(record);
-                          break;
-                        case 'block-task-manager':
-                          handleBlockTaskManager(record);
-                          break;
-                        case 'block-usb':
-                          handleBlockUsb(record);
-                          break;
-                        case 'unblock-setting':
-                          handleUnblockSetting(record);
-                          break;
-                        case 'unblock-install':
-                          handleUnblockInstall(record);
-                          break;
-                        case 'unblock-task-manager':
-                          handleUnblockTaskManager(record);
-                          break;
-                        case 'unblock-usb':
-                          handleUnblockUsb(record);
-                          break;
-                        case 'software-violations':
-                          handleSoftwareViolations(record);
-                          break;
-                        default:
-                          break;
-                      }
-                    },
-                  }}
-                  trigger={['click']}
-                >
-                  <EllipsisOutlined
-                    style={{ cursor: 'pointer', fontSize: '24px' }}
-                    onClick={(e) => e.preventDefault()}
-                  />
-                </Dropdown>
-              );
-            },
-          },
-        ]),
+  /* ---------- table ---------- */
+
+  const sortBy = params.sortBy;
+  const sortOrder = params.sortOrder === 'asc' ? 'ascend' : params.sortOrder === 'desc' ? 'descend' : null;
+
+  const columns = [
+    ...dataTableColumns.map((column) =>
+      column.sortKey
+        ? { ...column, sorter: true, sortOrder: sortBy === column.sortKey ? sortOrder : null }
+        : column
+    ),
+    {
+      key: 'action',
+      fixed: 'right',
+      width: 44,
+      render: (_, record) => (
+        <Dropdown
+          menu={{ items: getRowActions(record), onClick: ({ key }) => onRowAction(key, record) }}
+          trigger={['click']}
+        >
+          <Button type="text" size="small" icon={<EllipsisOutlined />} aria-label={translate('action')} />
+        </Dropdown>
+      ),
+    },
   ];
 
-  const dispatch = useDispatch();
-
-  const handelDataTableLoad = (pagination) => {
-    const params = Object.fromEntries(searchParams.entries());
-    const option = {
+  const handleTableChange = (nextPagination, _filters, sorter) => {
+    const next = {
       ...params,
-      page: pagination.current || 1,
-      items: pagination.pageSize || 10,
+      page: nextPagination.current || 1,
+      items: nextPagination.pageSize || PAGE_SIZES[0],
     };
-    setSearchParams(option);
+    const sortKey = sorter?.column?.sortKey;
+    if (sortKey && sorter.order) {
+      next.sortBy = sortKey;
+      next.sortOrder = sorter.order === 'ascend' ? 'asc' : 'desc';
+    } else {
+      delete next.sortBy;
+      delete next.sortOrder;
+    }
+    setSearchParams(next);
   };
 
-  const onSelectChange = (newSelectedRowKeys, selectedRows) => {
-    setSelectedRowItems(selectedRows);
-    setSelectedRowKeys(newSelectedRowKeys);
-  };
-
-  const rowSelection = {
-    selectedRowKeys,
-    onChange: onSelectChange,
-  };
+  /* ---------- expanded row: rule check of installed apps ---------- */
 
   const [expandedRowKeys, setExpandedRowKeys] = useState([]);
   const [expandedRowData, setExpandedRowData] = useState({});
-  const [loading, setLoading] = useState({});
+  const [expandLoading, setExpandLoading] = useState({});
 
-  const handleExpand = async (expanded, record) => {
-    if (expanded) {
-      const key = record._id;
-      let url = `device/check-installed-apps/${record._id}`;
-      request
-        .get({ entity: url })
-        .then((response) => {
-          setLoading((prev) => ({ ...prev, [key]: true }));
-          setExpandedRowData((prev) => ({ ...prev, [key]: response.result }));
-        })
-        .finally(() => {
-          setLoading((prev) => ({ ...prev, [key]: false }));
-        });
-    }
-  };
-
-  const renderExpandedRow = (record) => {
+  const handleExpand = (expanded, record) => {
+    if (!expanded) return;
     const key = record._id;
-    const isLoading = loading[key];
-    const data = expandedRowData[key];
-
-    return <ExpandedTableRow data={data} isLoading={isLoading} />;
+    setExpandLoading((prev) => ({ ...prev, [key]: true }));
+    request
+      .get({ entity: `device/check-installed-apps/${record._id}` })
+      .then((response) => {
+        setExpandedRowData((prev) => ({ ...prev, [key]: response?.success ? response.result : null }));
+      })
+      .finally(() => {
+        setExpandLoading((prev) => ({ ...prev, [key]: false }));
+      });
   };
 
-  const getSummaryCount = (options = {}) => {
-    request.get({ entity: '/device/summary-count', options: options }).then((result) => {
-      setSummaryCount(result.result);
-    });
-  };
-
-  useEffect(() => {
-    const params = Object.fromEntries(searchParams.entries());
-    if (params) {
-      getSummaryCount(params);
-      dispatch(monitor.list({ entity, options: params }));
-    }
-  }, [searchParams, isDeleting]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    return () => {
-      controller.abort();
-    };
-  }, []);
-
-  const { tableColumns, tableHeader } = useResponsiveTable(dataTableColumns, items);
+  const total = pagination.total || 0;
 
   return (
     <>
-      <div ref={tableHeader}>
-        <PageHeader
-          title={DATATABLE_TITLE}
-          ghost={true}
-          extra={buttonActions()}
-          style={{
-            padding: '20px 0px',
-          }}
-        >
-          {(() => {
-            if (loadProcess != null) {
-              return (
-                <Flex gap="small" vertical style={{ padding: '0px 0px 10px 0px' }}>
-                  <Progress percent={loadProcess} />
-                </Flex>
-              );
-            }
-            return null;
-          })()}
-          {searchForm}
-        </PageHeader>
-      </div>
-      <ProTable
-        key={`${uniqueId()}`}
-        // eslint-disable-next-line react/jsx-key
-        toolBarRender={() => [
-          selectedRowKeys.length > 0 && (
-            <Button 
-              danger 
-              loading={isDeleting} 
-              onClick={handleDeleteList}
-              icon={<DeleteOutlined />}
-            >
-              {translate('delete_selected')} ({selectedRowKeys.length})
+      <PageHeader
+        title={DATATABLE_TITLE}
+        actions={
+          <>
+            <UpdatedAt value={updatedAt} />
+            {headerButtons.map((element) => (
+              <Button
+                key={element.key}
+                loading={Boolean(buttonActionLoading[element.key])}
+                onClick={() => handleButtonAction(element.key)}
+                icon={element.icon}
+              >
+                {element.label}
+              </Button>
+            ))}
+            <Button onClick={load} icon={<RedoOutlined />} loading={listIsLoading}>
+              {translate('refresh')}
             </Button>
-          ),
-          // eslint-disable-next-line react/jsx-key
-          <Button>
-            {translate('online')} - {summaryCount.online}
-          </Button>,
-          // eslint-disable-next-line react/jsx-key
-          <Button>
-            {translate('infringement')} - {summaryCount.infringement}
-          </Button>,
-          // eslint-disable-next-line react/jsx-key
-          <Button>
-            {translate('total')} - {pagination.total}
-          </Button>,
-        ]}
-        size="small"
-        bordered={true}
-        rowSelection={rowSelection}
-        columns={tableColumns}
-        rowKey={(item) => item._id}
-        dataSource={dataSource}
-        pagination={{
-          ...pagination,
-          pageSizeOptions: [20, 50, 100, pagination.total],
-          showSizeChanger: true,
-        }}
-        loading={listIsLoading}
-        onChange={handelDataTableLoad}
-        search={false}
-        expandable={{
-          expandedRowRender: renderExpandedRow,
-          onExpand: handleExpand,
-          expandedRowKeys,
-          onExpandedRowsChange: (keys) => setExpandedRowKeys(keys),
-        }}
+          </>
+        }
       />
+
+      <section className="md-panel">
+        <div className="md-toolbar">
+          {canToggleSidePanel && (
+            <Tooltip title={translate('factory')}>
+              <Button
+                icon={stateApp.isDeviceMenuClose ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                onClick={() => appContextAction.deviceMenu.collapse()}
+                aria-label={translate('factory')}
+              />
+            </Tooltip>
+          )}
+          <Input
+            allowClear
+            prefix={<SearchOutlined />}
+            placeholder={translate('quick_search_devices')}
+            value={quickSearch}
+            onChange={(e) => setQuickSearch(e.target.value)}
+            style={{ width: 280, maxWidth: '100%' }}
+          />
+          <Badge count={activeFilters} size="small" offset={[-4, 4]}>
+            <Button icon={<FilterOutlined />} onClick={() => setFiltersOpen((open) => !open)}>
+              {translate('filters')}
+            </Button>
+          </Badge>
+          <span className="md-toolbar__spacer" />
+          <div className="md-counters" aria-live="polite">
+            <span>
+              {translate('total')} <strong>{total}</strong>
+            </span>
+            <span>
+              {translate('online')} <strong>{summaryCount.online ?? '—'}</strong>
+            </span>
+            <span>
+              {translate('offline')}{' '}
+              <strong>{summaryCount.online === undefined ? '—' : Math.max(0, total - summaryCount.online)}</strong>
+            </span>
+            <span>
+              {translate('infringement')} <strong>{summaryCount.infringement ?? '—'}</strong>
+            </span>
+          </div>
+          {selectedRowKeys.length > 0 && (
+            <Popconfirm
+              title={translate('delete_selected_confirm').replace('{count}', selectedRowKeys.length)}
+              okText={translate('delete')}
+              okButtonProps={{ danger: true }}
+              cancelText={translate('cancel')}
+              onConfirm={handleDeleteList}
+            >
+              <Button danger loading={isDeleting} icon={<DeleteOutlined />}>
+                {translate('delete_selected')} ({selectedRowKeys.length})
+              </Button>
+            </Popconfirm>
+          )}
+        </div>
+
+        {filtersOpen && searchForm}
+
+        <Table
+          className="md-table"
+          size="small"
+          rowSelection={{ selectedRowKeys, onChange: (keys) => setSelectedRowKeys(keys) }}
+          columns={columns}
+          rowKey={(item) => item._id}
+          dataSource={dataSource}
+          loading={listIsLoading}
+          scroll={{ x: 'max-content' }}
+          pagination={{
+            ...pagination,
+            pageSizeOptions: PAGE_SIZES,
+            showSizeChanger: true,
+            showTotal: (count, range) => `${range[0]}–${range[1]} / ${count}`,
+          }}
+          onChange={handleTableChange}
+          expandable={{
+            expandedRowRender: (record) => (
+              <ExpandedTableRow data={expandedRowData[record._id]} isLoading={expandLoading[record._id]} />
+            ),
+            onExpand: handleExpand,
+            expandedRowKeys,
+            onExpandedRowsChange: (keys) => setExpandedRowKeys(keys),
+          }}
+        />
+      </section>
     </>
   );
 }

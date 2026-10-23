@@ -1,0 +1,690 @@
+/*
+  Monitoring UI design system. Colours come from --md-* variables written by style/theme.js
+  (applyCssTokens), so this file never hard-codes a colour.
+
+  Spacing: 4px grid. Radius: 6 controls / 8 panels. Borders instead of shadows.
+  Status colour is only used for status; every status also carries text.
+*/
+
+body {
+  background: var(--md-bg);
+  color: var(--md-text);
+  font-family: var(--md-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- shell ---------- */
+
+.md-shell-content {
+  padding: 16px 20px 32px;
+  min-width: 0;
+}
+
+.md-sider.ant-layout-sider {
+  position: fixed !important;
+  inset: 0 auto 0 0;
+  height: 100vh;
+  overflow: auto;
+  border-right: 1px solid var(--md-border);
+  z-index: 100;
+}
+
+.md-sider .logo {
+  height: 52px;
+  margin: 0;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--md-border);
+  border-radius: 0;
+}
+
+.md-sider .ant-menu-inline,
+.md-sider .ant-menu-vertical {
+  border-inline-end: none !important;
+  padding-top: 8px;
+}
+
+.header-menu.ant-layout-header {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  border-bottom: 1px solid var(--md-border);
+  line-height: 52px;
+}
+
+@media (max-width: 768px) {
+  .md-shell-content {
+    padding: 12px 12px 24px;
+  }
+}
+
+/* Panels rendered by the old layouts (MonitorLayout / ErpLayout). */
+.md-layout-panel {
+  background: transparent;
+  min-height: 0;
+}
+
+/* ---------- typography helpers ---------- */
+
+.md-mono {
+  font-family: var(--md-font-mono);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.md-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.md-muted {
+  color: var(--md-text-secondary);
+}
+
+.md-faint {
+  color: var(--md-text-tertiary);
+}
+
+.md-empty-value {
+  color: var(--md-text-tertiary);
+}
+
+/* ---------- page header ---------- */
+
+.md-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.md-page-header__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+  color: var(--md-text);
+}
+
+.md-page-header__subtitle {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--md-text-secondary);
+}
+
+.md-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.md-page-header__meta {
+  font-size: 12px;
+  color: var(--md-text-tertiary);
+}
+
+/* ---------- panels ---------- */
+
+.md-panel {
+  background: var(--md-surface);
+  border: 1px solid var(--md-border);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.md-panel + .md-panel {
+  margin-top: 16px;
+}
+
+.md-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--md-border);
+}
+
+.md-panel__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--md-text);
+}
+
+.md-panel__hint {
+  font-size: 12px;
+  color: var(--md-text-tertiary);
+}
+
+.md-panel__body {
+  padding: 12px 16px;
+}
+
+.md-panel__body--flush {
+  padding: 0;
+}
+
+/* ---------- grids ---------- */
+
+.md-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.md-grid--stats {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+
+.md-grid--2 {
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 16px;
+}
+
+.md-grid--3 {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 480px) {
+  .md-grid--2,
+  .md-grid--3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.md-section {
+  margin-bottom: 16px;
+}
+
+/* ---------- stat tiles ---------- */
+
+.md-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  background: var(--md-surface);
+  border: 1px solid var(--md-border);
+  border-left: 3px solid var(--md-border-strong);
+  border-radius: 8px;
+  min-width: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+button.md-stat {
+  cursor: pointer;
+}
+
+button.md-stat:hover {
+  background: var(--md-row-hover);
+}
+
+button.md-stat:focus-visible {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 1px;
+}
+
+.md-stat--success {
+  border-left-color: var(--md-success);
+}
+.md-stat--warning {
+  border-left-color: var(--md-warning);
+}
+.md-stat--danger {
+  border-left-color: var(--md-danger);
+}
+.md-stat--info {
+  border-left-color: var(--md-info);
+}
+.md-stat--neutral {
+  border-left-color: var(--md-neutral);
+}
+
+.md-stat__label {
+  font-size: 12px;
+  color: var(--md-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.md-stat__value {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 30px;
+  font-variant-numeric: tabular-nums;
+  color: var(--md-text);
+}
+
+.md-stat__unit {
+  margin-left: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--md-text-secondary);
+}
+
+.md-stat__hint {
+  font-size: 12px;
+  color: var(--md-text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- status ---------- */
+
+.md-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  height: 22px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--md-neutral-soft);
+  color: var(--md-text-secondary);
+}
+
+.md-status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.md-status--plain {
+  background: none;
+  padding: 0;
+}
+
+.md-status--success {
+  background: var(--md-success-soft);
+  color: var(--md-success);
+}
+.md-status--warning {
+  background: var(--md-warning-soft);
+  color: var(--md-warning);
+}
+.md-status--danger {
+  background: var(--md-danger-soft);
+  color: var(--md-danger);
+}
+.md-status--info {
+  background: var(--md-info-soft);
+  color: var(--md-info);
+}
+.md-status--neutral {
+  background: var(--md-neutral-soft);
+  color: var(--md-neutral);
+}
+.md-status--plain.md-status--success,
+.md-status--plain.md-status--warning,
+.md-status--plain.md-status--danger,
+.md-status--plain.md-status--info,
+.md-status--plain.md-status--neutral {
+  background: none;
+}
+
+.md-cell-stack {
+  display: flex;
+  flex-direction: column;
+  line-height: 18px;
+  min-width: 0;
+}
+
+.md-cell-stack > .md-faint {
+  font-size: 12px;
+}
+
+/* ---------- distribution bars / ranked lists ---------- */
+
+.md-meter {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--md-neutral-soft);
+}
+
+.md-meter__seg--success {
+  background: var(--md-success);
+}
+.md-meter__seg--warning {
+  background: var(--md-warning);
+}
+.md-meter__seg--danger {
+  background: var(--md-danger);
+}
+.md-meter__seg--neutral {
+  background: var(--md-neutral);
+}
+.md-meter__seg--info {
+  background: var(--md-info);
+}
+.md-meter__seg--primary {
+  background: var(--md-primary);
+}
+
+.md-ranked {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.md-ranked__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--md-border);
+}
+
+.md-ranked__item:last-child {
+  border-bottom: none;
+}
+
+.md-ranked__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.md-ranked__value {
+  font-variant-numeric: tabular-nums;
+  color: var(--md-text-secondary);
+  text-align: right;
+}
+
+.md-ranked__item .md-meter {
+  grid-column: 1 / -1;
+  height: 4px;
+}
+
+.md-ranked__item--action {
+  cursor: pointer;
+}
+
+.md-ranked__item--action:hover .md-ranked__name {
+  color: var(--md-primary);
+}
+
+.md-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--md-text-secondary);
+}
+
+.md-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.md-legend__swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+/* ---------- key/value lists ---------- */
+
+.md-kv {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.md-kv dt {
+  color: var(--md-text-secondary);
+}
+
+.md-kv dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- notices / states ---------- */
+
+.md-notice {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 12px;
+  border: 1px solid var(--md-border);
+  border-left: 3px solid var(--md-neutral);
+  border-radius: 6px;
+  background: var(--md-surface-muted);
+  font-size: 13px;
+  color: var(--md-text-secondary);
+}
+
+.md-notice--warning {
+  border-left-color: var(--md-warning);
+  background: var(--md-warning-soft);
+  color: var(--md-text);
+}
+
+.md-notice--danger {
+  border-left-color: var(--md-danger);
+  background: var(--md-danger-soft);
+  color: var(--md-text);
+}
+
+.md-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--md-text-secondary);
+  font-size: 13px;
+}
+
+/* ---------- tables ---------- */
+
+.md-table .ant-table-thead > tr > th {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.md-table .ant-table-tbody > tr > td {
+  vertical-align: middle;
+}
+
+.md-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--md-border);
+}
+
+.md-toolbar__spacer {
+  flex: 1;
+}
+
+.md-counters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 12px;
+  color: var(--md-text-secondary);
+}
+
+.md-counters strong {
+  color: var(--md-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- legacy layout boxes ----------
+   CrudLayout / ErpLayout / settings pages still use these classes. Map them onto the tokens so
+   they follow the theme ("whileBox" is the misspelling the layouts actually use). */
+.whiteBox,
+.whileBox,
+.blackBox {
+  background: var(--md-surface);
+  border: 1px solid var(--md-border);
+  border-radius: 8px;
+}
+
+.layoutPadding.shadow,
+.layoutPadding.shadow:hover {
+  box-shadow: none;
+}
+
+.layoutPadding {
+  padding: 20px 24px;
+}
+
+/* ---------- device inventory ---------- */
+
+.md-inventory {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.md-inventory--with-side {
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+
+.md-inventory__side {
+  position: sticky;
+  top: 68px;
+  max-height: calc(100vh - 84px);
+  overflow: auto;
+}
+
+@media (max-width: 992px) {
+  .md-inventory--with-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .md-inventory__side {
+    position: static;
+    max-height: 320px;
+  }
+}
+
+.md-filters {
+  padding: 12px 12px 0;
+  border-bottom: 1px solid var(--md-border);
+  background: var(--md-surface-muted);
+}
+
+.md-filters .ant-form-item {
+  margin-bottom: 12px;
+}
+
+.md-filters__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.md-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.md-tag-row .ant-tag {
+  margin-inline-end: 0;
+}
+
+/* ---------- device detail ---------- */
+
+.md-policy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.md-policy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--md-border);
+  border-radius: 6px;
+  background: var(--md-surface-muted);
+}
+
+.md-policy--blocked {
+  border-color: var(--md-danger);
+  background: var(--md-danger-soft);
+}
+
+.md-policy__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.md-policy--blocked .md-policy__name {
+  color: var(--md-danger);
+}
+
+.md-policy__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.system-tabs .ant-tabs-nav {
+  margin-bottom: 12px;
+}
+
+/* ---------- device history ---------- */
+
+.md-history {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 360px;
+}
+
+.md-history__list {
+  border-right: 1px solid var(--md-border);
+}
+
+.md-history__list .ant-table-pagination {
+  padding: 0 8px;
+}
+
+.md-history__detail {
+  padding: 12px 16px;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .md-history {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .md-history__list {
+    border-right: none;
+    border-bottom: 1px solid var(--md-border);
+  }
+}

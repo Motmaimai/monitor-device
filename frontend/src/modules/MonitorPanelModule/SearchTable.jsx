@@ -1,30 +1,33 @@
-import { useState, useEffect } from 'react';
-import { Form, Button, Space, Card } from 'antd';
+import { useEffect } from 'react';
+import { Form, Button } from 'antd';
 import useLanguage from '@/locale/useLanguage';
 import { useSearchParams } from 'react-router-dom';
-import { generate as uniqueId } from 'shortid';
-import Loading from '@/components/Loading';
 
 import { ClearOutlined, SearchOutlined } from '@ant-design/icons';
 import { useSelector } from 'react-redux';
 import { selectAuth } from '@/redux/auth/selectors';
 
-export default function SearchTable({ config, formElements }) {
+// Params owned by the table (paging, sorting, quick search) rather than this form.
+const TABLE_PARAMS = ['items', 'sortBy', 'sortOrder', 'q'];
+
+export default function SearchTable({ formElements }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { current: authCurrent } = useSelector(selectAuth);
 
   const translate = useLanguage();
-  let { entity, UPDATE_ENTITY } = config;
   const [form] = Form.useForm();
-  const [loading, setLoading] = useState(false);
+
+  // Keep the table's paging size / sort / quick search when the filters change; go back to page 1.
+  const tableParams = () =>
+    Object.fromEntries(TABLE_PARAMS.filter((k) => searchParams.has(k)).map((k) => [k, searchParams.get(k)]));
 
   const handelSearch = (value) => {
     Object.keys(value).forEach((key) => {
-      if (value[key] === undefined || value[key] === null) {
+      if (value[key] === undefined || value[key] === null || value[key] === '') {
         delete value[key];
       }
     });
-    setSearchParams(value);
+    setSearchParams({ ...tableParams(), ...value });
   };
 
   useEffect(() => {
@@ -51,30 +54,24 @@ export default function SearchTable({ config, formElements }) {
   }, [authCurrent]);
 
   return (
-    <>
-      <Loading isLoading={loading}>
-        <Card title={translate('search_form')} bordered={true}>
-          <Form form={form} layout="vertical" onFinish={handelSearch}>
-            {formElements}
-            <div style={{ textAlign: 'right' }}>
-              <Space size="small">
-                <Button
-                  onClick={() => {
-                    form.resetFields();
-                    setSearchParams({});
-                  }}
-                  icon={<ClearOutlined />}
-                >
-                  {translate('clear')}
-                </Button>
-                <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
-                  {translate('search')}
-                </Button>
-              </Space>
-            </div>
-          </Form>
-        </Card>
-      </Loading>
-    </>
+    <div className="md-filters">
+      <Form form={form} layout="vertical" onFinish={handelSearch}>
+        {formElements}
+        <div className="md-filters__actions">
+          <Button
+            onClick={() => {
+              form.resetFields();
+              setSearchParams({});
+            }}
+            icon={<ClearOutlined />}
+          >
+            {translate('clear')}
+          </Button>
+          <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
+            {translate('search')}
+          </Button>
+        </div>
+      </Form>
+    </div>
   );
 }

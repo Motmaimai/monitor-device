@@ -1,46 +1,28 @@
-import React, { useEffect } from 'react';
-import { Layout, Row, Col, Card, Statistic } from 'antd';
-import {
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-} from '@ant-design/icons';
 import useLanguage from '@/locale/useLanguage';
+import { DataState, Legend, Meter, Panel } from '@/components/Monitor';
 
-const { Content } = Layout;
-
-export default function DeviceStatus({ data }) {
-  const { online, offline } = data;
+/** Online vs. offline, with offline split by how long ago the device last reported. */
+export default function DeviceStatus({ data, loading, error, onRetry }) {
   const translate = useLanguage();
+  const b = data?.offlineByLastSeen;
+
+  const segments = data
+    ? [
+        { key: 'online', tone: 'success', label: translate('online'), value: data.online },
+        { key: 'lt1d', tone: 'info', label: translate('offline_lt_1_day'), value: b.lessThan1Day },
+        { key: '1to7', tone: 'neutral', label: translate('offline_1_7_days'), value: b.from1To7Days },
+        { key: '7to30', tone: 'warning', label: translate('offline_7_30_days'), value: b.from7To30Days },
+        { key: 'gt30', tone: 'danger', label: translate('offline_gt_30_days'), value: b.moreThan30Days },
+        { key: 'unknown', tone: 'primary', label: translate('never_reported'), value: b.unknown },
+      ].filter((s) => s.key !== 'unknown' || s.value > 0)
+    : [];
 
   return (
-    <>
-      <Content style={{ marginBottom: 10 }}>
-        <Row gutter={16}>
-          {/* ONLINE */}
-          <Col xs={24} sm={12} md={12}>
-            <Card>
-              <Statistic
-                title={translate('online')}
-                value={online}
-                valueStyle={{ color: '#52c41a', fontWeight: 600 }}
-                prefix={<CheckCircleOutlined />}
-              />
-            </Card>
-          </Col>
-
-          {/* OFFLINE */}
-          <Col xs={24} sm={12} md={12}>
-            <Card>
-              <Statistic
-                title={translate('offline')}
-                value={offline}
-                valueStyle={{ color: '#8c8c8c', fontWeight: 600 }}
-                prefix={<CloseCircleOutlined />}
-              />
-            </Card>
-          </Col>
-        </Row>
-      </Content>
-    </>
+    <Panel title={translate('device_status')} hint={translate('offline_by_last_heartbeat')}>
+      <DataState loading={loading && !data} error={error} onRetry={onRetry} empty={data && data.total === 0}>
+        <Meter segments={segments} label={translate('device_status')} />
+        <Legend items={segments} />
+      </DataState>
+    </Panel>
   );
 }
