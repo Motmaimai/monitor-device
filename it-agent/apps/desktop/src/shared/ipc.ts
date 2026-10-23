@@ -23,7 +23,12 @@ export const CH = {
   updateStatus: 'update:status',
   updateCheck: 'update:check',
   updateInstall: 'update:install',
-  updateGet: 'update:get'
+  updateGet: 'update:get',
+  agentStatus: 'agent:status',
+  agentFactories: 'agent:factories',
+  agentParts: 'agent:parts',
+  agentRegister: 'agent:register',
+  agentChanged: 'agent:changed'
 } as const
 
 /** Static, gathered-once hardware inventory (mirrors the old one-shot si.get). */
@@ -255,4 +260,85 @@ export interface UpdaterApi {
   getStatus(): Promise<UpdateStatus>
   installNow(): void
   onStatus(callback: (status: UpdateStatus) => void): () => void
+}
+
+/* -------------------------------------------------------------------------- */
+/* Background agent (agent-service)                                            */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Windows service state as reported by the Service Control Manager. `unsupported` on non-Windows
+ * development machines, `unknown` when sc.exe could not be queried.
+ */
+export type AgentServiceState =
+  | 'running'
+  | 'stopped'
+  | 'start_pending'
+  | 'stop_pending'
+  | 'paused'
+  | 'not_installed'
+  | 'unsupported'
+  | 'unknown'
+
+/** Failure categories for calls to the agent; `message` is safe to show to the user. */
+export type AgentErrorCode =
+  | 'UNREACHABLE'
+  | 'TIMEOUT'
+  | 'ACCESS_DENIED'
+  | 'VALIDATION_FAILED'
+  | 'SERVER_ERROR'
+  | 'NOT_SUPPORTED'
+  | 'AGENT_ERROR'
+  | 'BUSY'
+
+export type AgentResult<T> =
+  | { ok: true; data: T; message?: string }
+  | { ok: false; error: { code: AgentErrorCode; message: string } }
+
+/** Body of the agent's GET /status (protocol 2). */
+export interface AgentStatusInfo {
+  protocolVersion: number
+  agentVersion: string
+  pid: number
+  startedAt: string
+  configReadable: boolean
+  device: { registered: boolean; id: string | null }
+  registration: { username: string | null; factory: string | null; part: string | null }
+  backend: {
+    server: string | null
+    lastHeartbeatAt: string | null
+    lastSuccessAt: string | null
+    lastError: string | null
+    lastErrorAt: string | null
+  }
+  policies: Record<string, boolean>
+  desktopSessions: number
+}
+
+/** What the desktop knows about the agent: service manager state and the API answer, separately. */
+export interface AgentOverview {
+  service: AgentServiceState
+  api: AgentResult<AgentStatusInfo>
+  /** True while the desktop holds the event stream (notifications / lock requests). */
+  eventsConnected: boolean
+  checkedAt: string
+}
+
+export interface AgentOption {
+  _id: string
+  name: string
+}
+
+export interface AgentRegistration {
+  username: string
+  factory?: string
+  part?: string
+}
+
+export interface AgentApi {
+  getOverview(): Promise<AgentOverview>
+  listFactories(): Promise<AgentResult<AgentOption[]>>
+  listParts(): Promise<AgentResult<AgentOption[]>>
+  register(data: AgentRegistration): Promise<AgentResult<{ device: string }>>
+  onChanged(callback: () => void): () => void
 }

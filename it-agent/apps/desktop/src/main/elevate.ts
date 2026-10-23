@@ -9,6 +9,9 @@ import { spawn } from 'node:child_process'
  * OS gates those behind a graphical sudo/polkit prompt the shell tools trigger
  * on demand, so no relaunch is needed there.
  */
+// Inside a single-quoted PowerShell string the only special character is ' (written as '').
+const psQuote = (value: string): string => `'${value.replace(/'/g, "''")}'`
+
 export function relaunchAsAdmin(): boolean {
   if (process.platform !== 'win32') return false
 
@@ -17,7 +20,7 @@ export function relaunchAsAdmin(): boolean {
     if (app.isPackaged) {
       spawn(
         'powershell.exe',
-        ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', `Start-Process -FilePath '${exePath}' -Verb RunAs`],
+        ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', `Start-Process -FilePath ${psQuote(exePath)} -Verb RunAs`],
         { detached: true, stdio: 'ignore' }
       ).unref()
     } else {
@@ -30,7 +33,7 @@ export function relaunchAsAdmin(): boolean {
           '-WindowStyle',
           'Hidden',
           '-Command',
-          `Start-Process -FilePath '${exePath}' -ArgumentList '${appPath}' -Verb RunAs`
+          `Start-Process -FilePath ${psQuote(exePath)} -ArgumentList ${psQuote(appPath)} -Verb RunAs`
         ],
         { detached: true, stdio: 'ignore' }
       ).unref()

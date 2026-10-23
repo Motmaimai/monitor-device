@@ -22,6 +22,15 @@ import { getSettings, setSettings, getBounds, setBounds, getTrayHintShown, setTr
 import { initUpdater, checkForUpdates, quitAndInstall, getUpdateStatus } from './updater'
 import { createTray, updateTrayStats, destroyTray, showTrayHint, hasTray } from './tray'
 import { buildMenu } from './menu'
+import {
+  getOverview as getAgentOverview,
+  listFactories as listAgentFactories,
+  listParts as listAgentParts,
+  register as registerWithAgent,
+  startAgentEvents,
+  stopAgentEvents,
+  lockWorkstation
+} from './agent'
 import { relaunchAsAdmin } from './elevate'
 import { autoUpdater } from 'electron-updater';
 import { spawn } from 'child_process';
@@ -49,16 +58,17 @@ const activeNotifications = new Set<Notification>()
 
 let agentProcess: ReturnType<typeof spawn> | null = null;
 
-function startAgentService() {
-  const isDev = !app.isPackaged;
+/**
+ * Development only: start the agent from the source tree. Installed builds rely on the Windows
+ * service ITAgentBackgroundService (registered by the installer); starting a second copy here
+ * would run it as the logged-in user, with a different config file and device identity.
+ */
+function startDevAgent() {
+  if (app.isPackaged || process.platform !== 'win32') return;
 
-  const nodeExe = isDev
-    ? path.join(__dirname, '../../../agent-service/node-runtime/node.exe') 
-    : path.join(process.resourcesPath, 'node-runtime/node.exe');          
-
-  const scriptPath = isDev
-    ? path.join(__dirname, '../../../agent-service/dist/index.js')
-    : path.join(process.resourcesPath, 'agent-service/dist/index.js');
+  const nodeExe = path.join(__dirname, '../../../agent-service/node-runtime/node.exe');
+  const scriptPath = path.join(__dirname, '../../../agent-service/dist/index.js');
+  if (!existsSync(nodeExe) || !existsSync(scriptPath)) return;
 
   agentProcess = spawn(nodeExe, [scriptPath], {
     detached: true,
@@ -67,7 +77,22 @@ function startAgentService() {
   });
 
   agentProcess.unref();
-  console.log('Agent service started successfully with portable Node.js!');
+  console.log('[dev] Agent started from the source tree');
+}
+
+// Agent notifications are held until dismissed, like the threshold alerts.
+const agentNotifications = new Set<Notification>()
+
+function showAgentNotification(title: string, body: string): void {
+  if (!Notification.isSupported()) return
+  const notification = new Notification({ title, body, icon: iconAsset })
+  agentNotifications.add(notification)
+  notification.on('click', () => {
+    agentNotifications.delete(notification)
+    showMainWindow()
+  })
+  notification.on('close', () => agentNotifications.delete(notification))
+  notification.show()
 }
 
 /* -------------------------------------------------------------------------- */
@@ -299,10 +324,11 @@ function contentSecurityPolicy(): string {
     "default-src 'self'; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none';"
   
   if (isDev()) {
-    return `${common} script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'self' http://localhost:54321 ws: http: https:;`
+    return `${common} script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'self' ws: http: https:;`
   }
   
-  return `${common} script-src 'self'; connect-src 'self' http://localhost:54321;`
+  // The renderer reaches the agent only through the main process (window.agent).
+  return `${common} script-src 'self'; connect-src 'self';`
 }
 
 function installCsp(): void {
@@ -504,6 +530,14 @@ function registerIpc(): void {
   ipcMain.handle(CH.relaunchAdmin, guardHandle(() => relaunchAsAdmin()))
   ipcMain.handle(CH.updateCheck, guardHandle(() => checkForUpdates()))
   ipcMain.handle(CH.updateGet, guardHandle(() => getUpdateStatus()))
+  ipcMain.handle(CH.agentStatus, guardHandle(() => getAgentOverview()))
+  ipcMain.handle(CH.agentFactories, guardHandle(() => listAgentFactories()))
+  ipcMain.handle(CH.agentParts, guardHandle(() => listAgentParts()))
+
+  ipcMain.handle(CH.agentRegister, (event, data: unknown) => {
+    if (!fromMainWindow(event)) throw new Error('Unauthorized IPC sender')
+    return registerWithAgent(data)
+  })
 
   ipcMain.handle(CH.settingsSet, (event, patch: Partial<AppSettings>) => {
     if (!fromMainWindow(event)) throw new Error('Unauthorized IPC sender')
@@ -559,8 +593,15 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc()
     
     checkForUpdatesSilent();
-    
-    startAgentService();
+
+    startDevAgent();
+    startAgentEvents({
+      onNotification: (title, message) => showAgentNotification(title, message),
+      onLockScreen: () => lockWorkstation(),
+      onConnectionChange: () => {
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(CH.agentChanged)
+      }
+    })
 
     try {
       createTray({
@@ -610,6 +651,7 @@ app.on('before-quit', () => {
   stopPolling()
   stopCpuClockMonitor()
   stopSensorMonitor()
+  stopAgentEvents()
   destroyTray()
 })
 
