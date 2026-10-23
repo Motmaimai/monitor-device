@@ -26,7 +26,7 @@ export interface WindowBounds {
 interface StoreSchema {
   settings: AppSettings
   windowBounds: WindowBounds
-  settingsVersion: number
+  settingsVersion?: number
   trayHintShown: boolean
 }
 

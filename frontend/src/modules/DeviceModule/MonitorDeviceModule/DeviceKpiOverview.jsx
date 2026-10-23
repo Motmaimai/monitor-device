@@ -1,102 +1,72 @@
-import KpiCard from '@/components/KipCard';
+import { StatTile } from '@/components/Monitor';
 import useLanguage from '@/locale/useLanguage';
-import { generate as uniqueId } from 'shortid';
-import {
-  HddOutlined,
-  RadarChartOutlined,
-  ThunderboltOutlined,
-  SafetyCertificateOutlined,
-  RiseOutlined,
-} from '@ant-design/icons';
+import { formatBytes, formatDuration, percentOf } from '@/utils/format';
 
-import { Row, Col } from 'antd';
-import { useEffect, useState } from 'react';
+const toneFor = (value, warn, danger) =>
+  value === null || value === undefined ? 'neutral' : value >= danger ? 'danger' : value >= warn ? 'warning' : 'success';
 
-const DeviceKpiOverview = ({ metrics }) => {
+const round = (value) => (value === null || value === undefined ? null : Math.round(value));
+
+// Volume shown as "Disk": the system drive (C:) if reported, else the fullest volume.
+const pickVolume = (fsSize) => {
+  if (!Array.isArray(fsSize) || !fsSize.length) return null;
+  const system = fsSize.find((v) => /^c:?\\?$/i.test(String(v?.mount || v?.fs || '')));
+  if (system) return system;
+  return [...fsSize].sort((a, b) => (percentOf(b.used, b.size) ?? -1) - (percentOf(a.used, a.size) ?? -1))[0];
+};
+
+const mbps = (bytesPerSecond) =>
+  bytesPerSecond === null || bytesPerSecond === undefined ? null : ((bytesPerSecond * 8) / 1e6).toFixed(2);
+
+/**
+ * KPIs from the device's last inventory upload. Missing values render "—" (not collected),
+ * never a made-up number.
+ */
+const DeviceKpiOverview = ({ device }) => {
   const translate = useLanguage();
-  const [network, setNetwork] = useState([]);
 
-  const pollNetwork = (data) => {
-    const down = data.rx_sec ? ((data.rx_sec * 8) / 1024 / 1024).toFixed(2) : 0;
-    return down;
-  };
+  const cpu = device.currentLoad?.currentLoad;
+  const ramPercent = percentOf(device.mem?.used, device.mem?.total);
+  const volume = pickVolume(device.fsSize);
+  const diskPercent = volume ? percentOf(volume.used, volume.size) : null;
+  const networks = Array.isArray(device.networkStats) ? device.networkStats : [];
 
-  useEffect(() => {
-    if (metrics.network) {
-      const array = [];
-      metrics.network.forEach((network) => {
-        array.push(
-          <Col 
-            key={uniqueId()}
-            xs={24} sm={12} md={8} lg={6}>
-            <KpiCard
-              title={network.iface}
-              value={pollNetwork(network)}
-              unit="Mbps"
-              icon={<ThunderboltOutlined />}
-              status="success"
-            />
-          </Col>
-        );
-      });
-      setNetwork(array);
-    }
-  }, [metrics]);
   return (
-    <Row gutter={[16, 16]}>
-      <Col xs={24} sm={12} md={8} lg={6}>
-        <KpiCard
-          title="CPU Usage"
-          value={metrics.cpu}
-          unit="%"
-          icon={<RiseOutlined />}
-          status={metrics.cpu > 80 ? 'danger' : metrics.cpu > 60 ? 'warning' : 'success'}
+    <div className="md-grid md-grid--stats">
+      <StatTile
+        label={translate('CPU_usage')}
+        value={round(cpu)}
+        unit="%"
+        tone={toneFor(cpu, 60, 80)}
+        hint={device.cpu?.brand}
+      />
+      <StatTile
+        label={translate('ram_usage')}
+        value={round(ramPercent)}
+        unit="%"
+        tone={toneFor(ramPercent, 60, 80)}
+        hint={
+          device.mem?.total ? `${formatBytes(device.mem.used)} / ${formatBytes(device.mem.total)}` : undefined
+        }
+      />
+      <StatTile
+        label={volume ? `${translate('disk')} ${volume.mount || volume.fs || ''}` : translate('disk')}
+        value={round(diskPercent)}
+        unit="%"
+        tone={toneFor(diskPercent, 70, 85)}
+        hint={volume ? `${formatBytes(volume.used)} / ${formatBytes(volume.size)}` : undefined}
+      />
+      <StatTile label={translate('uptime')} value={device.time?.uptime != null ? formatDuration(device.time.uptime) : null} />
+      {networks.map((network) => (
+        <StatTile
+          key={network.iface}
+          label={`${translate('network')} ${network.iface}`}
+          value={mbps(network.rx_sec)}
+          unit="Mbps ↓"
+          hint={network.tx_sec != null ? `${mbps(network.tx_sec)} Mbps ↑` : undefined}
         />
-      </Col>
-
-      <Col xs={24} sm={12} md={8} lg={6}>
-        <KpiCard
-          title="RAM Usage"
-          value={`${metrics.ramUsed}/${metrics.ramTotal}`}
-          unit="GB"
-          icon={<RadarChartOutlined />}
-          status={
-            metrics.ramPercent > 80 ? 'danger' : metrics.ramPercent > 60 ? 'warning' : 'success'
-          }
-        />
-      </Col>
-
-      <Col xs={24} sm={12} md={8} lg={6}>
-        <KpiCard
-          title="Disk Usage (C:)"
-          value={metrics.disk}
-          unit="%"
-          icon={<HddOutlined />}
-          status={metrics.disk > 85 ? 'danger' : metrics.disk > 70 ? 'warning' : 'success'}
-        />
-      </Col>
-
-      <Col xs={24} sm={12} md={8} lg={6}>
-        <KpiCard
-          title="Uptime"
-          value={metrics.uptime}
-          unit="days"
-          icon={<RadarChartOutlined />}
-          status="success"
-        />
-      </Col>
-
-      <Col xs={24} sm={12} md={8} lg={6}>
-        <KpiCard
-          title={translate('version')}
-          value={metrics.version}
-          unit=""
-          icon={<SafetyCertificateOutlined />}
-          status="success"
-        />
-      </Col>
-      {network}
-    </Row>
+      ))}
+    </div>
   );
 };
 

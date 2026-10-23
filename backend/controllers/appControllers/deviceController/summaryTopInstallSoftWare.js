@@ -15,9 +15,16 @@ const summaryTopInstallSoftWare = async (req, res) => {
           },
         },
       },
+      // One device can list the same program twice (32- and 64-bit uninstall keys), so count
+      // devices, not entries; total is then comparable with the fleet size.
       {
         $group: {
-          _id: '$program.DisplayName',
+          _id: { name: '$program.DisplayName', device: '$_id' },
+        },
+      },
+      {
+        $group: {
+          _id: '$_id.name',
           total: { $sum: 1 },
         },
       },
@@ -47,7 +54,6 @@ const summaryTopInstallSoftWare = async (req, res) => {
       success: false,
       result: null,
       message: error.message,
-      error: error,
     });
   }
 };

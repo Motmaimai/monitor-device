@@ -1,47 +1,19 @@
-import React, { useEffect, useState } from 'react';
-import { Card, Progress, List, Space, Typography } from 'antd';
 import useLanguage from '@/locale/useLanguage';
+import DistributionList from './components/DistributionList';
 
-const { Text } = Typography;
-
-export default function TopInstalledSoftware({ data }) {
-  const maxValue = data.total || 0;
+export default function TopInstalledSoftware({ source }) {
   const translate = useLanguage();
+  const { data, loading, error, reload } = source;
 
   return (
-    <>
-      <Card
-        title={translate('top_installed_software')}
-        style={{
-          borderRadius: 8,
-          boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-        }}
-      >
-        <List
-          size="small"
-          dataSource={data.list}
-          itemLayout="horizontal"
-          renderItem={(item, index) => (
-            <List.Item>
-              <Space direction="vertical" style={{ width: '100%' }} size={4}>
-                <Space
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <Text strong>
-                    {index + 1}. {item.name}
-                  </Text>
-                  <Text type="secondary">{item.total} devices</Text>
-                </Space>
-
-                <Progress percent={Math.round((item.total / maxValue) * 100)} showInfo={false} />
-              </Space>
-            </List.Item>
-          )}
-        />
-      </Card>
-    </>
+    <DistributionList
+      title={translate('top_installed_software')}
+      hint={translate('top_software_hint')}
+      loading={loading && !data}
+      error={error}
+      onRetry={reload}
+      max={data?.total}
+      items={(data?.list || []).map((item) => ({ key: item.name, name: item.name, value: item.total }))}
+    />
   );
 }

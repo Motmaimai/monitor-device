@@ -1,6 +1,7 @@
 import { Buffer } from 'buffer';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
+import { isDeviceOnline } from './deviceStatus';
 
 export function get(obj, key) {
   return key.split('.').reduce(function (o, x) {
@@ -272,12 +273,9 @@ export function switchReason(data) {
   }
 }
 
-export function statusDevice(isOnline, lastSeen, timeoutMinutes = 10) {
-  if (isOnline) {
-    const diff = Date.now() - new Date(lastSeen).getTime();
-    return diff <= timeoutMinutes * 60 * 1000;
-  }
-  return isOnline;
+// Kept for existing callers; the rule lives in utils/deviceStatus.js.
+export function statusDevice(isOnline, lastSeen) {
+  return isDeviceOnline(isOnline, lastSeen);
 }
 
 const setSummaryStyle = (cell, color) => {
@@ -705,7 +703,7 @@ export async function exportDevices(data, fileName = 'device_export') {
       item.networkInterfaceDefault,
       '',
       item.osInfo?.distro,
-      item.isOnline ? 'Online' : 'Offline',
+      isDeviceOnline(item.isOnline, item.lastSeen) ? 'Online' : 'Offline',
     ]);
 
     // style từng row

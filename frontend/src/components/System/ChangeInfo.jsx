@@ -22,10 +22,10 @@ export default function ChangeInfo({ device }) {
     if (device != undefined) {
       let url = `device-history/check-change-detail/${device}`;
       request.get({ entity: url }).then((response) => {
-        const result = response.result;
+        const result = Array.isArray(response?.result) ? response.result : [];
         let items = [];
         result.forEach((element, index) => {
-          let key = Object.keys(element.diff);
+          let key = Object.keys(element.diff || {});
           let itemsNest = [];
           key.forEach((k, i) => {
             itemsNest.push({
@@ -57,6 +57,8 @@ export default function ChangeInfo({ device }) {
       });
     }
   }, [device]);
+
+  if (!items.length) return <div className="md-state">{translate('no_changes_detected')}</div>;
 
   return (
     <Collapse

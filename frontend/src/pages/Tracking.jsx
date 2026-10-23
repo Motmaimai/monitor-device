@@ -64,7 +64,8 @@ export default function TrackingPage() {
 
   const handelExportExcel = async () => {
     request
-      .get({ entity: 'device/list', options: { ...options, items: pagination?.count || 10 } })
+      // page 1: with items = total, any later page would be empty.
+      .get({ entity: 'device/list', options: { ...options, page: 1, items: pagination?.count || 10 } })
       .then((result) => {
         const excel = new Excel();
         excel

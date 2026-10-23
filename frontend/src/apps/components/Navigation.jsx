@@ -25,6 +25,23 @@ import { selectAuth } from '@/redux/auth/selectors';
 
 const { Sider } = Layout;
 
+// The sider is fixed; ErpApp offsets the content by the same widths.
+export const SIDER_WIDTH = 216;
+export const SIDER_COLLAPSED_WIDTH = 64;
+
+// Menu keys that differ from the first path segment.
+const PATH_MENU_KEYS = {
+  '': 'dashboard',
+  'software-check': 'softwareCheck',
+  'usb-while-list': 'usbWhileList',
+  'tool-version': 'toolVersion',
+};
+
+const menuKeyForPath = (pathname) => {
+  const segment = pathname.split('/')[1] || '';
+  return PATH_MENU_KEYS[segment] || segment;
+};
+
 export default function Navigation() {
   return (
     <>
@@ -167,24 +184,17 @@ function Sidebar({ collapsible }) {
       collapsible={collapsible}
       collapsed={collapsible ? isNavMenuClose : collapsible}
       onCollapse={onCollapse}
-      className="navigation"
-      style={{
-        overflow: 'auto',
-        height: '100vh',
-        position: 'fixed',
-        left: '20px',
-        top: '20px',
-        bottom: '20px',
-        borderRadius: '8px',
-        boxShadow: '0px 0px 20px 3px rgba(150, 190, 238, 0.15)',
-      }}
+      width={SIDER_WIDTH}
+      collapsedWidth={SIDER_COLLAPSED_WIDTH}
+      className={collapsible ? 'navigation md-sider' : 'navigation'}
       theme={'light'}
     >
       <div className="logo" onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>
-        <img src={companyLogo} alt="Logo" style={{ width: '100%' }} />
+        <img src={companyLogo} alt="Logo" style={{ maxWidth: '100%', maxHeight: '100%' }} />
       </div>
       <Menu
         items={current.role === 'tracker' ? trackerItems : adminItems}
+        selectedKeys={[menuKeyForPath(currentPath)]}
         mode="inline"
         theme={'light'}
       />

@@ -1,5 +1,5 @@
 .ant-layout {
-  background: #f9fafc !important;
+  background: var(--md-bg, #f3f5f7) !important;
 }
 .site-layout .site-layout-background {
   background: #fff;
@@ -8,10 +8,10 @@
   background: #141414;
 }
 .ant-layout-sider-trigger {
-  background: #fff;
-  border-top: 1px solid #edf0f5;
-  border-right: 1px solid #edf0f5;
-  color: #4f5d75;
+  background: var(--md-surface, #fff);
+  border-top: 1px solid var(--md-border, #edf0f5);
+  border-right: 1px solid var(--md-border, #edf0f5);
+  color: var(--md-text-secondary, #4f5d75);
 }
 .ant-layout-sider-zero-width-trigger {
   top: 5px;
@@ -111,10 +111,9 @@ h6 {
   gap: 15px;
   flex-wrap: nowrap;
   justify-content: space-between;
+  align-items: center;
   overflow: hidden;
-  margin: 30px 25px;
-  border-radius: 5px;
-  height: 75px;
+  height: 52px;
 }
 .header-menu .header-left {
   display: flex;

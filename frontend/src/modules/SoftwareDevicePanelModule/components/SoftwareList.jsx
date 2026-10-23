@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Button, Card, Col, Form, Image, Input, List, Row, Space, Tag } from 'antd';
+import { useEffect, useState } from 'react';
+import { Button, Col, Form, Image, Input, List, Row, Space, Tag } from 'antd';
 import { useSearchParams } from 'react-router-dom';
 import { request } from '@/request';
 import useLanguage from '@/locale/useLanguage';
@@ -19,6 +19,7 @@ import AutoCompleteAsync from '@/components/AutoCompleteAsync';
 import { useSelector } from 'react-redux';
 import { selectAuth } from '@/redux/auth/selectors';
 import { exportViolationReport } from '@/utils/helpers';
+import { forEachFactoryPart } from '@/utils/factoryParts';
 
 import itteamtrackingtool from '@/style/icons/111111.png';
 import microsoftWord from '@/style/icons/117563.png';
@@ -94,28 +95,16 @@ export default function SoftwareList() {
   };
 
   const handelExportExcelByPart = async () => {
-    const factories = await request.listAll({ entity: 'factory' });
-    if (factories.success) {
-      for (const factory of factories.result || []) {
-        const parts = await request.listAll({ entity: 'part' });
-        if (parts.success) {
-          for (const part of parts.result || []) {
-            const options = {
-              factory: factory._id,
-              part: part._id,
-            };
-            await request
-              .get({ entity: 'device/software-device', options: options })
-              .then((res) => {
-                const dataExcel = res.result;
-                if (dataExcel.length > 0) {
-                  exportViolationReport(dataExcel, factory.name + '-' + part.name);
-                }
-              });
-          }
-        }
+    await forEachFactoryPart(async (factory, part) => {
+      const res = await request.get({
+        entity: 'device/software-device',
+        options: { factory: factory.id, part: part.id },
+      });
+      const dataExcel = res?.result || [];
+      if (dataExcel.length > 0) {
+        exportViolationReport(dataExcel, factory.name + '-' + part.name);
       }
-    }
+    });
   };
 
   const onSubmit = (fieldsValue) => {
@@ -160,7 +149,7 @@ export default function SoftwareList() {
       width: 50,
       render: (_, record) => {
         const icon = iconSoftware.find((x) =>
-          record.name.includes(x.appName.toLocaleLowerCase())
+          (record.name || '').includes(x.appName.toLocaleLowerCase())
         )?.icon;
         if (icon) {
           return <Image preview={false} width={50} src={icon} />;
@@ -219,15 +208,15 @@ export default function SoftwareList() {
       onFilter: (value, record) => {
         return record.softwareCheck?.levelViolation === value;
       },
-      render: (record) => {
-        return (
-          <>
-            <Tag key={record.softwareCheckId} color={mapColorLevel(record.levelViolation)}>
-              {mapTitleLevel(record.levelViolation)}
-            </Tag>
-          </>
-        );
-      },
+      // softwareCheck is null for apps that match no rule.
+      render: (record) =>
+        record ? (
+          <Tag key={record.softwareCheckId} color={mapColorLevel(record.levelViolation)}>
+            {mapTitleLevel(record.levelViolation)}
+          </Tag>
+        ) : (
+          <span className="md-faint">—</span>
+        ),
     },
     {
       title: translate('level_of_violation'),
@@ -255,19 +244,18 @@ export default function SoftwareList() {
         delete params[key];
     });
 
-    console.log('params : ', params);
-
     form.setFieldsValue(params);
     setLoading(true);
     request.get({ entity: 'device/software-device', options: params }).then((res) => {
-      const data = res.result.map((x, i) => {
+      const data = (res?.result || []).map((x, i) => {
         return {
           ...x,
           key: i,
         };
       });
       if (params.name) {
-        let filter = data.filter((x) => x.name.includes(params.name));
+        const needle = params.name.toLowerCase();
+        let filter = data.filter((x) => (x.name || '').toLowerCase().includes(needle));
         setDataSource(filter);
       } else {
         setDataSource(data);
@@ -331,15 +319,16 @@ export default function SoftwareList() {
   }, [dataSource]);
   return (
     <>
-      <Card title={translate('search')}>
+      <div className="md-panel md-section">
+        <div className="md-filters">
         <Row gutter={[5, 5]}>
           <Form style={{ width: '100%' }} form={form} layout="inline" onFinish={onSubmit}>
-            <Col className="gutter-row" span={8}>
+            <Col className="gutter-row" xs={24} md={12} xl={8}>
               <Form.Item label={translate('app_name')} name="name">
                 <Input placeholder={translate('app_name')} onChange={handleChange} />
               </Form.Item>
             </Col>
-            <Col className="gutter-row" span={6}>
+            <Col className="gutter-row" xs={24} md={12} xl={6}>
               <Form.Item label={translate('factory')} name="factory">
                 <AutoCompleteAsync
                   disabled={disableFactory}
@@ -352,7 +341,7 @@ export default function SoftwareList() {
                 />
               </Form.Item>
             </Col>
-            <Col className="gutter-row" span={6}>
+            <Col className="gutter-row" xs={24} md={12} xl={6}>
               <Form.Item label={translate('part')} name="part">
                 <AutoCompleteAsync
                   disabled={disablePart}
@@ -365,7 +354,7 @@ export default function SoftwareList() {
                 />
               </Form.Item>
             </Col>
-            <Col className="gutter-row" span={4}>
+            <Col className="gutter-row" xs={24} md={12} xl={4}>
               <div style={{ textAlign: 'right' }}>
                 <Space size="small">
                   <Button
@@ -386,8 +375,8 @@ export default function SoftwareList() {
             </Col>
           </Form>
         </Row>
-      </Card>
-      <br />
+        </div>
+      </div>
       <ProTable
         loading={loading}
         columns={columns}

@@ -9,7 +9,7 @@ const InfoList = ({ items }) => {
         <Col span={12} key={uniqueId()}>
           <Text type="secondary">{item.label}</Text>
           <br />
-          <Text style={{ color: '#e5e7eb' }}>{item.value ?? '—'}</Text>
+          <Text style={{ color: 'var(--md-text)' }}>{item.value ?? '—'}</Text>
         </Col>
       ))}
     </Row>

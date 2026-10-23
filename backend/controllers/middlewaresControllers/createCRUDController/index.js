@@ -14,33 +14,37 @@ const createCRUDController = (modelName) => {
   const Model = mongoose.model(modelName);
   let crudMethods = {};
 
+  // Each method returns the handler's promise so catchErrors() receives a rejection. Without the
+  // return, a throw (e.g. new ObjectId('bad') from a query param) was an unhandled rejection
+  // that terminated the whole Node process.
+
   crudMethods.create = async (req, res) => {
-    create(Model, req, res);
+    return create(Model, req, res);
   };
   crudMethods.read = async (req, res) => {
-    read(Model, req, res);
+    return read(Model, req, res);
   };
   crudMethods.update = async (req, res) => {
-    update(Model, req, res);
+    return update(Model, req, res);
   };
   crudMethods.delete = async (req, res) => {
-    remove(Model, req, res);
+    return remove(Model, req, res);
   };
   crudMethods.deleteList = async (req, res) => {
-    removeList(Model, req, res);
+    return removeList(Model, req, res);
   };
   crudMethods.list = async (req, res) => {
-    paginatedList(Model, req, res);
+    return paginatedList(Model, req, res);
   };
   crudMethods.listAll = async (req, res) => {
-    listAll(Model, req, res);
+    return listAll(Model, req, res);
   };
   crudMethods.search = async (req, res) => {
-    search(Model, req, res);
+    return search(Model, req, res);
   };
 
   crudMethods.filter = async (req, res) => {
-    filter(Model, req, res);
+    return filter(Model, req, res);
   };
 
 

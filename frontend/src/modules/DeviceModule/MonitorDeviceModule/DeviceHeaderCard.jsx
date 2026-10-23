@@ -1,120 +1,59 @@
-import { Card, Tag, Space, Typography, Divider, Button } from 'antd';
-import {
-  DesktopOutlined,
-  CheckCircleFilled,
-  ClockCircleOutlined,
-  EnvironmentOutlined,
-  CheckOutlined,
-  CloseOutlined,
-  DownloadOutlined,
-} from '@ant-design/icons';
+import { Button } from 'antd';
+import { DownloadOutlined } from '@ant-design/icons';
 import useLanguage from '@/locale/useLanguage';
 import { DOWNLOAD_BASE_URL } from '@/config/serverApiConfig';
-import { formatDatetime } from '@/utils/helpers';
-const { Title, Text } = Typography;
-
-const statusConfig = {
-  online: {
-    color: 'green',
-    icon: <CheckCircleFilled />,
-    label: 'Online',
-  },
-  offline: {
-    color: 'red',
-    icon: <ClockCircleOutlined />,
-    label: 'Offline',
-  },
-  warning: {
-    color: 'orange',
-    label: 'Warning',
-  },
-};
-
-const violationConfig = {
-  violation: {
-    color: 'red',
-    icon: <CloseOutlined />,
-    label: 'Violation',
-  },
-  noViolation: {
-    color: 'green',
-    icon: <CheckOutlined />,
-    label: 'No violation',
-  },
-};
+import { Panel, StatusBadge } from '@/components/Monitor';
+import { formatDateTime, formatRelative, EMPTY } from '@/utils/format';
 
 const DeviceHeaderCard = ({ device }) => {
   const entity = 'device';
   const translate = useLanguage();
-  const status = statusConfig[device.status];
-  const violation = violationConfig[device.violation];
 
   const handleDownload = () => {
     window.open(`${DOWNLOAD_BASE_URL}${entity}/${entity}-${device._id}.pdf`, '_blank');
   };
 
   return (
-    <Card
-      bordered={false}
-      style={{
-        borderRadius: 12,
-      }}
-    >
-      {/* Top row */}
-      <Space align="start" style={{ width: '100%', justifyContent: 'space-between' }}>
-        <Space align="center" size="middle">
-          <DesktopOutlined style={{ fontSize: 28, color: '#38bdf8' }} />
-
-          <div>
-            <Title level={4} style={{ margin: 0 }}>
-              {device.name}
-            </Title>
-
-            <Space size="small">
-              <Text type="secondary">
-                {translate('ip')}: {device.ip}
-              </Text>
-              <Divider type="vertical" />
-              <Text type="secondary">
-                {translate('last_seen')} : {formatDatetime(device.lastSeen)}
-              </Text>
-            </Space>
-          </div>
-        </Space>
-        <Space>
+    <Panel>
+      <div className="md-page-header" style={{ marginBottom: 12 }}>
+        <div>
+          <h2 className="md-page-header__title">{device.name || EMPTY}</h2>
+          <p className="md-page-header__subtitle">
+            {device.username || EMPTY} · {device.factory || EMPTY} / {device.part || EMPTY}
+          </p>
+        </div>
+        <div className="md-page-header__actions">
+          <StatusBadge tone={device.online ? 'success' : 'neutral'}>
+            {device.online ? translate('online') : translate('offline')}
+          </StatusBadge>
+          <StatusBadge tone={device.violation ? 'danger' : 'success'}>
+            {device.violation ? translate('violation') : translate('no_violation')}
+          </StatusBadge>
+          {device.changed && <StatusBadge tone="info">{translate('change_window')}</StatusBadge>}
           <Button icon={<DownloadOutlined />} onClick={handleDownload}>
             {translate('download_pdf')}
           </Button>
-          <Tag
-            icon={violation.icon}
-            color={violation.color}
-            style={{ fontSize: 14, padding: '4px 12px' }}
-          >
-            {violation.label}
-          </Tag>
-          <Tag
-            icon={status.icon}
-            color={status.color}
-            style={{ fontSize: 14, padding: '4px 12px' }}
-          >
-            {status.label}
-          </Tag>
-        </Space>
-      </Space>
-
-      <Divider style={{ margin: '12px 0' }} />
-
-      {/* Meta info */}
-      <Space size="large">
-        <Tag color="blue">
-          <EnvironmentOutlined /> Factory: {device.factory}
-        </Tag>
-
-        <Tag color="cyan">Part: {device.part}</Tag>
-
-        <Tag color="geekblue">OS: {device.os}</Tag>
-      </Space>
-    </Card>
+        </div>
+      </div>
+      <dl className="md-kv">
+        <dt>{translate('ip4')}</dt>
+        <dd className="md-mono">{device.ip || EMPTY}</dd>
+        <dt>{translate('mac')}</dt>
+        <dd className="md-mono">{device.mac ? device.mac.toUpperCase() : EMPTY}</dd>
+        <dt>{translate('windows')}</dt>
+        <dd>{device.os || EMPTY}</dd>
+        <dt>{translate('model')}</dt>
+        <dd>{device.model || EMPTY}</dd>
+        <dt>{translate('version')}</dt>
+        <dd className="md-mono">{device.version || EMPTY}</dd>
+        <dt>{translate('last_heartbeat')}</dt>
+        <dd>
+          {formatDateTime(device.lastSeen)} <span className="md-faint">({formatRelative(device.lastSeen)})</span>
+        </dd>
+        <dt>{translate('last_inventory_upload')}</dt>
+        <dd>{formatDateTime(device.updated)}</dd>
+      </dl>
+    </Panel>
   );
 };
 

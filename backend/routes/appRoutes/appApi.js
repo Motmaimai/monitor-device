@@ -61,6 +61,9 @@ router
   .route('/device/summary-count')
   .get(hasPermission('read'), catchErrors(deviceController.summaryCount));
 router
+  .route('/device/summary-overview')
+  .get(hasPermission('read'), catchErrors(deviceController.summaryOverview));
+router
   .route('/device/summary-status')
   .get(hasPermission('read'), catchErrors(deviceController.summaryStatus));
 router

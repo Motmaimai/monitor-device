@@ -10,7 +10,7 @@ const InfoCard = ({ title, icon, children }) => {
         borderRadius: 12,
       }}
     >
-      <Title level={5} style={{ color: '#e5e7eb', marginBottom: 12 }}>
+      <Title level={5} style={{ color: 'var(--md-text)', marginBottom: 12 }}>
         {icon} {title}
       </Title>
 

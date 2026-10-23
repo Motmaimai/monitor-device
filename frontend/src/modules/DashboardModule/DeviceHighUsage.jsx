@@ -1,173 +1,180 @@
-import React, { useEffect, useState } from 'react';
-import { Card, Progress, Tag, Table, Button, Statistic, Modal, Flex, Space } from 'antd';
-
-import useLanguage from '@/locale/useLanguage';
+import { useMemo, useState } from 'react';
+import { Button, Modal, Progress, Space, Table } from 'antd';
+import { ArrowRightOutlined, FileExcelOutlined } from '@ant-design/icons';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { monitor } from '@/redux/monitor/actions';
-import { ArrowRightOutlined, FileExcelOutlined, WarningOutlined } from '@ant-design/icons';
 import { Excel } from 'antd-table-saveas-excel';
 
-const getStatus = (cpu, ram) => {
-  const max = Math.max(cpu, ram);
+import useLanguage from '@/locale/useLanguage';
+import { monitor } from '@/redux/monitor/actions';
+import { DataState, Panel, StatusBadge } from '@/components/Monitor';
+import { formatPercent, formatRelative } from '@/utils/format';
 
-  if (max >= 80) return { text: 'Critical', color: 'red' };
-  if (max >= 60) return { text: 'Warning', color: 'orange' };
-  return { text: 'Normal', color: 'green' };
+const PREVIEW_ROWS = 6;
+
+// Levels used by this widget since it was introduced (the endpoint lists ≥ 60%).
+const usageLevel = (cpu, ram) => {
+  const max = Math.max(cpu ?? 0, ram ?? 0);
+  if (max >= 80) return { key: 'critical', tone: 'danger' };
+  return { key: 'warning', tone: 'warning' };
 };
 
-export default function DeviceHighUsage({ data }) {
+const UsageBar = ({ value }) =>
+  value === null || value === undefined ? (
+    <span className="md-empty-value">—</span>
+  ) : (
+    <Space size={6}>
+      <Progress
+        percent={Math.round(value)}
+        size="small"
+        showInfo={false}
+        status={value >= 80 ? 'exception' : 'normal'}
+        style={{ width: 72, margin: 0 }}
+      />
+      <span className="md-num">{formatPercent(value)}</span>
+    </Space>
+  );
+
+export default function DeviceHighUsage({ source }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const translate = useLanguage();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [pagination, setPagination] = useState({
-    current: 1,
-    pageSize: 20,
-    showSizeChanger: true,
-  });
+  const { data, loading, error, reload } = source;
 
-  const showModal = () => {
-    setIsModalOpen(true);
-  };
-
-  const handleCancel = () => {
-    setIsModalOpen(false);
-  };
-
-  const columns = [
-    {
-      title: translate('no'),
-      key: 'index',
-      render: (_, __, index) => (pagination.current - 1) * pagination.pageSize + index + 1,
-    },
-    {
-      title: translate('hostname'),
-      dataIndex: 'hostname',
-      key: 'hostname',
-      ellipsis: true,
-    },
-    {
-      title: translate('ip4'),
-      dataIndex: 'ip4',
-      key: 'ip4',
-      ellipsis: true,
-    },
-    {
-      title: translate('CPU_usage'),
-      dataIndex: 'cpu',
-      key: 'hide',
-      render: (value) => (
-        <Progress
-          percent={value?.toFixed(0)}
-          size="small"
-          status={value >= 80 ? 'exception' : 'active'}
-        />
+  const rows = useMemo(
+    () =>
+      [...(Array.isArray(data) ? data : [])].sort(
+        (a, b) => Math.max(b.cpu ?? 0, b.ram ?? 0) - Math.max(a.cpu ?? 0, a.ram ?? 0)
       ),
-    },
-    {
-      title: translate('CPU_usage'),
-      dataIndex: 'cpu',
-      hidden: true,
-      render: (value) => value?.toFixed(0),
-    },
-    {
-      title: translate('ram_usage'),
-      dataIndex: 'ram',
-      key: 'hide',
-      render: (value) => (
-        <Progress
-          percent={value?.toFixed(0)}
-          size="small"
-          status={value >= 80 ? 'exception' : 'active'}
-        />
-      ),
-    },
-    {
-      title: translate('ram_usage'),
-      dataIndex: 'ram',
-      hidden: true,
-      render: (value) => value?.toFixed(0),
-    },
-    {
-      title: translate('status'),
-      dataIndex: 'status',
-      render: (_, record) => {
-        const status = getStatus(record.cpu, record.ram);
-        return <Tag color={status.color}>{status.text}</Tag>;
-      },
-    },
-    {
-      title: translate('action'),
-      key: 'action',
-      render: (_, record) => {
-        return (
-          <Button
-            onClick={() => {
-              handleMonitor(record);
-            }}
-            icon={<ArrowRightOutlined />}
-          >
-            {translate('monitor')}
-          </Button>
-        );
-      },
-    },
-  ];
-  const handelExportExcel = async () => {
-    let columnEx = columns.filter(function (element) {
-      return element.key != 'hide' && element.key != 'action';
-    });
-    const excel = new Excel();
-    excel
-      .addSheet(`device-high-usage`)
-      .addColumns(columnEx)
-      .addDataSource(data, {
-        str2Percent: true,
-      })
-      .saveAs(`device-high-usage.xlsx`);
-  };
+    [data]
+  );
+
   const handleMonitor = (record) => {
     dispatch(monitor.currentItem({ data: record }));
     navigate(`/device/monitor/${record._id}`);
   };
-  return (
-    <>
-      <Card>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <Statistic
-            title={translate('high_resource_usage')}
-            value={data.length}
-            valueStyle={{ color: '#faad14', fontWeight: 600 }}
-            prefix={<WarningOutlined />}
-          />
-          <Button style={{ marginTop: 15 }} onClick={showModal} disabled={data.length === 0}>
-            {translate('view_details')}
-          </Button>
+
+  const columns = [
+    {
+      title: translate('hostname'),
+      dataIndex: 'hostname',
+      ellipsis: true,
+      render: (text, record) => (
+        <div className="md-cell-stack">
+          <span>{text || '—'}</span>
+          <span className="md-faint md-mono">{record.ip4 || '—'}</span>
         </div>
-      </Card>
+      ),
+    },
+    {
+      title: translate('CPU_usage'),
+      dataIndex: 'cpu',
+      width: 130,
+      sorter: (a, b) => (a.cpu ?? -1) - (b.cpu ?? -1),
+      render: (value) => <UsageBar value={value} />,
+    },
+    {
+      title: translate('ram_usage'),
+      dataIndex: 'ram',
+      width: 130,
+      sorter: (a, b) => (a.ram ?? -1) - (b.ram ?? -1),
+      render: (value) => <UsageBar value={value} />,
+    },
+    {
+      title: translate('status'),
+      key: 'level',
+      width: 100,
+      render: (_, record) => {
+        const level = usageLevel(record.cpu, record.ram);
+        return <StatusBadge tone={level.tone}>{translate(level.key)}</StatusBadge>;
+      },
+    },
+    {
+      title: translate('reported'),
+      dataIndex: 'lastSeen',
+      width: 100,
+      render: (value) => <span className="md-faint">{formatRelative(value)}</span>,
+    },
+    {
+      key: 'action',
+      width: 44,
+      render: (_, record) => (
+        <Button
+          type="text"
+          size="small"
+          icon={<ArrowRightOutlined />}
+          aria-label={translate('monitor')}
+          onClick={() => handleMonitor(record)}
+        />
+      ),
+    },
+  ];
+
+  const handleExportExcel = () => {
+    new Excel()
+      .addSheet('device-high-usage')
+      .addColumns([
+        { title: translate('hostname'), dataIndex: 'hostname' },
+        { title: translate('ip4'), dataIndex: 'ip4' },
+        { title: `${translate('CPU_usage')} (%)`, dataIndex: 'cpu' },
+        { title: `${translate('ram_usage')} (%)`, dataIndex: 'ram' },
+      ])
+      .addDataSource(rows)
+      .saveAs('device-high-usage.xlsx');
+  };
+
+  return (
+    <Panel
+      title={`${translate('high_resource_usage')}${rows.length ? ` (${rows.length})` : ''}`}
+      hint={translate('high_usage_hint')}
+      extra={
+        <Space size={4}>
+          <Button size="small" icon={<FileExcelOutlined />} onClick={handleExportExcel} disabled={!rows.length}>
+            {translate('export_excel')}
+          </Button>
+          {rows.length > PREVIEW_ROWS && (
+            <Button size="small" onClick={() => setIsModalOpen(true)}>
+              {translate('view_all')}
+            </Button>
+          )}
+        </Space>
+      }
+      flush
+    >
+      <DataState
+        loading={loading && !data}
+        error={error}
+        onRetry={reload}
+        empty={!rows.length}
+        emptyText={translate('no_high_usage_devices')}
+      >
+        <Table
+          className="md-table"
+          rowKey="_id"
+          columns={columns}
+          dataSource={rows.slice(0, PREVIEW_ROWS)}
+          size="small"
+          pagination={false}
+        />
+      </DataState>
+
       <Modal
         title={translate('high_resource_usage_details')}
         open={isModalOpen}
-        onCancel={handleCancel}
-        okButtonProps={{ style: { display: 'none' } }}
-        cancelButtonProps={{ style: { display: 'none' } }}
-        width={1200}
+        onCancel={() => setIsModalOpen(false)}
+        footer={null}
+        width={960}
       >
-        <Space style={{ float: 'right', marginBottom: 10 }}>
-          <Button icon={<FileExcelOutlined />} onClick={handelExportExcel}>
-            {translate('export_to_excel')}
-          </Button>
-        </Space>
         <Table
+          className="md-table"
           rowKey="_id"
           columns={columns}
-          dataSource={data}
+          dataSource={rows}
           size="small"
-          pagination={pagination}
-          onChange={(p) => setPagination(p)}
+          pagination={{ pageSize: 20, showSizeChanger: true }}
         />
       </Modal>
-    </>
+    </Panel>
   );
 }

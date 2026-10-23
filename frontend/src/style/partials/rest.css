@@ -1,10 +1,10 @@
+/* Font family / weight come from the theme tokens (style/theme.js); a global bold weight made
+   dense monitoring tables hard to scan. */
 * {
-  font-family: 'Nunito', sans-serif !important;
   -webkit-font-smoothing: antialiased;
-  font-weight: 700;
 }
 body {
   margin: 0;
   padding: 0;
-  background: #f9fafc !important;
+  background: var(--md-bg, #f3f5f7);
 }

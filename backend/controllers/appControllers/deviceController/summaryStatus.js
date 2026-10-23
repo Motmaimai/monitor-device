@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
+const { onlineExpr } = require('@/utils/deviceStatus');
 
 const summaryStatus = async (req, res) => {
   try {
@@ -10,32 +11,27 @@ const summaryStatus = async (req, res) => {
       {
         $group: {
           _id: null,
-
+          total: { $sum: 1 },
           online: {
-            $sum: {
-              $cond: [{ $eq: ['$isOnline', true] }, 1, 0],
-            },
-          },
-
-          offline: {
-            $sum: {
-              $cond: [{ $eq: ['$isOnline', false] }, 1, 0],
-            },
+            $sum: { $cond: [onlineExpr(), 1, 0] },
           },
         },
       },
       {
+        // Offline is everything that is not online, so online + offline always equals total
+        // (devices with isOnline unset used to fall into neither bucket).
         $project: {
           _id: 0,
+          total: 1,
           online: 1,
-          offline: 1,
+          offline: { $subtract: ['$total', '$online'] },
         },
       },
     ]);
 
     return res.status(200).json({
       success: true,
-      result: result[0] || { online: 0, offline: 0, infringing: 0, nonInfringing: 0 },
+      result: result[0] || { total: 0, online: 0, offline: 0 },
       message: 'Dashboard summary report retrieved successfully',
     });
   } catch (error) {
@@ -44,7 +40,6 @@ const summaryStatus = async (req, res) => {
       success: false,
       result: null,
       message: error.message,
-      error: error,
     });
   }
 };

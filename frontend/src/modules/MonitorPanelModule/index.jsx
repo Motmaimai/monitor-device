@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect } from 'react';
 
 import DataTable from './DataTable';
 
@@ -9,64 +9,45 @@ import { monitor } from '@/redux/monitor/actions';
 
 import { useMonitorContext } from '@/context/monitor';
 import ChangeInfoModal from '@/components/MonitorModal/ChangeInfoModal';
-import { Button, Card, Col, Row } from 'antd';
 import RightItem from './RightItem';
 import { selectAuth } from '@/redux/auth/selectors';
 import SearchTable from './SearchTable';
-import { ArrowsAltOutlined, ShrinkOutlined } from '@ant-design/icons';
 import { useAppContext } from '@/context/appContext';
 import ViolationModal from '@/components/MonitorModal/ViolationModal';
 
 export default function MonitorPanel({ config, extra, headerAction, searchForm, rightElement }) {
-  const { state: stateApp, appContextAction } = useAppContext();
+  const { state: stateApp } = useAppContext();
   const { isDeviceMenuClose } = stateApp;
-  const { deviceMenu } = appContextAction;
   const { current } = useSelector(selectAuth);
   const dispatch = useDispatch();
   const { state } = useMonitorContext();
   const { deleteModal } = state;
-  const dispatcher = () => {
-    dispatch(monitor.resetState());
-  };
 
   useLayoutEffect(() => {
-    const controller = new AbortController();
-    dispatcher();
-    return () => {
-      controller.abort();
-    };
-  }, []);
+    dispatch(monitor.resetState());
+  }, [dispatch]);
+
+  // Trackers have no factory/part navigation.
+  const showSidePanel = current.role !== 'tracker' && !isDeviceMenuClose && rightElement;
 
   return (
     <>
-      <Row gutter={5}>
-        {current.role === 'tracker' ? (
-          ''
-        ) : (
-          <Col span={isDeviceMenuClose ? 0 : 4}>
+      <div className={`md-inventory${showSidePanel ? ' md-inventory--with-side' : ''}`}>
+        {showSidePanel && (
+          <aside className="md-inventory__side">
             <RightItem config={config} rightElement={rightElement} />
-          </Col>
+          </aside>
         )}
-
-        <Col span={current.role === 'tracker' ? 24 : isDeviceMenuClose ? 24 : 20}>
-          {current.role === 'tracker' ? (
-            ''
-          ) : (
-            <Card size="small">
-              <Button onClick={() => deviceMenu.collapse()}>
-                {isDeviceMenuClose ? <ShrinkOutlined /> : <ArrowsAltOutlined />}
-              </Button>
-            </Card>
-          )}
-
+        <div className="md-inventory__main">
           <DataTable
             config={config}
             extra={extra}
             headerAction={headerAction}
+            canToggleSidePanel={current.role !== 'tracker' && Boolean(rightElement)}
             searchForm={<SearchTable config={config} formElements={searchForm} />}
           />
-        </Col>
-      </Row>
+        </div>
+      </div>
 
       <ChangeInfoModal />
       <ViolationModal />

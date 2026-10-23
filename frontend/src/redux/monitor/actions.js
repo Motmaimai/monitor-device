@@ -1,6 +1,10 @@
 import * as actionTypes from './types';
 import { request } from '@/request';
 
+// Incremented per list request: a response that is not the latest one is dropped, so a slow
+// earlier page/filter cannot overwrite the table after the user moved on.
+let latestListRequest = 0;
+
 export const monitor = {
   resetState: () => (dispatch) => {
     dispatch({
@@ -42,14 +46,16 @@ export const monitor = {
         payload: null,
       });
 
+      const requestId = ++latestListRequest;
       let data = await request.list({ entity, options });
+      if (requestId !== latestListRequest) return;
 
       if (data.success === true) {
         const result = {
           items: data.result,
           pagination: {
             current: parseInt(data.pagination.page, 10),
-            pageSize: options?.items || 10,
+            pageSize: parseInt(options?.items, 10) || 10,
             total: parseInt(data.pagination.count, 10),
           },
         };

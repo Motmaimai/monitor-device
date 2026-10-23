@@ -1,10 +1,13 @@
 const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
+const { onlineFilter, USAGE_ALERT_PERCENT } = require('@/utils/deviceStatus');
 
+// CPU/RAM are the last values the agent uploaded. Only online devices are considered: an offline
+// device's last reading says nothing about its current load.
 const summaryAlert = async (req, res) => {
   try {
     const result = await Model.aggregate([
-      { $match: { removed: false } },
+      { $match: { removed: false, ...onlineFilter() } },
       {
         $project: {
           _id: '$_id',
@@ -27,15 +30,21 @@ const summaryAlert = async (req, res) => {
               },
             },
           },
+          lastSeen: 1,
+          // $divide by 0 aborts the whole aggregation, so a missing/zero total yields null.
           ram: {
-            $multiply: [{ $divide: ['$mem.used', '$mem.total'] }, 100],
+            $cond: [
+              { $gt: [{ $ifNull: ['$mem.total', 0] }, 0] },
+              { $round: [{ $multiply: [{ $divide: ['$mem.used', '$mem.total'] }, 100] }, 0] },
+              null,
+            ],
           },
           cpu: { $round: ['$currentLoad.currentLoad', 0] },
         },
       },
       {
         $match: {
-          $or: [{ cpu: { $gte: 60 } }, { ram: { $gte: 60 } }],
+          $or: [{ cpu: { $gte: USAGE_ALERT_PERCENT } }, { ram: { $gte: USAGE_ALERT_PERCENT } }],
         },
       },
     ]);
@@ -51,7 +60,6 @@ const summaryAlert = async (req, res) => {
       success: false,
       result: null,
       message: error.message,
-      error: error,
     });
   }
 };

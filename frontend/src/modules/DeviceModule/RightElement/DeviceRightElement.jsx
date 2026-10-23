@@ -1,41 +1,19 @@
-import { useState, useEffect, useRef } from 'react';
-
 import useLanguage from '@/locale/useLanguage';
+import useApi from '@/hooks/useApi';
+import { DataState, Panel } from '@/components/Monitor';
 import FactoryItem from './FactoryItem';
-import { BankOutlined } from '@ant-design/icons';
-import { request } from '@/request';
-import AdditionalNote from './AdditionalNote';
 
 export default function DeviceRightElement() {
   const translate = useLanguage();
-  const [total, setTotal] = useState(0);
-  const [reportData, setReportData] = useState({});
-
-  const getReportData = async () => {
-    await request.get({ entity: 'device/summary-report' }).then((result) => {
-      if (result.success) {
-        setReportData(result.result);
-      }
-    });
-  };
-
-  useEffect(() => {
-    if (Array.isArray(reportData)) {
-      setTotal(reportData.reduce((sum, item) => sum + (item.count || 0), 0));
-    }
-  }, [reportData]);
-
-  useEffect(() => {
-    getReportData();
-  }, []);
+  const { data, loading, error, reload } = useApi('device/summary-report');
+  const factories = Array.isArray(data) ? data : [];
+  const total = factories.reduce((sum, item) => sum + (item.count || 0), 0);
 
   return (
-    <div className="device-right-element">
-      <h3 className="device-right-title">
-        <BankOutlined /> {translate('factory')} ({total})
-      </h3>
-      <FactoryItem data={reportData} />
-      <AdditionalNote />
-    </div>
+    <Panel title={translate('factory')} hint={`${total} ${translate('devices_assigned')}`}>
+      <DataState loading={loading && !data} error={error} onRetry={reload} empty={!factories.length}>
+        <FactoryItem data={factories} />
+      </DataState>
+    </Panel>
   );
 }

@@ -8,6 +8,9 @@ axios.defaults.baseURL = API_BASE_URL;
 axios.defaults.withCredentials = true;
 axios.defaults.headers.common['token'] = window.localStorage.getItem('token');
 
+// Query values are user input (search boxes); encode them so "&", "#", "+" survive.
+const param = (key, value) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}&`;
+
 const request = {
   create: async ({ entity, jsonData }) => {
     try {
@@ -112,7 +115,7 @@ const request = {
     try {
       let query = '?';
       for (var key in options) {
-        query += key + '=' + options[key] + '&';
+        query += param(key, options[key]);
       }
       query = query.slice(0, -1);
       // headersInstance.cancelToken = source.token;
@@ -134,10 +137,10 @@ const request = {
       for (var key in options) {
         if (Array.isArray(options[key])) {
           for (var k in options[key]) {
-            query += key + '=' + options[key][k] + '&';
+            query += param(key, options[key][k]);
           }
         } else {
-          query += key + '=' + options[key] + '&';
+          query += param(key, options[key]);
         }
       }
       query = query.slice(0, -1);
@@ -159,10 +162,10 @@ const request = {
       for (var key in options) {
         if (Array.isArray(options[key])) {
           for (var k in options[key]) {
-            query += key + '=' + options[key][k] + '&';
+            query += param(key, options[key][k]);
           }
         } else {
-          query += key + '=' + options[key] + '&';
+          query += param(key, options[key]);
         }
       }
       query = query.slice(0, -1);
@@ -207,7 +210,7 @@ const request = {
     try {
       let query = '?';
       for (var key in options) {
-        query += key + '=' + options[key] + '&';
+        query += param(key, options[key]);
       }
       query = query.slice(0, -1);
       let type = null;
