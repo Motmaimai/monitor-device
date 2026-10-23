@@ -375,6 +375,9 @@ const lang = {
   windows_inventory_hint: 'Windows edition and licence per device',
   service_inventory_hint: 'Windows services across managed devices',
   default_network: 'Default interface & gateway',
+  operating_system: 'Operating system',
+  no_system_information: 'No system information has been collected for this device.',
+  publisher: 'Publisher',
 };
 
 export default lang;

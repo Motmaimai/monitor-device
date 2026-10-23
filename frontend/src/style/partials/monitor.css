@@ -708,3 +708,231 @@ button.md-stat:focus-visible {
     padding-left: 56px;
   }
 }
+
+/* ---------- system information ---------- */
+
+.sysinfo {
+  min-width: 0;
+}
+
+.sysinfo-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  background: var(--md-surface);
+  border: 1px solid var(--md-border);
+  border-radius: 8px;
+}
+
+.sysinfo-identity__main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sysinfo-identity__icon {
+  font-size: 24px;
+  color: var(--md-primary);
+  flex: none;
+}
+
+.sysinfo-identity__text {
+  min-width: 0;
+}
+
+.sysinfo-identity__name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--md-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sysinfo-identity__sub {
+  font-size: 12px;
+  color: var(--md-text-secondary);
+}
+
+.sysinfo-identity__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.sysinfo-identity__fact {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 260px;
+}
+
+.sysinfo-identity__fact-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--md-text-tertiary);
+}
+
+.sysinfo-identity__fact-value {
+  font-size: 13px;
+  color: var(--md-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sysinfo-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sysinfo-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.sysinfo-section {
+  background: var(--md-surface);
+  border: 1px solid var(--md-border);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+
+.sysinfo-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--md-border);
+}
+
+.sysinfo-section__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--md-text);
+}
+
+.sysinfo-section__hint {
+  font-size: 12px;
+  color: var(--md-text-tertiary);
+}
+
+.sysinfo-subsection {
+  margin-top: 14px;
+}
+
+.sysinfo-subsection__title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--md-text-secondary);
+  margin-bottom: 8px;
+}
+
+/* labelled key/value grid */
+.sysinfo-specs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px 20px;
+  margin: 0;
+}
+
+.sysinfo-specs__row {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sysinfo-specs__row > dt {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--md-text-tertiary);
+}
+
+.sysinfo-specs__row > dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--md-text);
+  overflow-wrap: anywhere;
+}
+
+/* collection of unit panels (GPU, DIMM, NIC…) */
+.sysinfo-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.sysinfo-panel {
+  border: 1px solid var(--md-border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: var(--md-surface-muted);
+  min-width: 0;
+}
+
+.sysinfo-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sysinfo-panel__title {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--md-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sysinfo-panel .sysinfo-specs {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+/* capacity bar */
+.sysinfo-capacity {
+  margin-bottom: 12px;
+}
+
+.sysinfo-capacity__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.sysinfo-capacity__label {
+  color: var(--md-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sysinfo-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--md-text-secondary);
+  font-size: 13px;
+  background: var(--md-surface);
+  border: 1px dashed var(--md-border);
+  border-radius: 8px;
+}
