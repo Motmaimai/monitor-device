@@ -1,10 +1,11 @@
-import { Tray, Menu, nativeImage } from 'electron'
+import { Tray, Menu, Notification, nativeImage } from 'electron'
 import trayIconAsset from '../../resources/tray-icon.png?asset'
 import type { DynamicStats } from '@shared/ipc'
 
 let tray: Tray | null = null
 
 export interface TrayCallbacks {
+  onShowWindow: () => void
   onToggleWindow: () => void
   onCheckUpdates: () => void
   onQuit: () => void
@@ -18,7 +19,7 @@ export function createTray(cb: TrayCallbacks): Tray {
   tray.setToolTip('SysPeek')
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Show / Hide SysPeek', click: () => cb.onToggleWindow() },
+      { label: 'Open SysPeek', click: () => cb.onShowWindow() },
       { type: 'separator' },
       { label: 'Check for Updates', click: () => cb.onCheckUpdates() },
       { type: 'separator' },
@@ -34,6 +35,14 @@ export function updateTrayStats(stats: DynamicStats): void {
   const memPct = stats.mem.total ? Math.round((stats.mem.used / stats.mem.total) * 100) : 0
   const temp = stats.cpuTemp != null ? ` | ${stats.cpuTemp}°C` : ''
   tray.setToolTip(`SysPeek\nCPU ${stats.cpuLoad}%${temp} | RAM ${memPct}%`)
+}
+
+/** One-off hint after the window is first hidden, so closing doesn't look like quitting. */
+export function showTrayHint(title: string, content: string, icon: string): void {
+  if (!tray) return
+  // Balloons are Windows only; other platforms fall back to a notification.
+  if (process.platform === 'win32') tray.displayBalloon({ title, content, icon })
+  else if (Notification.isSupported()) new Notification({ title, body: content, icon }).show()
 }
 
 export function destroyTray(): void {

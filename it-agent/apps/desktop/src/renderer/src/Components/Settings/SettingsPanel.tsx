@@ -174,8 +174,9 @@ export default function SettingsPanel({
       />
       <Row
         label="Keep running in tray on close"
+        hint="Closing the window hides it; quit from the tray icon menu"
         control={
-          <Switch checked={s?.closeToTray ?? false} onChange={(v) => onChange({ closeToTray: v })} />
+          <Switch checked={s?.closeToTray ?? true} onChange={(v) => onChange({ closeToTray: v })} />
         }
       />
       <Row

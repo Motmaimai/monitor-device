@@ -18,9 +18,9 @@ import { CH, type DynamicStats, type SystemMeta, type AppSettings, type ExportRe
 import { getStatic, getDynamic, getProcesses, isElevated } from './sysinfo'
 import { startCpuClockMonitor, stopCpuClockMonitor } from './cpuclock'
 import { startSensorMonitor, stopSensorMonitor } from './sensors'
-import { getSettings, setSettings, getBounds, setBounds } from './store'
+import { getSettings, setSettings, getBounds, setBounds, getTrayHintShown, setTrayHintShown } from './store'
 import { initUpdater, checkForUpdates, quitAndInstall, getUpdateStatus } from './updater'
-import { createTray, updateTrayStats, destroyTray } from './tray'
+import { createTray, updateTrayStats, destroyTray, showTrayHint, hasTray } from './tray'
 import { buildMenu } from './menu'
 import { relaunchAsAdmin } from './elevate'
 import { autoUpdater } from 'electron-updater';
@@ -30,12 +30,21 @@ import path from 'path';
 const APP_ID = 'com.electron.syspeek'
 const SPLASH_FALLBACK_MS = 15000
 const NOTIFY_DEBOUNCE_MS = 60000
+// Passed by the login item so an auto-start goes straight to the tray.
+const HIDDEN_ARG = '--hidden'
 
 let mainWindow: BrowserWindow | null = null
 let splashWindow: BrowserWindow | null = null
 let pollTimer: NodeJS.Timeout | null = null
 let isQuitting = false
+// False until the window has been shown once with its launch mode applied, so
+// the first open from the tray after a hidden start still maximizes it.
+let hasRevealed = false
+const launchHidden = process.argv.includes(HIDDEN_ARG)
 const lastNotify: Record<string, number> = {}
+// Held until dismissed: a notification that gets garbage collected on Windows
+// silently drops its click handler.
+const activeNotifications = new Set<Notification>()
 
 
 let agentProcess: ReturnType<typeof spawn> | null = null;
@@ -167,8 +176,36 @@ function revealMainWindow(): void {
     mainWindow.maximize()
   }
 
+  hasRevealed = true
   mainWindow.show()
   mainWindow.focus()
+}
+
+/** Brings the main window back from the tray, recreating it if it was closed. */
+function showMainWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createMainWindow()
+    revealMainWindow()
+    return
+  }
+  if (!hasRevealed) {
+    revealMainWindow()
+    return
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+}
+
+function hideToTray(): void {
+  mainWindow?.hide()
+  if (getTrayHintShown()) return
+  setTrayHintShown()
+  showTrayHint(
+    'SysPeek is still running',
+    'It keeps monitoring in the tray. Use Quit SysPeek in the tray menu to exit.',
+    iconAsset
+  )
 }
 
 function createMainWindow(): void {
@@ -203,26 +240,34 @@ function createMainWindow(): void {
     mainWindow.loadFile(rendererFile('index.html'))
   }
 
-  // If the renderer never signals it finished loading data, reveal anyway.
+  // If the renderer never signals it finished loading data, reveal anyway. Only
+  // while the splash is still up: once it is gone the window has either been
+  // shown already or was started hidden, and must not pop back out of the tray.
   setTimeout(() => {
     if (splashWindow) closeSplash()
-    else revealMainWindow()
   }, SPLASH_FALLBACK_MS)
 
   mainWindow.on('maximize', () => persistBounds())
   mainWindow.on('unmaximize', () => persistBounds())
 
   mainWindow.on('minimize', () => {
-    if (getSettings().minimizeToTray) mainWindow?.hide()
+    if (getSettings().minimizeToTray && hasTray()) hideToTray()
   })
 
   mainWindow.on('close', (event) => {
-    if (!isQuitting && getSettings().closeToTray) {
+    // Without a tray icon a hidden window could never be reopened, so it closes.
+    if (!isQuitting && getSettings().closeToTray && hasTray()) {
       event.preventDefault()
-      mainWindow?.hide()
+      hideToTray()
       return
     }
     persistBounds()
+  })
+
+  // Windows log off / shut down: let the window close instead of hiding it,
+  // otherwise the session end waits on an app that refuses to exit.
+  mainWindow.on('session-end', () => {
+    isQuitting = true
   })
 
   mainWindow.on('closed', () => {
@@ -241,17 +286,8 @@ function persistBounds(): void {
 }
 
 function toggleWindow(): void {
-  if (!mainWindow) {
-    createMainWindow()
-    revealMainWindow()
-    return
-  }
-  if (mainWindow.isVisible() && !mainWindow.isMinimized()) mainWindow.hide()
-  else {
-    if (mainWindow.isMinimized()) mainWindow.restore()
-    mainWindow.show()
-    mainWindow.focus()
-  }
+  if (mainWindow && mainWindow.isVisible() && !mainWindow.isMinimized()) mainWindow.hide()
+  else showMainWindow()
 }
 
 /* -------------------------------------------------------------------------- */
@@ -343,7 +379,14 @@ function maybeNotify(stats: DynamicStats): void {
   const fire = (key: string, title: string, body: string): void => {
     if (now - (lastNotify[key] ?? 0) < NOTIFY_DEBOUNCE_MS) return
     lastNotify[key] = now
-    new Notification({ title, body, icon: iconAsset, silent: false }).show()
+    const notification = new Notification({ title, body, icon: iconAsset, silent: false })
+    activeNotifications.add(notification)
+    notification.on('click', () => {
+      activeNotifications.delete(notification)
+      showMainWindow()
+    })
+    notification.on('close', () => activeNotifications.delete(notification))
+    notification.show()
   }
 
   const { thresholds } = settings
@@ -370,7 +413,7 @@ function maybeNotify(stats: DynamicStats): void {
 
 function applyLoginItem(openAtLogin: boolean): void {
   if (process.platform === 'linux') return
-  app.setLoginItemSettings({ openAtLogin })
+  app.setLoginItemSettings({ openAtLogin, args: [HIDDEN_ARG] })
 }
 
 function applySettings(patch: Partial<AppSettings>): AppSettings {
@@ -499,13 +542,9 @@ hardenNavigation()
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore()
-      mainWindow.show()
-      mainWindow.focus()
-    }
-  })
+  // Launching the app again (Start menu, desktop shortcut) while it sits in the
+  // tray opens the existing window rather than a second copy.
+  app.on('second-instance', () => showMainWindow())
 
   app.whenReady().then(async () => {
     app.setAppUserModelId(APP_ID)
@@ -515,7 +554,7 @@ if (!app.requestSingleInstanceLock()) {
     nativeTheme.themeSource = settings.theme
     applyLoginItem(settings.launchAtStartup)
 
-    createSplash()
+    if (!launchHidden) createSplash()
     createMainWindow()
     registerIpc()
     
@@ -523,14 +562,22 @@ if (!app.requestSingleInstanceLock()) {
     
     startAgentService();
 
-    createTray({
-      onToggleWindow: () => toggleWindow(),
-      onCheckUpdates: () => checkForUpdates(),
-      onQuit: () => {
-        isQuitting = true
-        app.quit()
-      }
-    })
+    try {
+      createTray({
+        onShowWindow: () => showMainWindow(),
+        onToggleWindow: () => toggleWindow(),
+        onCheckUpdates: () => checkForUpdates(),
+        onQuit: () => {
+          isQuitting = true
+          app.quit()
+        }
+      })
+    } catch (err) {
+      // No tray (e.g. a Linux desktop without a status area): closing the
+      // window then quits as usual, see the close handler.
+      console.error('Tray unavailable:', err)
+      if (launchHidden) showMainWindow()
+    }
 
     if (mainWindow) {
       buildMenu(mainWindow, {
@@ -552,7 +599,7 @@ if (!app.requestSingleInstanceLock()) {
         createMainWindow()
         revealMainWindow()
       } else {
-        mainWindow?.show()
+        showMainWindow()
       }
     })
   })
