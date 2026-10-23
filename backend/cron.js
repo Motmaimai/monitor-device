@@ -18,8 +18,11 @@ const DeviceHistory = mongoose.model('DeviceHistory');
 const SoftwareCheck = mongoose.model('SoftwareCheck');
 const Setting = mongoose.model('Setting');
 
+const { ONLINE_WINDOW_MS } = require('./utils/deviceStatus');
+
 const DEFAULT_TIMEOUT = 2000;
-const OFFLINE_TIMEOUT = 10 * 60 * 1000; // 10 phút
+// Same window the reports use to decide "online", so the flag and the reports agree.
+const OFFLINE_TIMEOUT = ONLINE_WINDOW_MS; // 10 phút
 
 class CronManager {
   constructor() {

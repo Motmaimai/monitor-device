@@ -36,12 +36,12 @@ const summaryTopInstallOffice = async (req, res) => {
       },
       { $unwind: { path: '$partInfo', preserveNullAndEmptyArrays: true } },
       {
-        // Group theo tên Office, đồng thời gom danh sách các device chứa office này
+        // Group theo tên Office, đồng thời gom danh sách các device chứa office này.
+        // $addToSet + $size: a device listing the same product twice still counts once.
         $group: {
           _id: '$office.productName',
-          total: { $sum: 1 },
           devices: {
-            $push: {
+            $addToSet: {
               deviceId: '$_id',
               hostname: '$osInfo.hostname',
               username: '$info.username',
@@ -72,6 +72,7 @@ const summaryTopInstallOffice = async (req, res) => {
           },
         },
       },
+      { $addFields: { total: { $size: '$devices' } } },
       {
         $sort: { total: -1 },
       },
@@ -103,7 +104,6 @@ const summaryTopInstallOffice = async (req, res) => {
       success: false,
       result: null,
       message: error.message,
-      error: error,
     });
   }
 };
