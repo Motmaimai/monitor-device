@@ -140,6 +140,12 @@ router
 router
   .route('/device/software-violations/:deviceId')
   .get(hasPermission('read'), catchErrors(deviceController.softwareViolations));
+router
+  .route('/device/license-software/:deviceId')
+  .post(hasPermission('update'), catchErrors(deviceController.licenseSoftware));
+router
+  .route('/device/unlicense-software/:deviceId')
+  .post(hasPermission('update'), catchErrors(deviceController.unlicenseSoftware));
 // //_________________________________ API for device history _____________________
 router
   .route('/device-history/create')

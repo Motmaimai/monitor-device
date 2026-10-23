@@ -128,7 +128,15 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
 
   const handleSoftwareViolations = (record) => {
     request.get({ entity: `/device/software-violations/${record._id}` }).then((result) => {
-      if (result?.success) modalViolation.open(result.result);
+      if (result?.success) {
+        modalViolation.open({
+          deviceId: record._id,
+          deviceName: record.info?.username || record.primaryMac || record._id,
+          violations: result.result || [],
+          // Cho modal báo lại để bảng cập nhật số liệu vi phạm sau khi duyệt bản quyền.
+          onChanged: load,
+        });
+      }
     });
   };
 

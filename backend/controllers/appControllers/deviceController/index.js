@@ -51,6 +51,8 @@ const startRemote = require('./startRemote');
 const stopRemote = require('./stopRemote');
 
 const softwareViolations = require('./softwareViolations');
+const licenseSoftware = require('./licenseSoftware');
+const unlicenseSoftware = require('./unlicenseSoftware');
 
 methods.systeminformation = systeminformationDevice;
 methods.installedApps = installedAppsDevice;
@@ -103,5 +105,7 @@ methods.stopRemote = stopRemote;
 methods.startRemote = startRemote;
 
 methods.softwareViolations = softwareViolations;
+methods.licenseSoftware = licenseSoftware;
+methods.unlicenseSoftware = unlicenseSoftware;
 
 module.exports = methods;
