@@ -1,10 +1,12 @@
-const { loadSoftwareChecks, normalizeAppName, matchSoftware } = require('@/utils/softwareHelper');
 const mongoose = require('mongoose');
 const Device = mongoose.model('Device');
 const ObjectID = require('mongodb').ObjectId;
+const { getAnnotatedViolations } = require('./softwareViolationService');
 
 /* =========================================
  * API lấy danh sách app vi phạm theo deviceId
+ * Mỗi vi phạm kèm trạng thái bản quyền (isLicensed) để UI biết
+ * máy nào đã được duyệt bản quyền và không cần cảnh báo nữa.
  * ========================================= */
 const softwareViolations = async (req, res) => {
   try {
@@ -18,60 +20,20 @@ const softwareViolations = async (req, res) => {
       });
     }
 
-    /**
-     * 2. Lấy danh sách phần mềm CHỈ CỦA THIẾT BỊ ĐÓ
-     */
-    const pipeline = [
-      {
-        $match: {
-          _id: new ObjectID(deviceId),
-          removed: false,
-        },
-      },
-      { $unwind: '$program' },
-      {
-        $project: {
-          rawName: { $ifNull: ['$program.DisplayName', '$program.appName'] },
-        },
-      },
-    ];
+    // 2. Lấy thiết bị (chỉ các trường cần cho việc tính vi phạm)
+    const device = await Device.findOne({ _id: deviceId, removed: false })
+      .select('program licensedSoftware')
+      .lean();
 
-    const rawApps = await Device.aggregate(pipeline).exec();
-
-    if (!rawApps || rawApps.length === 0) {
+    if (!device) {
       return res.status(404).json({
         success: false,
-        message: 'Device not found or has no programs',
+        message: `Device not found: ${deviceId}`,
       });
     }
 
-    /**
-     * 3. Load software check
-     */
-    const softwareChecks = await loadSoftwareChecks();
-
-    /**
-     * 4. Kiểm tra và lọc app vi phạm của thiết bị
-     */
-    const violations = [];
-
-    for (const item of rawApps) {
-      const canonicalName = normalizeAppName(item.rawName);
-      if (!canonicalName) continue;
-
-      const matched = matchSoftware(canonicalName, softwareChecks);
-      if (!matched) continue; // ❌ không vi phạm
-
-      // Tránh trùng lặp nếu thiết bị có nhiều entry trùng tên app
-      const isExist = violations.some((v) => v.appName === canonicalName);
-      if (!isExist) {
-        violations.push({
-          appName: canonicalName,
-          identify: matched.identify,
-          levelViolation: matched.levelViolation,
-        });
-      }
-    }
+    // 3. Tính vi phạm + gắn trạng thái bản quyền
+    const { violations } = await getAnnotatedViolations(device);
 
     return res.status(200).json({
       success: true,

@@ -93,8 +93,66 @@ function matchSoftware(appName, softwareChecks) {
   return null;
 }
 
+/**
+ * Tính danh sách app vi phạm (đã khử trùng lặp) của MỘT thiết bị
+ * từ mảng program đã lưu. Dùng chung cho API liệt kê vi phạm và cho
+ * việc tính lại cờ softwareInfringement khi cấp/thu hồi bản quyền.
+ */
+function computeDeviceViolations(programs, softwareChecks) {
+  const list = Array.isArray(programs) ? programs : [];
+  const violations = [];
+
+  for (const program of list) {
+    const rawName = program?.DisplayName ?? program?.appName;
+    const canonicalName = normalizeAppName(rawName || '');
+    if (!canonicalName) continue;
+
+    const matched = matchSoftware(canonicalName, softwareChecks);
+    if (!matched) continue;
+
+    // Tránh trùng lặp nếu thiết bị có nhiều entry trùng tên app
+    if (violations.some((v) => v.appName === canonicalName)) continue;
+
+    violations.push({
+      appName: canonicalName,
+      identify: matched.identify,
+      levelViolation: matched.levelViolation,
+    });
+  }
+
+  return violations;
+}
+
+/**
+ * Gắn trạng thái bản quyền vào từng vi phạm dựa trên danh sách
+ * licensedSoftware của thiết bị. So khớp theo `identify` (không phân biệt hoa/thường).
+ */
+function annotateViolations(violations, licensedSoftware = []) {
+  const byIdentify = new Map();
+  for (const entry of licensedSoftware || []) {
+    if (entry?.identify) byIdentify.set(String(entry.identify).toLowerCase(), entry);
+  }
+
+  return violations.map((v) => {
+    const licensed = v.identify ? byIdentify.get(String(v.identify).toLowerCase()) : undefined;
+    return {
+      ...v,
+      isLicensed: Boolean(licensed),
+      license: licensed
+        ? {
+            note: licensed.note || '',
+            approvedBy: licensed.approvedBy || '',
+            approvedAt: licensed.approvedAt || null,
+          }
+        : null,
+    };
+  });
+}
+
 module.exports = {
   normalizeAppName,
   loadSoftwareChecks,
   matchSoftware,
+  computeDeviceViolations,
+  annotateViolations,
 };

@@ -194,6 +194,32 @@ const deviceSchema = new mongoose.Schema({
       default: false,
     },
   },
+  // Phần mềm trong blacklist nhưng đã được duyệt bản quyền RIÊNG cho thiết bị này,
+  // nên không còn tính là vi phạm. So khớp với SoftwareCheck theo `identify`.
+  licensedSoftware: [
+    {
+      identify: {
+        type: String,
+        trim: true,
+      },
+      appName: {
+        type: String,
+        trim: true,
+      },
+      note: {
+        type: String,
+        trim: true,
+      },
+      approvedBy: {
+        type: String,
+        trim: true,
+      },
+      approvedAt: {
+        type: Date,
+        default: Date.now,
+      },
+    },
+  ],
   latestInfo: {
     type: Object,
   },
