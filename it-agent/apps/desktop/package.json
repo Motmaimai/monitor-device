@@ -1,5 +1,5 @@
 {
-  "name": "syspeek-systeminfo-viewer",
+  "name": "it-team-tracking-tool",
   "version": "2.0.0",
   "author": {
     "name": "Muhammad Sheharyar Butt",
@@ -72,8 +72,8 @@
     "vite": "^7.3.6"
   },
   "build": {
-    "appId": "com.itagent.systeminfo",
-    "productName": "ITAgentSystem",
+    "appId": "com.electron.tracking.tool",
+    "productName": "ITTeamTrackingTool",
     "directories": {
       "output": "release"
     },
