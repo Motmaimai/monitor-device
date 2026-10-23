@@ -69,16 +69,14 @@ appImage:
 # anything is uploaded, so a purely local build still produces the exact file
 # the auto updater needs.
 publish:
-  provider: github
-  owner: shehari007
-  repo: SysPeek-hwinfo-react-electron-app
-  # Draft, so a release is assembled before anyone can see it. electron-updater
-  # asks GitHub for the latest published release and drafts are not in that
-  # answer, so nothing updates until you press Publish yourself. With the old
-  # `release` value each upload went live immediately, which on a partially
-  # uploaded release means clients read a manifest pointing at an installer that
-  # is not there yet.
-  releaseType: draft
+  # Self-hosted generic update server. electron-updater fetches
+  # <url>/latest.yml, reads the version, then downloads the installer named
+  # there from the same <url> and verifies its sha512 against the manifest.
+  # This must match the `build.publish` block in package.json and the dev
+  # config in dev-app-update.yml, so that whichever config electron-builder
+  # resolves, the generated app-update.yml points at the same server.
+  provider: generic
+  url: http://100.100.155.248:8000/updates/
 npmRebuild: false
 electronLanguages:
   - en-US

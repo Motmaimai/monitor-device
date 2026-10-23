@@ -32,7 +32,6 @@ import {
   lockWorkstation
 } from './agent'
 import { relaunchAsAdmin } from './elevate'
-import { autoUpdater } from 'electron-updater';
 import { spawn } from 'child_process';
 import path from 'path';
 
@@ -94,45 +93,6 @@ function showAgentNotification(title: string, body: string): void {
   notification.on('close', () => agentNotifications.delete(notification))
   notification.show()
 }
-
-/* -------------------------------------------------------------------------- */
-/* Update                                                                       */
-/* -------------------------------------------------------------------------- */
-
-let isQuittingForUpdate = false;
-
-const checkForUpdatesSilent = () => {
-  autoUpdater.autoDownload = true;     
-  autoUpdater.autoInstallOnAppQuit = true; 
-
-  autoUpdater.checkForUpdates();
-
-  autoUpdater.on("update-available", (info) => {
-    if (mainWindow) {
-      mainWindow.webContents.send('update-status', { status: 'available', info });
-    }
-  });
-
-  autoUpdater.on("update-not-available", () => {
-    if (mainWindow) {
-      mainWindow.webContents.send('update-status', { status: 'latest' });
-    }
-  });
-
-  autoUpdater.on("update-downloaded", async (info) => {
-    if (mainWindow) {
-      mainWindow.webContents.send('update-status', { status: 'downloaded', info });
-    }
-    setTimeout(() => {
-      isQuittingForUpdate = true;
-      autoUpdater.quitAndInstall(true, true);
-    }, 3000);
-  });
-
-  autoUpdater.on("error", (err) => {
-    console.error("❌ Lỗi auto update:", err == null ? "unknown" : err.message);
-  });
-};
 
 /* -------------------------------------------------------------------------- */
 /* Paths                                                                       */
@@ -591,8 +551,6 @@ if (!app.requestSingleInstanceLock()) {
     if (!launchHidden) createSplash()
     createMainWindow()
     registerIpc()
-    
-    checkForUpdatesSilent();
 
     startDevAgent();
     startAgentEvents({
