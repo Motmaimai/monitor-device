@@ -41,7 +41,7 @@ function SensorHint(): React.JSX.Element {
       <InfoCircleOutlined />
       <span>
         Temperatures, fan speeds and power are not available from a base sensor. Run
-        LibreHardwareMonitor, or relaunch SysPeek as administrator, to read them.
+        LibreHardwareMonitor, or relaunch ITTracking Tool as administrator, to read them.
       </span>
     </div>
   )

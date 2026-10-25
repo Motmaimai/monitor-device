@@ -94,7 +94,7 @@ const SECTION_META: Record<string, { title: string; icon: React.ReactNode }> = {
   bluetooth: { title: 'Bluetooth', icon: <SettingOutlined /> },
   printers: { title: 'Printers', icon: <PrinterOutlined /> },
   usb: { title: 'USB Devices', icon: <UsbOutlined /> },
-  about: { title: 'About SysPeek', icon: <QuestionCircleOutlined /> }
+  about: { title: 'About ITTracking Tool', icon: <QuestionCircleOutlined /> }
 }
 
 function AppShell(): React.JSX.Element {
@@ -267,7 +267,7 @@ function AppShell(): React.JSX.Element {
           </Sider>
           <Layout className="main-layout">
             <Topbar
-              title={SECTION_META[selectedKey]?.title ?? 'SysPeek'}
+              title={SECTION_META[selectedKey]?.title ?? 'ITTracking Tool'}
               icon={SECTION_META[selectedKey]?.icon}
               onExport={() => sysapi.exportReport()}
               onSettings={() => setSettingsOpen(true)}

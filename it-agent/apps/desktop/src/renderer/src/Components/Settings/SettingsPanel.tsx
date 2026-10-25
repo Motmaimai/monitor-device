@@ -149,7 +149,7 @@ export default function SettingsPanel({
       </Title>
       <Row
         label="Open at launch"
-        hint="How the window appears when SysPeek starts"
+        hint="How the window appears when ITTracking Tool starts"
         control={
           <Select
             style={{ width: 150 }}
@@ -272,7 +272,7 @@ export default function SettingsPanel({
           <Divider />
           <div className="settings-meta">
             <Text type="secondary">
-              SysPeek v{meta.appVersion} • Electron {meta.electronVersion} • Node {meta.nodeVersion}
+              ITTracking Tool v{meta.appVersion} • Electron {meta.electronVersion} • Node {meta.nodeVersion}
             </Text>
           </div>
         </>
