@@ -190,7 +190,7 @@ export const lockSetting = async (): Promise<void> => {
   runReg(['add', SYSTEM_KEY, '/v', 'DisableRegistryTools', '/t', 'REG_DWORD', '/d', '2', '/f']);
   runReg(['add', NETWORK_POLICY_KEY, '/v', 'NoNetConnections', '/t', 'REG_DWORD', '/d', '1', '/f']);
 
-  settingWatcher = settingWatcher || setInterval(scanSetting, 500);
+  settingWatcher = settingWatcher || setInterval(scanSetting, 10*60*1000);
   writeConfig({ lockSetting: true });
 };
 
@@ -246,7 +246,7 @@ export const unlockBluetooth = (): void => {
 
 export const enableInstallBlock = async (): Promise<void> => {
   runReg(['add', REGISTRY_INSTALL_KEY, '/v', 'DisableMSI', '/t', 'REG_DWORD', '/d', '2', '/f']);
-  exeWatcher = exeWatcher || setInterval(scanProcesses, 1500);
+  exeWatcher = exeWatcher || setInterval(scanProcesses, 10*60*1000);
   writeConfig({ lockInstall: true });
 };
 
@@ -260,7 +260,7 @@ export const disableInstallBlock = async (): Promise<void> => {
 };
 
 export const startBlockTaskManager = async (): Promise<void> => {
-  taskMgrWatcher = taskMgrWatcher || setInterval(scanTaskManager, 800);
+  taskMgrWatcher = taskMgrWatcher || setInterval(scanTaskManager, 10*60*1000);
   writeConfig({ lockTaskMgr: true });
 };
 
