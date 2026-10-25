@@ -27,9 +27,9 @@ export default function Brand({ collapsed, meta }: BrandProps): React.JSX.Elemen
   if (collapsed) {
     return (
       <div className="brand brand-collapsed">
-        <Tooltip title={`SysPeek v${version} · ${arch}`} placement="right">
+        <Tooltip title={`ITTracking Tool v${version} · ${arch}`} placement="right">
           <div className="brand-logo">
-            <img src="logo192.png" height={34} width={34} alt="SysPeek" />
+            <img src="logo192.png" height={34} width={34} alt="ITTracking Tool" />
           </div>
         </Tooltip>
       </div>
@@ -39,11 +39,11 @@ export default function Brand({ collapsed, meta }: BrandProps): React.JSX.Elemen
   return (
     <div className="brand">
       <div className="brand-logo">
-        <img src="logo192.png" height={38} width={38} alt="SysPeek" />
+        <img src="logo192.png" height={38} width={38} alt="ITTracking Tool" />
       </div>
       <div className="brand-info">
         <span className="brand-name">
-          SysPeek
+          ITTracking Tool
           {meta?.isElevated && (
             <Tooltip title="Running with elevated privileges">
               <SafetyCertificateFilled className="brand-elevated-icon" />

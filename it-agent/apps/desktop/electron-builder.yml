@@ -1,5 +1,5 @@
 appId: com.electron.syspeek
-productName: SysPeek
+productName: ITTracking Tool
 copyright: Copyright (c) 2026 Muhammad Sheharyar Butt
 directories:
   buildResources: build
@@ -39,8 +39,8 @@ nsis:
   # the name so that adding an arm64 target later does not collide with the
   # existing x64 installer.
   artifactName: ${productName}-${version}-${arch}-setup.${ext}
-  shortcutName: SysPeek
-  uninstallDisplayName: SysPeek ${version}
+  shortcutName: ITTracking Tool
+  uninstallDisplayName: ITTracking Tool ${version}
   deleteAppDataOnUninstall: false
 mac:
   target:

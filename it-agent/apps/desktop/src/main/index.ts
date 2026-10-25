@@ -187,8 +187,8 @@ function hideToTray(): void {
   if (getTrayHintShown()) return
   setTrayHintShown()
   showTrayHint(
-    'SysPeek is still running',
-    'It keeps monitoring in the tray. Use Quit SysPeek in the tray menu to exit.',
+    'ITTracking Tool is still running',
+    'It keeps monitoring in the tray. Use Quit ITTracking Tool in the tray menu to exit.',
     iconAsset
   )
 }
@@ -206,7 +206,7 @@ function createMainWindow(): void {
     show: false,
     backgroundColor: '#0b1220',
     autoHideMenuBar: true,
-    title: `SysPeek ${app.getVersion()}`,
+    title: `ITTracking Tool ${app.getVersion()}`,
     icon: iconAsset,
     webPreferences: {
       preload: resolvePreload(),
@@ -427,7 +427,7 @@ async function buildMeta(): Promise<SystemMeta> {
   return {
     platform: process.platform,
     arch: process.arch,
-    appName: 'SysPeek',
+    appName: 'ITTracking Tool',
     appVersion: app.getVersion(),
     electronVersion: process.versions.electron,
     nodeVersion: process.versions.node,
@@ -442,8 +442,8 @@ async function exportReport(): Promise<ExportResult> {
   if (!mainWindow) return { ok: false, error: 'no-window' }
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
   const result = await dialog.showSaveDialog(mainWindow, {
-    title: 'Export SysPeek Report',
-    defaultPath: `syspeek-report-${stamp}.json`,
+    title: 'Export ITTracking Tool Report',
+    defaultPath: `ittracking-tool-report-${stamp}.json`,
     filters: [{ name: 'JSON Report', extensions: ['json'] }]
   })
   if (result.canceled || !result.filePath) return { ok: false, canceled: true }

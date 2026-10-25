@@ -48,7 +48,7 @@ export default function StatusBar({ meta, staticInfo }: StatusBarProps): React.J
   return (
     <div className="statusbar">
       <div className="statusbar-group">
-        <span className="statusbar-brand">SysPeek</span>
+        <span className="statusbar-brand">ITTracking Tool</span>
         <span className="statusbar-tag statusbar-tag-accent">v{meta?.appVersion ?? '2.0.0'}</span>
         {meta?.arch && <span className="statusbar-tag">{meta.arch}</span>}
         {meta?.isElevated ? (

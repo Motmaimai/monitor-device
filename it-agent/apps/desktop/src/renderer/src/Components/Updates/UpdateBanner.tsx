@@ -81,7 +81,7 @@ export default function UpdateBanner(): React.JSX.Element | null {
         type="success"
         showIcon
         message={`Update ${label} is ready to install`}
-        description="Restart SysPeek to apply the latest version."
+        description="Restart ITTracking Tool to apply the latest version."
         action={
           <Button
             size="small"

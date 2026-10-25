@@ -16,14 +16,14 @@ export function createTray(cb: TrayCallbacks): Tray {
   if (process.platform === 'darwin') image.setTemplateImage(true)
 
   tray = new Tray(image)
-  tray.setToolTip('SysPeek')
+  tray.setToolTip('ITTracking Tool')
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Open SysPeek', click: () => cb.onShowWindow() },
+      { label: 'Open ITTracking Tool', click: () => cb.onShowWindow() },
       { type: 'separator' },
       { label: 'Check for Updates', click: () => cb.onCheckUpdates() },
       { type: 'separator' },
-      { label: 'Quit SysPeek', click: () => cb.onQuit() }
+      { label: 'Quit ITTracking Tool', click: () => cb.onQuit() }
     ])
   )
   tray.on('click', () => cb.onToggleWindow())
@@ -34,7 +34,7 @@ export function updateTrayStats(stats: DynamicStats): void {
   if (!tray) return
   const memPct = stats.mem.total ? Math.round((stats.mem.used / stats.mem.total) * 100) : 0
   const temp = stats.cpuTemp != null ? ` | ${stats.cpuTemp}°C` : ''
-  tray.setToolTip(`SysPeek\nCPU ${stats.cpuLoad}%${temp} | RAM ${memPct}%`)
+  tray.setToolTip(`ITTracking Tool\nCPU ${stats.cpuLoad}%${temp} | RAM ${memPct}%`)
 }
 
 /** One-off hint after the window is first hidden, so closing doesn't look like quitting. */

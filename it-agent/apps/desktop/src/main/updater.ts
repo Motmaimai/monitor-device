@@ -18,7 +18,7 @@ const RELEASE_PAGE =
  * macOS is told about updates but does not apply them.
  *
  * Squirrel, which is what Electron uses to swap the application bundle, refuses
- * to touch a build that is not signed with an Apple Developer ID. SysPeek ships
+ * to touch a build that is not signed with an Apple Developer ID. ITTracking Tool ships
  * unsigned: `electron-builder.yml` sets `hardenedRuntime: true` with
  * `notarize: false` and there is no certificate. Downloading anyway would pull
  * the whole zip and then fail at the last step, which looks like a broken app

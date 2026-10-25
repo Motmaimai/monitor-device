@@ -57,7 +57,7 @@ export default function About({ meta }: { meta: SystemMeta | null }): React.JSX.
             <div style={{ textAlign: 'center', marginBottom: 24 }}>
               <img
                 src="logo192.png"
-                alt="SysPeek"
+                alt="ITTracking Tool"
                 style={{
                   width: 80,
                   height: 80,
@@ -66,7 +66,7 @@ export default function About({ meta }: { meta: SystemMeta | null }): React.JSX.
                 }}
               />
               <Title level={2} style={{ margin: 0, color: 'var(--ds-ink)' }}>
-                SysPeek
+                ITTracking Tool
               </Title>
               <Space size={8} style={{ marginTop: 8 }}>
                 <Tag color="blue">v{meta?.appVersion ?? '2.0.0'}</Tag>
@@ -202,7 +202,7 @@ export default function About({ meta }: { meta: SystemMeta | null }): React.JSX.
                 Muhammad Sheharyar Butt
               </Title>
               <Paragraph style={{ color: 'var(--ds-ink-3)', marginTop: 16, marginBottom: 0 }}>
-                © {new Date().getFullYear()} SysPeek. Released under the MIT License.
+                © {new Date().getFullYear()} ITTracking Tool. Released under the MIT License.
               </Paragraph>
             </div>
           </Card>

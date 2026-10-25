@@ -2,7 +2,7 @@ import { app } from 'electron'
 import { spawn } from 'node:child_process'
 
 /**
- * SysPeek runs as a normal (asInvoker) process so that auto update keeps working.
+ * ITTracking Tool runs as a normal (asInvoker) process so that auto update keeps working.
  * Elevation is opt in: this relaunches the app with a UAC prompt on Windows so
  * that systeminformation can read the extra fields that require admin rights
  * (SMART data, some temperatures, per process details). On macOS and Linux the
