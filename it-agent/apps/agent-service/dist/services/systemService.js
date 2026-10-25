@@ -174,7 +174,7 @@ const lockSetting = async () => {
     runReg(['add', EXPLORER_KEY, '/v', 'NoAddRemovePrograms', '/t', 'REG_DWORD', '/d', '1', '/f']);
     runReg(['add', SYSTEM_KEY, '/v', 'DisableRegistryTools', '/t', 'REG_DWORD', '/d', '2', '/f']);
     runReg(['add', NETWORK_POLICY_KEY, '/v', 'NoNetConnections', '/t', 'REG_DWORD', '/d', '1', '/f']);
-    settingWatcher = settingWatcher || setInterval(scanSetting, 500);
+    settingWatcher = settingWatcher || setInterval(scanSetting, 10 * 60 * 1000);
     (0, agentConfig_1.writeConfig)({ lockSetting: true });
 };
 exports.lockSetting = lockSetting;
@@ -228,7 +228,7 @@ const unlockBluetooth = () => {
 exports.unlockBluetooth = unlockBluetooth;
 const enableInstallBlock = async () => {
     runReg(['add', REGISTRY_INSTALL_KEY, '/v', 'DisableMSI', '/t', 'REG_DWORD', '/d', '2', '/f']);
-    exeWatcher = exeWatcher || setInterval(scanProcesses, 1500);
+    exeWatcher = exeWatcher || setInterval(scanProcesses, 10 * 60 * 1000);
     (0, agentConfig_1.writeConfig)({ lockInstall: true });
 };
 exports.enableInstallBlock = enableInstallBlock;
@@ -242,7 +242,7 @@ const disableInstallBlock = async () => {
 };
 exports.disableInstallBlock = disableInstallBlock;
 const startBlockTaskManager = async () => {
-    taskMgrWatcher = taskMgrWatcher || setInterval(scanTaskManager, 800);
+    taskMgrWatcher = taskMgrWatcher || setInterval(scanTaskManager, 10 * 60 * 1000);
     (0, agentConfig_1.writeConfig)({ lockTaskMgr: true });
 };
 exports.startBlockTaskManager = startBlockTaskManager;

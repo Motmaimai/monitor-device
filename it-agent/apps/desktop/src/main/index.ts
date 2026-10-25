@@ -339,7 +339,7 @@ function startPolling(intervalMs: number): void {
       const stats = await getDynamic()
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(CH.statsUpdate, stats)
       updateTrayStats(stats)
-      maybeNotify(stats)
+      // maybeNotify(stats)
     } catch {
       /* transient sensor read errors are ignored */
     } finally {
