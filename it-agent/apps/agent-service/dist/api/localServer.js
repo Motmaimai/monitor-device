@@ -149,6 +149,11 @@ function createLocalServer() {
             ? 'Recovered registration from the server'
             : 'Recovered from the server, but the local configuration could not be saved', { found: true, saved, mac, ...recovered });
     }));
+    // Desktop pulls the currently-plugged unauthorized USB storage devices and shows the
+    // prompt. This is the reliable path: it does not depend on the SSE push being delivered.
+    app.get('/usb/scan', (0, access_1.allow)('local'), (_req, res) => {
+        ok(res, 'Unauthorized USB devices', { devices: (0, usbService_1.listUnauthorized)() });
+    });
     // Desktop → agent: the user pressed "send request" on the USB prompt. Forwarded to
     // the backend scoped to this machine; this NEVER grants access (stays pending).
     app.post('/usb/request', (0, access_1.allow)('local'), (0, apiHelper_1.asyncHandler)(async (req, res) => {

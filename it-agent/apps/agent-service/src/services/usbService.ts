@@ -98,7 +98,16 @@ export function decide(policies: UsbPolicy[], usbId: string): 'allow' | 'block' 
 const PS_WATCH = `
 $ErrorActionPreference='SilentlyContinue'
 function Emit {
-  $disks = Get-CimInstance Win32_DiskDrive | Where-Object { $_.InterfaceType -eq 'USB' }
+  # USB-attached storage, caught three ways so external enclosures / UASP "BOX" drives
+  # (which can enumerate as SCSI, not plain USB) are included — but still ONLY disks,
+  # never input or other device classes:
+  #  - InterfaceType = USB (classic flash drives)
+  #  - PNPDeviceID under USBSTOR (USB mass storage class)
+  #  - the disk's Get-Disk BusType is USB (covers UASP / SATA-over-USB enclosures)
+  $usbNums = @(Get-Disk -ErrorAction SilentlyContinue | Where-Object { $_.BusType -eq 'USB' } | Select-Object -ExpandProperty Number)
+  $disks = Get-CimInstance Win32_DiskDrive | Where-Object {
+    $_.InterfaceType -eq 'USB' -or $_.PNPDeviceID -like 'USBSTOR*' -or ($usbNums -contains $_.Index)
+  }
   $out = @()
   foreach ($d in $disks) {
     $pnp = Get-PnpDevice -InstanceId $d.PNPDeviceID -ErrorAction SilentlyContinue
@@ -128,6 +137,22 @@ let stopped = true;
 const known = new Set<string>(); // usbIds prompted/checked this connection (dedupe)
 const inFlight = new Set<string>(); // usbIds currently being processed (single-flight)
 const lastDecision = new Map<string, 'allow' | 'block'>(); // last decision we actually enforced
+
+export interface UnauthorizedUsb {
+  usbId: string;
+  name: string;
+  manufacturer?: string;
+  serial?: string;
+  computer?: string;
+}
+// Storage devices that are currently plugged in AND not allowed. The desktop pulls
+// this (GET /usb/scan) on a timer and shows the prompt, so a prompt appears even if
+// the SSE push does not reach the desktop. Kept in sync with what is actually present.
+const currentUnauthorized = new Map<string, UnauthorizedUsb>();
+
+export function listUnauthorized(): UnauthorizedUsb[] {
+  return Array.from(currentUnauthorized.values());
+}
 
 type Handlers = { computerName: string };
 
@@ -246,6 +271,7 @@ async function handleDevice(device: string, d: UsbDevice, handlers: Handlers): P
     // this machine is not registered yet, stays blocked and is not sent to the server.
     if (!d.serial || d.vendorId == null || d.productId == null || !device) {
       await applyDecision(device, d, usbId, 'block');
+      markUnauthorized(usbId, d, handlers, true);
       promptOnce(usbId, d, handlers);
       return;
     }
@@ -275,9 +301,25 @@ async function handleDevice(device: string, d: UsbDevice, handlers: Handlers): P
     }
 
     await applyDecision(device, d, usbId, allowed ? 'allow' : 'block');
+    markUnauthorized(usbId, d, handlers, !allowed);
     if (!allowed) promptOnce(usbId, d, handlers);
   } finally {
     inFlight.delete(usbId);
+  }
+}
+
+/** Keep the pull cache in sync with the current block/allow state of a present device. */
+function markUnauthorized(usbId: string, d: UsbDevice, handlers: Handlers, unauthorized: boolean): void {
+  if (unauthorized) {
+    currentUnauthorized.set(usbId, {
+      usbId,
+      name: d.name,
+      manufacturer: d.manufacturer,
+      serial: d.serial || '',
+      computer: handlers.computerName,
+    });
+  } else {
+    currentUnauthorized.delete(usbId);
   }
 }
 
@@ -300,6 +342,10 @@ function onSnapshot(json: string, device: string, handlers: Handlers): void {
     devices.push(d);
   }
 
+  // Visibility for diagnosing "no prompt": shows whether the WMI enumeration actually
+  // returns USB storage devices on this machine.
+  log.info('usb.snapshot', { rawCount: raws.length, storageCount: devices.length, registered: !!device });
+
   // A device that is gone (unplugged) is forgotten, so re-plugging it is a fresh
   // connection that prompts again and is re-evaluated from scratch.
   for (const usbId of Array.from(known)) {
@@ -307,6 +353,9 @@ function onSnapshot(json: string, device: string, handlers: Handlers): void {
       known.delete(usbId);
       lastDecision.delete(usbId);
     }
+  }
+  for (const usbId of Array.from(currentUnauthorized.keys())) {
+    if (!present.has(usbId)) currentUnauthorized.delete(usbId);
   }
 
   for (const d of devices) void handleDevice(device, d, handlers);
@@ -367,6 +416,7 @@ export function stopUsbService(): void {
   known.clear();
   inFlight.clear();
   lastDecision.clear();
+  currentUnauthorized.clear();
 }
 
 /**

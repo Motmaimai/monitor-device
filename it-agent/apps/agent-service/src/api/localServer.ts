@@ -17,7 +17,7 @@ import {
 import { executeCmd } from '../utils/cmdExecutor';
 import { apiGet, apiPost, asyncHandler, notifyUser, ValidationError } from '../utils/apiHelper';
 import { backendState } from '../services/backgroundService';
-import { submitUsbRequest } from '../services/usbService';
+import { submitUsbRequest, listUnauthorized } from '../services/usbService';
 import { allow, rejectBrowserRequests, normalizeAddress } from './access';
 import { subscribe, publish, subscriberCount } from './events';
 import { AGENT_VERSION, PROTOCOL_VERSION } from '../version';
@@ -177,6 +177,12 @@ export function createLocalServer() {
       { found: true, saved, mac, ...recovered }
     );
   }));
+
+  // Desktop pulls the currently-plugged unauthorized USB storage devices and shows the
+  // prompt. This is the reliable path: it does not depend on the SSE push being delivered.
+  app.get('/usb/scan', allow('local'), (_req, res) => {
+    ok(res, 'Unauthorized USB devices', { devices: listUnauthorized() });
+  });
 
   // Desktop → agent: the user pressed "send request" on the USB prompt. Forwarded to
   // the backend scoped to this machine; this NEVER grants access (stays pending).
