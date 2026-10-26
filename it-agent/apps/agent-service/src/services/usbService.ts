@@ -98,26 +98,24 @@ export function decide(policies: UsbPolicy[], usbId: string): 'allow' | 'block' 
 const PS_WATCH = `
 $ErrorActionPreference='SilentlyContinue'
 function Emit {
-  # USB-attached storage, caught three ways so external enclosures / UASP "BOX" drives
-  # (which can enumerate as SCSI, not plain USB) are included — but still ONLY disks,
-  # never input or other device classes:
-  #  - InterfaceType = USB (classic flash drives)
-  #  - PNPDeviceID under USBSTOR (USB mass storage class)
-  #  - the disk's Get-Disk BusType is USB (covers UASP / SATA-over-USB enclosures)
-  $usbNums = @(Get-Disk -ErrorAction SilentlyContinue | Where-Object { $_.BusType -eq 'USB' } | Select-Object -ExpandProperty Number)
-  $disks = Get-CimInstance Win32_DiskDrive | Where-Object {
-    $_.InterfaceType -eq 'USB' -or $_.PNPDeviceID -like 'USBSTOR*' -or ($usbNums -contains $_.Index)
-  }
+  # Detect USB MASS STORAGE at the USB DEVICE layer, not the disk layer: a device whose
+  # USB compatible id is Class_08 (mass storage). This is visible even when storage is
+  # blocked and the device never becomes a mounted disk (which is exactly the case here —
+  # a Win32_DiskDrive query returns nothing for a blocked device). Storage class only, so
+  # keyboards/mice (HID, Class_03), webcams, NICs, hubs etc. are never matched.
   $out = @()
-  foreach ($d in $disks) {
-    $pnp = Get-PnpDevice -InstanceId $d.PNPDeviceID -ErrorAction SilentlyContinue
-    $parent = (Get-PnpDeviceProperty -InstanceId $d.PNPDeviceID -KeyName 'DEVPKEY_Device_Parent' -ErrorAction SilentlyContinue).Data
+  $devs = Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'USB\\VID_*' }
+  foreach ($d in $devs) {
+    $compat = (Get-PnpDeviceProperty -InstanceId $d.InstanceId -KeyName 'DEVPKEY_Device_CompatibleIds' -ErrorAction SilentlyContinue).Data
+    $isStorage = $false
+    if ($compat) { foreach ($c in $compat) { if ("$c" -like 'USB\\Class_08*') { $isStorage = $true } } }
+    if (-not $isStorage) { continue }
     $out += [ordered]@{
-      instanceId = $d.PNPDeviceID
-      parentId   = "$parent"
-      name       = "$($d.Model)"
+      instanceId = $d.InstanceId
+      parentId   = $d.InstanceId
+      name       = "$($d.FriendlyName)"
       manufacturer = "$($d.Manufacturer)"
-      pnpClass   = "$($pnp.Class)"
+      pnpClass   = 'USBSTOR'
     }
   }
   (@{ devices = @($out) } | ConvertTo-Json -Compress -Depth 5)

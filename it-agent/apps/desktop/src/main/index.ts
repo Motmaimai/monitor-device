@@ -60,7 +60,11 @@ let isQuitting = false
 // False until the window has been shown once with its launch mode applied, so
 // the first open from the tray after a hidden start still maximizes it.
 let hasRevealed = false
-const launchHidden = process.argv.includes(HIDDEN_ARG)
+// The app starts hidden in the system tray by default (whether launched by the login item,
+// which passes --hidden, or manually). The window appears only when the user opens it from
+// the tray (click / double-click / "Open") or relaunches the app. Pass --show to start with
+// the window visible (useful for development). HIDDEN_ARG is kept for the login item.
+const launchHidden = !process.argv.includes('--show')
 const lastNotify: Record<string, number> = {}
 // Held until dismissed: a notification that gets garbage collected on Windows
 // silently drops its click handler.
