@@ -120,21 +120,27 @@ function handleUsbUnauthorized(info: UsbUnauthorizedInfo): void {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(CH.usbPrompt, info)
   }
 
+  // Make the prompt actually visible: bring the window to the front (creating it if the
+  // app was sitting in the tray), otherwise the modal would render into a hidden window
+  // and the user would never see it. Deduped per usbId, so this is at most once per device.
+  showMainWindow()
+  // Immediately (window already open) and again after the renderer has had time to mount
+  // and subscribe (window just created from the tray).
+  sendPrompt()
+  setTimeout(sendPrompt, 600)
+
   if (Notification.isSupported()) {
-    const body = `${info.name}${info.manufacturer ? ` · ${info.manufacturer}` : ''}\nThiết bị bị chặn. Bấm để gửi yêu cầu sử dụng.`
+    const body = `${info.name}${info.manufacturer ? ` · ${info.manufacturer}` : ''}\nThiết bị bị chặn. Mở ứng dụng để gửi yêu cầu sử dụng.`
     const notification = new Notification({ title: 'Thiết bị USB chưa được cấp quyền', body, icon: iconAsset })
     agentNotifications.add(notification)
     notification.on('click', () => {
       agentNotifications.delete(notification)
       showMainWindow()
-      // Give the renderer a moment if it was just created from the tray.
       setTimeout(sendPrompt, 400)
     })
     notification.on('close', () => agentNotifications.delete(notification))
     notification.show()
   }
-  // Also push immediately in case a window is already open.
-  sendPrompt()
 }
 
 /* -------------------------------------------------------------------------- */

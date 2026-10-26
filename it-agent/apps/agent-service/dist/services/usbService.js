@@ -58,8 +58,12 @@ function decide(policies, usbId) {
     return p && p.allow ? 'allow' : 'block';
 }
 /* ----------------------------- Windows I/O (UNVERIFIED) ----------------------------- */
-// Event-driven: subscribe to Win32_DeviceChangeEvent (async WMI notification, not a
-// tight poll) and, on each change, emit the current set of USB storage instances.
+// Event-driven: subscribe to Win32_DeviceChangeEvent (async WMI notification) and
+// re-emit the current USB storage set on each change. A 10 s Wait-Event timeout also
+// re-emits as a safety-net reconcile, so a missed event or a policy change is still
+// picked up without a tight loop. The subscription has NO -Action, otherwise the
+// action would consume the events and Wait-Event would never see them (the bug that
+// stopped hot-plug detection).
 const PS_WATCH = `
 $ErrorActionPreference='SilentlyContinue'
 function Emit {
@@ -76,21 +80,22 @@ function Emit {
       pnpClass   = "$($pnp.Class)"
     }
   }
-  (@{ devices = $out } | ConvertTo-Json -Compress -Depth 5)
+  (@{ devices = @($out) } | ConvertTo-Json -Compress -Depth 5)
   '__USB_END__'
 }
+Register-CimIndicationEvent -Query "SELECT * FROM Win32_DeviceChangeEvent" -SourceIdentifier UsbChange | Out-Null
 Emit
-Register-CimIndicationEvent -Query "SELECT * FROM Win32_DeviceChangeEvent" -Action { } | Out-Null
 while ($true) {
-  Wait-Event -Timeout 3600 | Out-Null
-  Get-Event | Remove-Event -ErrorAction SilentlyContinue
+  $e = Wait-Event -SourceIdentifier UsbChange -Timeout 10
+  if ($e) { Remove-Event -SourceIdentifier UsbChange -ErrorAction SilentlyContinue }
   Emit
 }
 `;
 let proc = null;
 let stopped = true;
-const known = new Set(); // usbIds seen this run (dedupe notifications/jobs)
+const known = new Set(); // usbIds prompted/checked this connection (dedupe)
 const inFlight = new Set(); // usbIds currently being processed (single-flight)
+const lastDecision = new Map(); // last decision we actually enforced
 function runPnputil(args) {
     return new Promise((resolve) => {
         (0, child_process_1.execFile)('pnputil.exe', args, { windowsHide: true, timeout: 20_000 }, (err) => resolve(!err));
@@ -167,46 +172,75 @@ async function enforce(device, d, decision) {
         logger_1.log.error('usb.enforce_failed', { usbId, decision });
     }
 }
-/** The full pipeline for a freshly-seen device. */
+/** Prompt the user once per connection for a blocked device. */
+function promptOnce(usbId, d, handlers) {
+    if (known.has(usbId))
+        return;
+    known.add(usbId);
+    (0, events_1.publish)({
+        type: 'usb-unauthorized',
+        usbId,
+        name: d.name,
+        manufacturer: d.manufacturer,
+        serial: d.serial || '',
+        computer: handlers.computerName,
+    });
+}
+/** Apply a decision only when it differs from what we last enforced (idempotent). */
+async function applyDecision(device, d, usbId, decision) {
+    if (lastDecision.get(usbId) === decision)
+        return;
+    await enforce(device, d, decision);
+    lastDecision.set(usbId, decision);
+}
+/**
+ * Process one present device. Re-emits are cheap: the server is queried and the user
+ * is prompted only the first time a device is seen this connection; afterwards we just
+ * reconcile against the cached policy so an approve/revoke is applied on the next pass
+ * without re-checking or re-prompting.
+ */
 async function handleDevice(device, d, handlers) {
     const usbId = deriveUsbId(d.vendorId, d.productId, d.serial);
     if (inFlight.has(usbId))
         return;
     inFlight.add(usbId);
     try {
-        // Fail-closed: a storage device we cannot identify by serial stays blocked and is
-        // NOT registered with bogus identity on the server.
-        if (!d.serial || d.vendorId == null || d.productId == null) {
-            await enforce(device, d, 'block');
-            if (!known.has(usbId)) {
-                known.add(usbId);
-                (0, events_1.publish)({ type: 'usb-unauthorized', usbId, name: d.name, manufacturer: d.manufacturer, serial: d.serial || '', computer: handlers.computerName });
-            }
+        const firstSight = !known.has(usbId);
+        // Fail-closed: a storage device we cannot identify by serial (or VID/PID), or when
+        // this machine is not registered yet, stays blocked and is not sent to the server.
+        if (!d.serial || d.vendorId == null || d.productId == null || !device) {
+            await applyDecision(device, d, usbId, 'block');
+            promptOnce(usbId, d, handlers);
             return;
         }
-        // Record + check on the server (creates a pending row on first sight).
-        let allowed = false;
-        try {
-            const res = await (0, apiHelper_1.apiPost)(`api-public/usb-while-list/usb-check/${device}`, {
-                usbId,
-                vendorId: d.vendorId,
-                productId: d.productId,
-                serialNumber: d.serial,
-                name: d.name,
-                manufacturerName: d.manufacturer,
-            });
-            allowed = res?.data?.allowed === true;
-        }
-        catch (err) {
-            // Backend unreachable → fall back to the cached policy, default-deny. Never auto-allow.
-            allowed = decide(cachedPolicies(), usbId) === 'allow';
-            logger_1.log.warn('usb.check_offline', { usbId, allowed, error: (0, logger_1.errorMessage)(err) });
-        }
-        await enforce(device, d, allowed ? 'allow' : 'block');
-        if (!allowed && !known.has(usbId)) {
+        let allowed;
+        if (firstSight) {
+            // First sighting: record + check on the server (creates a pending row).
+            try {
+                const res = await (0, apiHelper_1.apiPost)(`api-public/usb-while-list/usb-check/${device}`, {
+                    usbId,
+                    vendorId: d.vendorId,
+                    productId: d.productId,
+                    serialNumber: d.serial,
+                    name: d.name,
+                    manufacturerName: d.manufacturer,
+                });
+                allowed = res?.data?.allowed === true;
+            }
+            catch (err) {
+                // Backend unreachable → fall back to the cached policy, default-deny. Never auto-allow.
+                allowed = decide(cachedPolicies(), usbId) === 'allow';
+                logger_1.log.warn('usb.check_offline', { usbId, allowed, error: (0, logger_1.errorMessage)(err) });
+            }
             known.add(usbId);
-            (0, events_1.publish)({ type: 'usb-unauthorized', usbId, name: d.name, manufacturer: d.manufacturer, serial: d.serial, computer: handlers.computerName });
         }
+        else {
+            // Subsequent passes: reconcile against the synced policy cache (cheap, no server call).
+            allowed = decide(cachedPolicies(), usbId) === 'allow';
+        }
+        await applyDecision(device, d, usbId, allowed ? 'allow' : 'block');
+        if (!allowed)
+            promptOnce(usbId, d, handlers);
     }
     finally {
         inFlight.delete(usbId);
@@ -220,15 +254,28 @@ function onSnapshot(json, device, handlers) {
     catch {
         return;
     }
-    const devices = Array.isArray(parsed.devices) ? parsed.devices : parsed.devices ? [parsed.devices] : [];
-    for (const raw of devices) {
+    const raws = Array.isArray(parsed.devices) ? parsed.devices : parsed.devices ? [parsed.devices] : [];
+    const present = new Set();
+    const devices = [];
+    for (const raw of raws) {
         if (!raw?.instanceId)
             continue;
         const d = identify(raw);
         if (!isEnforceableStorage(d))
             continue;
-        void handleDevice(device, d, handlers);
+        present.add(deriveUsbId(d.vendorId, d.productId, d.serial));
+        devices.push(d);
     }
+    // A device that is gone (unplugged) is forgotten, so re-plugging it is a fresh
+    // connection that prompts again and is re-evaluated from scratch.
+    for (const usbId of Array.from(known)) {
+        if (!present.has(usbId)) {
+            known.delete(usbId);
+            lastDecision.delete(usbId);
+        }
+    }
+    for (const d of devices)
+        void handleDevice(device, d, handlers);
 }
 function startUsbService() {
     if (process.platform !== 'win32' || proc)
@@ -240,7 +287,6 @@ function startUsbService() {
         logger_1.log.info('usb.start_deferred', { reason: 'device not registered' });
     }
     stopped = false;
-    const device = cfg?.device || '';
     const handlers = { computerName: os_1.default.hostname() };
     // Prime the policy cache so enforcement has something to reconcile against offline.
     void syncUsbPolicies();
@@ -253,8 +299,11 @@ function startUsbService() {
             let idx = buffer.indexOf('__USB_END__');
             while (idx !== -1) {
                 const block = buffer.slice(0, idx).trim();
-                if (block && device)
-                    onSnapshot(block, device, handlers);
+                // Read the device id fresh each pass so detection starts working as soon as the
+                // machine registers, without needing a service restart. An empty device id still
+                // blocks + prompts (fail-closed); it just cannot talk to the server yet.
+                if (block)
+                    onSnapshot(block, (0, agentConfig_1.readConfig)()?.device || '', handlers);
                 buffer = buffer.slice(idx + '__USB_END__'.length);
                 idx = buffer.indexOf('__USB_END__');
             }
@@ -268,7 +317,7 @@ function startUsbService() {
             if (!stopped)
                 setTimeout(() => startUsbService(), 5000).unref();
         });
-        logger_1.log.info('usb.service_started', { device: device || null });
+        logger_1.log.info('usb.service_started', { device: cfg?.device || null });
     }
     catch (err) {
         logger_1.log.error('usb.start_failed', { error: (0, logger_1.errorMessage)(err) });
@@ -285,6 +334,7 @@ function stopUsbService() {
     proc = null;
     known.clear();
     inFlight.clear();
+    lastDecision.clear();
 }
 /**
  * Called by the desktop (via the local API) when the user presses "send request".
