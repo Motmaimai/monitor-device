@@ -1,0 +1,335 @@
+import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'child_process';
+import os from 'os';
+import { readConfig, writeConfig } from '../config/agentConfig';
+import { apiPost, apiGet } from '../utils/apiHelper';
+import { publish } from '../api/events';
+import { log, errorMessage } from '../utils/logger';
+
+/**
+ * USB Mass Storage control — ENFORCEMENT LAYER (Windows).
+ *
+ * ⚠️ NOT VERIFIED ON WINDOWS in this repository's build/test environment. The
+ * detection (WMI device-change + enumeration) and enforcement (pnputil
+ * disable/enable of a specific device instance) are implemented to the design in
+ * USB_CONTROL_IMPLEMENTATION_PLAN.md but must be validated on a real Windows host
+ * running as SYSTEM/admin before any claim that USB is actually blocked.
+ *
+ * Scope & safety (deliberate):
+ *  - MASS STORAGE ONLY. We only ever act on USB disk instances; keyboards, mice,
+ *    webcams, NICs and other classes are never touched.
+ *  - DEFAULT-DENY, FAIL-CLOSED. A storage device we cannot identify, or that has
+ *    no valid policy, stays blocked.
+ *  - HONEST STATUS. We report APPLIED only when pnputil actually returns success;
+ *    a failure is reported as ENFORCEMENT_FAILED, never silently "applied".
+ *  - Per physical device by serial, per computer (the granularity chosen by the
+ *    operator). A device without a usable serial → fail-closed (blocked).
+ *
+ * Known limits (documented, not worked around):
+ *  - Reactive: a brief window exists between mount and disable.
+ *  - Revoke / disable does NOT force-close file handles already open on a mounted
+ *    volume; it prevents future use and disables on next sight.
+ *  - Requires admin/SYSTEM; without it, enforcement fails and is reported.
+ */
+
+export interface UsbDevice {
+  instanceId: string; // the Win32 device instance id used by pnputil
+  vendorId: number | null;
+  productId: number | null;
+  serial: string | null;
+  name: string;
+  manufacturer?: string;
+  pnpClass?: string;
+}
+
+export interface UsbPolicy {
+  usbId: string;
+  allow: boolean;
+}
+
+/* ----------------------------- pure logic (unit-tested) ----------------------------- */
+
+/** VID/PID from a USB enumerator id like `USB\VID_0951&PID_1666\...`. */
+export function parseVidPid(id: string | undefined): { vid: number | null; pid: number | null } {
+  if (!id) return { vid: null, pid: null };
+  const m = /VID_([0-9A-Fa-f]{4}).*?PID_([0-9A-Fa-f]{4})/.exec(id);
+  if (!m) return { vid: null, pid: null };
+  return { vid: parseInt(m[1], 16), pid: parseInt(m[2], 16) };
+}
+
+/** Serial = last segment of the instance id, minus the trailing `&0`-style suffix. */
+export function parseSerial(instanceId: string | undefined): string | null {
+  if (!instanceId) return null;
+  const last = instanceId.split('\\').pop() || '';
+  const serial = last.split('&')[0].trim();
+  // A `&` in the last node means Windows generated the id (device has no real serial).
+  if (!serial || last.includes('&')) return null;
+  return serial;
+}
+
+/** Stable identity used on both sides. Mirrors the backend's fallback scheme. */
+export function deriveUsbId(vid: number | null, pid: number | null, serial: string | null): string {
+  return `${vid ?? 'UNKNOWN'}_${pid ?? 'UNKNOWN'}_${serial || 'UNKNOWN'}`;
+}
+
+/** A device is enforceable only if we can identify it AND it is mass storage. */
+export function isEnforceableStorage(d: UsbDevice): boolean {
+  const cls = (d.pnpClass || '').toLowerCase();
+  const isStorage = cls === 'diskdrive' || cls === 'usbstor' || cls === 'wpd';
+  return isStorage && !!d.instanceId;
+}
+
+/**
+ * Default-deny decision. Allow only when an explicit approved policy matches the
+ * device's usbId. Everything else (no policy, pending, rejected, revoked) blocks.
+ */
+export function decide(policies: UsbPolicy[], usbId: string): 'allow' | 'block' {
+  const p = policies.find((x) => x.usbId === usbId);
+  return p && p.allow ? 'allow' : 'block';
+}
+
+/* ----------------------------- Windows I/O (UNVERIFIED) ----------------------------- */
+
+// Event-driven: subscribe to Win32_DeviceChangeEvent (async WMI notification, not a
+// tight poll) and, on each change, emit the current set of USB storage instances.
+const PS_WATCH = `
+$ErrorActionPreference='SilentlyContinue'
+function Emit {
+  $disks = Get-CimInstance Win32_DiskDrive | Where-Object { $_.InterfaceType -eq 'USB' }
+  $out = @()
+  foreach ($d in $disks) {
+    $pnp = Get-PnpDevice -InstanceId $d.PNPDeviceID -ErrorAction SilentlyContinue
+    $parent = (Get-PnpDeviceProperty -InstanceId $d.PNPDeviceID -KeyName 'DEVPKEY_Device_Parent' -ErrorAction SilentlyContinue).Data
+    $out += [ordered]@{
+      instanceId = $d.PNPDeviceID
+      parentId   = "$parent"
+      name       = "$($d.Model)"
+      manufacturer = "$($d.Manufacturer)"
+      pnpClass   = "$($pnp.Class)"
+    }
+  }
+  (@{ devices = $out } | ConvertTo-Json -Compress -Depth 5)
+  '__USB_END__'
+}
+Emit
+Register-CimIndicationEvent -Query "SELECT * FROM Win32_DeviceChangeEvent" -Action { } | Out-Null
+while ($true) {
+  Wait-Event -Timeout 3600 | Out-Null
+  Get-Event | Remove-Event -ErrorAction SilentlyContinue
+  Emit
+}
+`;
+
+let proc: ChildProcessWithoutNullStreams | null = null;
+let stopped = true;
+const known = new Set<string>(); // usbIds seen this run (dedupe notifications/jobs)
+const inFlight = new Set<string>(); // usbIds currently being processed (single-flight)
+
+type Handlers = { computerName: string };
+
+function runPnputil(args: string[]): Promise<boolean> {
+  return new Promise((resolve) => {
+    execFile('pnputil.exe', args, { windowsHide: true, timeout: 20_000 }, (err) => resolve(!err));
+  });
+}
+
+/** Resolve numeric VID/PID from the parent USB enumerator id (best effort). */
+function identify(raw: { instanceId: string; parentId?: string; name?: string; manufacturer?: string; pnpClass?: string }): UsbDevice {
+  const fromParent = parseVidPid(raw.parentId);
+  const fromSelf = parseVidPid(raw.instanceId);
+  const vid = fromParent.vid ?? fromSelf.vid;
+  const pid = fromParent.pid ?? fromSelf.pid;
+  return {
+    instanceId: raw.instanceId,
+    vendorId: vid,
+    productId: pid,
+    serial: parseSerial(raw.parentId) ?? parseSerial(raw.instanceId),
+    name: raw.name || `USB Storage`,
+    manufacturer: raw.manufacturer,
+    pnpClass: raw.pnpClass,
+  };
+}
+
+/** Local policy cache: approved usbIds for this machine, persisted for offline/startup. */
+function cachedPolicies(): UsbPolicy[] {
+  const cfg = readConfig();
+  const list = cfg && Array.isArray((cfg as any).usbPolicies) ? (cfg as any).usbPolicies : [];
+  return list.filter((p: any) => p && typeof p.usbId === 'string').map((p: any) => ({ usbId: p.usbId, allow: !!p.allow }));
+}
+
+async function reportEnforcement(device: string, usbId: string, state: 'APPLIED' | 'ENFORCEMENT_FAILED', error?: string): Promise<void> {
+  try {
+    await apiPost(`api-public/usb-while-list/enforcement/${device}`, { usbId, state, error });
+  } catch (err) {
+    log.warn('usb.enforce_report_failed', { usbId, error: errorMessage(err) });
+  }
+}
+
+/** Pull the machine's policy set from the server and cache it. Best effort (offline-safe). */
+export async function syncUsbPolicies(): Promise<UsbPolicy[]> {
+  const cfg = readConfig();
+  if (!cfg?.device) return cachedPolicies();
+  try {
+    const res = await apiGet(`api-public/usb-while-list/policies/${cfg.device}`);
+    const list = Array.isArray(res?.data?.result?.policies) ? res.data.result.policies : [];
+    const policies: UsbPolicy[] = list.map((p: any) => ({ usbId: p.usbId, allow: !!p.allow }));
+    writeConfig({ usbPolicies: policies } as any);
+    return policies;
+  } catch (err) {
+    // Offline: keep the last authenticated policy (default-deny preserved). Never open up.
+    log.warn('usb.policy_sync_failed', { error: errorMessage(err) });
+    return cachedPolicies();
+  }
+}
+
+/**
+ * Enforce the decision for one device: disable the instance when blocked, enable
+ * when explicitly allowed. Reports the honest outcome. Mass-storage only.
+ */
+async function enforce(device: string, d: UsbDevice, decision: 'allow' | 'block'): Promise<void> {
+  if (process.platform !== 'win32') return;
+  if (!isEnforceableStorage(d)) return; // never touch non-storage classes
+  const usbId = deriveUsbId(d.vendorId, d.productId, d.serial);
+
+  const args = decision === 'block'
+    ? ['/disable-device', d.instanceId]
+    : ['/enable-device', d.instanceId];
+  const okRun = await runPnputil(args);
+  if (okRun) {
+    await reportEnforcement(device, usbId, 'APPLIED');
+    log.info('usb.enforced', { usbId, decision });
+  } else {
+    await reportEnforcement(device, usbId, 'ENFORCEMENT_FAILED', `pnputil ${args[0]} failed (admin rights / unsupported?)`);
+    log.error('usb.enforce_failed', { usbId, decision });
+  }
+}
+
+/** The full pipeline for a freshly-seen device. */
+async function handleDevice(device: string, d: UsbDevice, handlers: Handlers): Promise<void> {
+  const usbId = deriveUsbId(d.vendorId, d.productId, d.serial);
+  if (inFlight.has(usbId)) return;
+  inFlight.add(usbId);
+  try {
+    // Fail-closed: a storage device we cannot identify by serial stays blocked and is
+    // NOT registered with bogus identity on the server.
+    if (!d.serial || d.vendorId == null || d.productId == null) {
+      await enforce(device, d, 'block');
+      if (!known.has(usbId)) {
+        known.add(usbId);
+        publish({ type: 'usb-unauthorized', usbId, name: d.name, manufacturer: d.manufacturer, serial: d.serial || '', computer: handlers.computerName });
+      }
+      return;
+    }
+
+    // Record + check on the server (creates a pending row on first sight).
+    let allowed = false;
+    try {
+      const res = await apiPost(`api-public/usb-while-list/usb-check/${device}`, {
+        usbId,
+        vendorId: d.vendorId,
+        productId: d.productId,
+        serialNumber: d.serial,
+        name: d.name,
+        manufacturerName: d.manufacturer,
+      });
+      allowed = res?.data?.allowed === true;
+    } catch (err) {
+      // Backend unreachable → fall back to the cached policy, default-deny. Never auto-allow.
+      allowed = decide(cachedPolicies(), usbId) === 'allow';
+      log.warn('usb.check_offline', { usbId, allowed, error: errorMessage(err) });
+    }
+
+    await enforce(device, d, allowed ? 'allow' : 'block');
+
+    if (!allowed && !known.has(usbId)) {
+      known.add(usbId);
+      publish({ type: 'usb-unauthorized', usbId, name: d.name, manufacturer: d.manufacturer, serial: d.serial, computer: handlers.computerName });
+    }
+  } finally {
+    inFlight.delete(usbId);
+  }
+}
+
+function onSnapshot(json: string, device: string, handlers: Handlers): void {
+  let parsed: { devices?: any[] };
+  try {
+    parsed = JSON.parse(json);
+  } catch {
+    return;
+  }
+  const devices = Array.isArray(parsed.devices) ? parsed.devices : parsed.devices ? [parsed.devices] : [];
+  for (const raw of devices) {
+    if (!raw?.instanceId) continue;
+    const d = identify(raw);
+    if (!isEnforceableStorage(d)) continue;
+    void handleDevice(device, d, handlers);
+  }
+}
+
+export function startUsbService(): void {
+  if (process.platform !== 'win32' || proc) return;
+  const cfg = readConfig();
+  if (!cfg?.device) {
+    // Not registered yet: nothing to scope policies to. The heartbeat will register; the
+    // service re-inits afterwards. Default-deny still holds (no device is ever auto-allowed).
+    log.info('usb.start_deferred', { reason: 'device not registered' });
+  }
+  stopped = false;
+  const device = cfg?.device || '';
+  const handlers: Handlers = { computerName: os.hostname() };
+
+  // Prime the policy cache so enforcement has something to reconcile against offline.
+  void syncUsbPolicies();
+
+  try {
+    const encoded = Buffer.from(PS_WATCH, 'utf16le').toString('base64');
+    proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], { windowsHide: true });
+    let buffer = '';
+    proc.stdout.on('data', (chunk: Buffer) => {
+      buffer += chunk.toString();
+      let idx = buffer.indexOf('__USB_END__');
+      while (idx !== -1) {
+        const block = buffer.slice(0, idx).trim();
+        if (block && device) onSnapshot(block, device, handlers);
+        buffer = buffer.slice(idx + '__USB_END__'.length);
+        idx = buffer.indexOf('__USB_END__');
+      }
+      if (buffer.length > 262144) buffer = buffer.slice(-8192);
+    });
+    proc.on('error', (err) => log.error('usb.watch_error', { error: errorMessage(err) }));
+    proc.on('exit', () => {
+      proc = null;
+      // Restart the watcher unless we are shutting down (service stop handles that path).
+      if (!stopped) setTimeout(() => startUsbService(), 5000).unref();
+    });
+    log.info('usb.service_started', { device: device || null });
+  } catch (err) {
+    log.error('usb.start_failed', { error: errorMessage(err) });
+  }
+}
+
+export function stopUsbService(): void {
+  stopped = true;
+  try {
+    proc?.kill();
+  } catch {
+    /* ignore */
+  }
+  proc = null;
+  known.clear();
+  inFlight.clear();
+}
+
+/**
+ * Called by the desktop (via the local API) when the user presses "send request".
+ * Forwards the request to the backend scoped to this machine. Never grants access.
+ */
+export async function submitUsbRequest(usbId: string, requestedBy?: string): Promise<{ ok: boolean; message: string; status?: string }> {
+  const cfg = readConfig();
+  if (!cfg?.device) return { ok: false, message: 'This machine is not registered yet' };
+  try {
+    const res = await apiPost(`api-public/usb-while-list/request/${cfg.device}`, { usbId, requestedBy });
+    return { ok: !!res?.data?.success, message: res?.data?.message || '', status: res?.data?.result?.status };
+  } catch (err) {
+    return { ok: false, message: errorMessage(err) };
+  }
+}

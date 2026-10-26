@@ -49,6 +49,7 @@ import TaskManager from './Components/TaskManager/TaskManager'
 import About from './Components/About/About'
 import SettingsPanel from './Components/Settings/SettingsPanel'
 import UpdateBanner from './Components/Updates/UpdateBanner'
+import UsbPrompt from './Components/Usb/UsbPrompt'
 
 const { Footer, Sider, Content } = Layout
 const { useBreakpoint } = Grid
@@ -274,6 +275,7 @@ function AppShell(): React.JSX.Element {
               onCheckUpdates={() => updater.check()}
             />
             <UpdateBanner />
+            <UsbPrompt />
             <Content className="main-content">{renderContent()}</Content>
             <Footer className="app-footer">
               <StatusBar meta={meta} staticInfo={staticInfo} />

@@ -29,7 +29,9 @@ export const CH = {
   agentParts: 'agent:parts',
   agentRegister: 'agent:register',
   agentRecover: 'agent:recover',
-  agentChanged: 'agent:changed'
+  agentChanged: 'agent:changed',
+  usbPrompt: 'usb:prompt',
+  usbRequest: 'usb:request'
 } as const
 
 /** Static, gathered-once hardware inventory (mirrors the old one-shot si.get). */
@@ -350,11 +352,22 @@ export interface AgentRecoveredInfo {
   part?: string | null
 }
 
+/** An unauthorized USB device the agent asked the desktop to prompt about. */
+export interface UsbPromptInfo {
+  usbId: string
+  name: string
+  manufacturer?: string
+  serial?: string
+  computer?: string
+}
+
 export interface AgentApi {
   getOverview(): Promise<AgentOverview>
   listFactories(): Promise<AgentResult<AgentOption[]>>
   listParts(): Promise<AgentResult<AgentOption[]>>
   register(data: AgentRegistration): Promise<AgentResult<{ device: string }>>
   recover(): Promise<AgentResult<AgentRecoveredInfo>>
+  requestUsb(usbId: string): Promise<AgentResult<{ status?: string }>>
+  onUsbPrompt(callback: (info: UsbPromptInfo) => void): () => void
   onChanged(callback: () => void): () => void
 }

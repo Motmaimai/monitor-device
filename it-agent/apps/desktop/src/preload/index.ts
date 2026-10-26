@@ -45,6 +45,8 @@ const agent: AgentApi = {
   listParts: () => ipcRenderer.invoke(CH.agentParts),
   register: (data: AgentRegistration) => ipcRenderer.invoke(CH.agentRegister, data),
   recover: () => ipcRenderer.invoke(CH.agentRecover),
+  requestUsb: (usbId: string) => ipcRenderer.invoke(CH.usbRequest, usbId),
+  onUsbPrompt: (callback) => subscribe(CH.usbPrompt, callback),
   onChanged: (callback) => subscribe(CH.agentChanged, () => callback())
 }
 

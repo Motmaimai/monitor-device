@@ -17,6 +17,7 @@ import {
 import { executeCmd } from '../utils/cmdExecutor';
 import { apiGet, apiPost, asyncHandler, notifyUser, ValidationError } from '../utils/apiHelper';
 import { backendState } from '../services/backgroundService';
+import { submitUsbRequest } from '../services/usbService';
 import { allow, rejectBrowserRequests, normalizeAddress } from './access';
 import { subscribe, publish, subscriberCount } from './events';
 import { AGENT_VERSION, PROTOCOL_VERSION } from '../version';
@@ -175,6 +176,19 @@ export function createLocalServer() {
         : 'Recovered from the server, but the local configuration could not be saved',
       { found: true, saved, mac, ...recovered }
     );
+  }));
+
+  // Desktop → agent: the user pressed "send request" on the USB prompt. Forwarded to
+  // the backend scoped to this machine; this NEVER grants access (stays pending).
+  app.post('/usb/request', allow('local'), asyncHandler(async (req, res) => {
+    const usbId = typeof req.body?.usbId === 'string' ? req.body.usbId.trim() : '';
+    const requestedBy = typeof req.body?.requestedBy === 'string' ? req.body.requestedBy.trim().slice(0, 100) : '';
+    if (!usbId) throw new ValidationError('usbId is required');
+    const result = await submitUsbRequest(usbId, requestedBy);
+    if (!result.ok) {
+      return res.status(502).json({ success: false, result: null, message: result.message || 'Request failed' });
+    }
+    return ok(res, result.message || 'Request submitted', { status: result.status });
   }));
 
   app.get('/factory', allow('local'), asyncHandler(async (_, res) => {

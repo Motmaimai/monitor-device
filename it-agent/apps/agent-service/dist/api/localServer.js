@@ -16,6 +16,7 @@ const systemService_1 = require("../services/systemService");
 const cmdExecutor_1 = require("../utils/cmdExecutor");
 const apiHelper_1 = require("../utils/apiHelper");
 const backgroundService_1 = require("../services/backgroundService");
+const usbService_1 = require("../services/usbService");
 const access_1 = require("./access");
 const events_1 = require("./events");
 const version_1 = require("../version");
@@ -147,6 +148,19 @@ function createLocalServer() {
         return ok(res, saved
             ? 'Recovered registration from the server'
             : 'Recovered from the server, but the local configuration could not be saved', { found: true, saved, mac, ...recovered });
+    }));
+    // Desktop → agent: the user pressed "send request" on the USB prompt. Forwarded to
+    // the backend scoped to this machine; this NEVER grants access (stays pending).
+    app.post('/usb/request', (0, access_1.allow)('local'), (0, apiHelper_1.asyncHandler)(async (req, res) => {
+        const usbId = typeof req.body?.usbId === 'string' ? req.body.usbId.trim() : '';
+        const requestedBy = typeof req.body?.requestedBy === 'string' ? req.body.requestedBy.trim().slice(0, 100) : '';
+        if (!usbId)
+            throw new apiHelper_1.ValidationError('usbId is required');
+        const result = await (0, usbService_1.submitUsbRequest)(usbId, requestedBy);
+        if (!result.ok) {
+            return res.status(502).json({ success: false, result: null, message: result.message || 'Request failed' });
+        }
+        return ok(res, result.message || 'Request submitted', { status: result.status });
     }));
     app.get('/factory', (0, access_1.allow)('local'), (0, apiHelper_1.asyncHandler)(async (_, res) => {
         const { data } = await (0, apiHelper_1.apiGet)('api-public/factory/listAll');

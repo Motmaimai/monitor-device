@@ -293,3 +293,46 @@ test('invalid config file is reported, not overwritten', () => {
   assert.equal(config.writeConfig({ username: 'x' }), false);
   assert.equal(fs.readFileSync(config.getConfigPath(), 'utf8'), '{not json');
 });
+
+/* ======================== USB control (pure enforcement logic) ======================== */
+const usb = require(path.join(BUILD, 'services/usbService'));
+
+test('USB: parse VID/PID from a USB enumerator id', () => {
+  assert.deepEqual(usb.parseVidPid('USB\\VID_0951&PID_1666\\0019E06B1234'), { vid: 0x0951, pid: 0x1666 });
+  assert.deepEqual(usb.parseVidPid(undefined), { vid: null, pid: null });
+  assert.deepEqual(usb.parseVidPid('USBSTOR\\DISK&VEN_KINGSTON'), { vid: null, pid: null });
+});
+
+test('USB: a real serial is parsed, a Windows-generated id is treated as no serial (fail-closed)', () => {
+  // Real unique serial (no & in the last node).
+  assert.equal(usb.parseSerial('USB\\VID_0951&PID_1666\\0019E06B1234ABCD'), '0019E06B1234ABCD');
+  // Trailing &0 marks a non-unique, OS-generated id → not a usable serial.
+  assert.equal(usb.parseSerial('USBSTOR\\DISK&VEN_X&PROD_Y\\7&1c2d3e4f&0'), null);
+});
+
+test('USB: identity id is stable and mirrors the backend scheme', () => {
+  assert.equal(usb.deriveUsbId(0x0951, 0x1666, 'SER123'), `${0x0951}_${0x1666}_SER123`);
+  assert.equal(usb.deriveUsbId(null, null, null), 'UNKNOWN_UNKNOWN_UNKNOWN');
+});
+
+test('USB: only identifiable mass-storage devices are enforceable', () => {
+  assert.equal(usb.isEnforceableStorage({ instanceId: 'X', pnpClass: 'DiskDrive' }), true);
+  assert.equal(usb.isEnforceableStorage({ instanceId: 'X', pnpClass: 'USBSTOR' }), true);
+  // Never act on input / other classes.
+  assert.equal(usb.isEnforceableStorage({ instanceId: 'X', pnpClass: 'Keyboard' }), false);
+  assert.equal(usb.isEnforceableStorage({ instanceId: 'X', pnpClass: 'Mouse' }), false);
+  assert.equal(usb.isEnforceableStorage({ instanceId: 'X', pnpClass: 'Net' }), false);
+  // No instance id → cannot enforce.
+  assert.equal(usb.isEnforceableStorage({ instanceId: '', pnpClass: 'DiskDrive' }), false);
+});
+
+test('USB: decision is default-deny; allow only on an explicit approved policy', () => {
+  const policies = [
+    { usbId: 'a', allow: true },
+    { usbId: 'b', allow: false },
+  ];
+  assert.equal(usb.decide(policies, 'a'), 'allow');
+  assert.equal(usb.decide(policies, 'b'), 'block'); // present but not allowed (e.g. revoked)
+  assert.equal(usb.decide(policies, 'c'), 'block'); // unknown device
+  assert.equal(usb.decide([], 'a'), 'block'); // no policy at all (offline first boot)
+});
