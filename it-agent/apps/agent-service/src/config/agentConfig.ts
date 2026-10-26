@@ -22,6 +22,8 @@ export interface AgentConfig {
   lastLicenseScan?: number;
   lastInventoryHash?: string;
   lastInventoryAt?: number;
+  /** Cached USB access policy set for this machine (approved usbIds), for offline/startup default-deny. */
+  usbPolicies?: { usbId: string; allow: boolean }[];
   /** Extra source addresses (IP or CIDR) allowed to call backend-only routes. */
   hookAllowedSources?: string[];
   updatedAt?: string;

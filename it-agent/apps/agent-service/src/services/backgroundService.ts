@@ -5,6 +5,7 @@ import { getInstalledApps } from 'get-installed-apps';
 import { getOfficeProducts, getWindowsLicense, SYSTEM_OBJECT } from '../utils/systemHelper';
 import { apiGet, apiPost, notifyUser } from '../utils/apiHelper';
 import { readConfig, writeConfig } from '../config/agentConfig';
+import { syncUsbPolicies } from './usbService';
 import { log, errorMessage } from '../utils/logger';
 
 /** Backend connectivity as last observed; exposed to the desktop through GET /status. */
@@ -190,6 +191,8 @@ export const initCronJobs = (): void => {
   tasks.push(cron.schedule('*/5 * * * *', heartbeat));
   tasks.push(cron.schedule('20 * * * *', licenseJob));
   tasks.push(cron.schedule('*/5 * * * *', updateInformation));
+  // Keep the USB access policy cache fresh so the agent enforces the latest approvals/revocations.
+  tasks.push(cron.schedule('*/15 * * * *', job('usb-policy-sync', syncUsbPolicies)));
   // Report in right away instead of waiting up to five minutes after boot.
   void heartbeat();
 };

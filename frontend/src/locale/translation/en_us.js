@@ -378,6 +378,7 @@ const lang = {
   operating_system: 'Operating system',
   no_system_information: 'No system information has been collected for this device.',
   publisher: 'Publisher',
+  usb_control: 'USB Control',
   // --- Software violations & licensing ---
   identify: 'Identifier',
   level_violation: 'Risk level',

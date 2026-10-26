@@ -76,6 +76,8 @@ have **no** timeout; recommended 10 s).
 | IPC `agent:factories` → `GET /factory` | D→S→backend | – | `[{_id, name, …}]` (always an array) | local | 20 s | `SERVER_ERROR` when the server fails | `/factory`; `listFactories` |
 | IPC `agent:parts` → `GET /part` | D→S→backend | – | `[{_id, name, …}]` | local | 20 s | as above | `/part`; `listParts` |
 | IPC `agent:register` → `POST /information` | D→S→backend | `{ username: string 1-100, factory?: ObjectId, part?: ObjectId }` (other fields ignored) | `{ device: ObjectId }` | local | 180 s (collects full inventory) | One at a time (`BUSY`); config written only after the server accepted | `/information`; `register` |
+| IPC `agent:recover` → `GET /recover` | D→S→backend | – | `{ found, saved?, mac, username?, factory?, part? }` | local | 20 s | Recovers a prior registration by this machine's MAC (`api-public/device/update-info-agent/:mac`), writes it to `config.json`, and returns it to prefill the form; a MAC the server has never seen is `found:false` (not an error) | `/recover`; `agent.ts recoverInfo` |
+| `POST /usb/request` | D→S→backend | `{ usbId, requestedBy? }` | `{ status }` | local | 20 s | USB approval request; forwards to the backend scoped to this machine, never grants access | `/usb/request`; `agent.ts requestUsb` → `usbService.submitUsbRequest` |
 | `GET /config` | D→S | – | full `config.json` | local | – | – (not used by the desktop UI) | `/config` |
 | `POST /system` | D→S | object of `systeminformation` selectors | `si.get()` result | local | – | 400 if not an object (not used by the UI) | `/system` |
 | `GET /events` | S→D | – | SSE stream (§5) | local | none (stream) | Reconnect 2→30 s; max 16 subscribers (503) | `events.ts`; `startAgentEvents` |
@@ -127,6 +129,10 @@ data: {"type":"lock-screen"}
 id: 9
 event: status
 data: {"type":"status","reason":"stopping"}
+
+id: 10
+event: usb-unauthorized
+data: {"type":"usb-unauthorized","usbId":"2385_5734_SER123","name":"Kingston DataTraveler","manufacturer":"Kingston","serial":"SER123","computer":"ENG-WS-01"}
 ```
 
 Keep-alive comment every 25 s. Every connected desktop (one per logged-in Windows session)

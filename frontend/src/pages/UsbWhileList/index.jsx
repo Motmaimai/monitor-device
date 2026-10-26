@@ -1,88 +1,377 @@
-import React from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Card,
+  Table,
+  Tag,
+  Button,
+  Input,
+  Segmented,
+  Drawer,
+  Descriptions,
+  Modal,
+  Space,
+  Typography,
+  message,
+  Row,
+  Col,
+} from 'antd';
+import {
+  ReloadOutlined,
+  SearchOutlined,
+  UsbOutlined,
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  StopOutlined,
+} from '@ant-design/icons';
+import { request } from '@/request';
+import { PageHeader } from '@/components/Monitor';
 
-import useLanguage from '@/locale/useLanguage';
-import CrudModule from '@/modules/CrudModule/CrudModule';
-import UsbWhileListForm from '@/forms/UsbWhileListForm';
+const { Text, Paragraph } = Typography;
+const ENTITY = 'usb-while-list';
+const PAGE_SIZE = 20;
+
+// Server decision (status) and agent reality (enforcement.state) are shown as
+// two separate columns on purpose — "approved" is not "actually blocked/allowed".
+const STATUS_META = {
+  pending: { color: 'gold', label: 'Chờ duyệt' },
+  approved: { color: 'green', label: 'Đã duyệt' },
+  rejected: { color: 'red', label: 'Từ chối' },
+  revoked: { color: 'volcano', label: 'Đã thu hồi' },
+};
+const ENFORCE_META = {
+  DISCOVERED: { color: 'default', label: 'Chưa áp dụng' },
+  APPLYING: { color: 'processing', label: 'Đang áp dụng' },
+  APPLIED: { color: 'success', label: 'Đã áp dụng' },
+  ENFORCEMENT_FAILED: { color: 'error', label: 'Lỗi áp dụng' },
+};
+
+const hex = (n) =>
+  typeof n === 'number' && Number.isFinite(n) ? `0x${n.toString(16).toUpperCase().padStart(4, '0')}` : '—';
+const computerOf = (device) =>
+  (device && typeof device === 'object' ? device.info?.username || device._id : device) || '—';
+
+function StatCard({ title, value, color }) {
+  return (
+    <Card size="small" variant="borderless" style={{ background: 'rgba(148,163,184,0.06)' }}>
+      <Text type="secondary" style={{ fontSize: 12 }}>
+        {title}
+      </Text>
+      <div style={{ fontSize: 26, fontWeight: 700, color: color || 'inherit' }}>{value ?? '—'}</div>
+    </Card>
+  );
+}
 
 export default function UsbWhileList() {
-  const translate = useLanguage();
-  const entity = 'usb-while-list';
-  const searchConfig = {
-    displayLabels: ['identify'],
-    searchFields: 'identify',
-    outputValue: '_id',
+  const [overview, setOverview] = useState(null);
+  const [rows, setRows] = useState([]);
+  const [pagination, setPagination] = useState({ current: 1, pageSize: PAGE_SIZE, total: 0 });
+  const [loading, setLoading] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('pending');
+  const [q, setQ] = useState('');
+  const [detail, setDetail] = useState(null); // selected row for the drawer
+  const [acting, setActing] = useState(false);
+
+  const loadOverview = useCallback(() => {
+    request.get({ entity: `${ENTITY}/overview` }).then((res) => {
+      if (res?.success) setOverview(res.result);
+    });
+  }, []);
+
+  const loadRows = useCallback(
+    (page = 1) => {
+      setLoading(true);
+      const options = { page, items: PAGE_SIZE };
+      if (statusFilter !== 'all') options.status = statusFilter;
+      if (q.trim()) options.name = q.trim();
+      request
+        .list({ entity: ENTITY, options })
+        .then((res) => {
+          // list returns 203 + result:[] when empty; always reflect the server result
+          // so switching to an empty filter clears the table instead of keeping stale rows.
+          setRows(Array.isArray(res?.result) ? res.result : []);
+          setPagination({
+            current: res?.pagination?.page || page,
+            pageSize: PAGE_SIZE,
+            total: res?.pagination?.count || 0,
+          });
+        })
+        .finally(() => setLoading(false));
+    },
+    [statusFilter, q]
+  );
+
+  useEffect(() => {
+    loadOverview();
+  }, [loadOverview]);
+  useEffect(() => {
+    loadRows(1);
+  }, [loadRows]);
+
+  const refresh = () => {
+    loadOverview();
+    loadRows(pagination.current);
+    if (detail) {
+      // refresh the open drawer row from the server
+      request.get({ entity: `${ENTITY}/read/${detail._id}` }).then((res) => {
+        if (res?.success) setDetail(res.result);
+      });
+    }
   };
 
-  const entityDisplayLabels = ['identify'];
-
- const dataTableColumns = [
-    {
-      title: translate('identify'),
-      dataIndex: 'identify',
-    },
-    {
-      title: translate('keywords'),
-      dataIndex: 'keywords',
-      render: (data) => {
-        let text = [];
-        if (!data) return '';
-        data.forEach((element) => {
-          text.push(`${element.tag}, `);
-        });
-        return text;
+  // approve / reject / revoke share a confirm + reason modal
+  const act = (row, action) => {
+    const titles = {
+      approve: 'Phê duyệt thiết bị USB',
+      reject: 'Từ chối yêu cầu',
+      revoke: 'Thu hồi quyền đã cấp',
+    };
+    let reason = '';
+    Modal.confirm({
+      title: titles[action],
+      icon: null,
+      content: (
+        <div>
+          <Paragraph type="secondary" style={{ marginBottom: 8 }}>
+            {row.name} — SN: {row.serialNumber || '—'} — Máy: {computerOf(row.device)}
+          </Paragraph>
+          {action === 'approve' && (
+            <Paragraph type="warning" style={{ fontSize: 12 }}>
+              Phê duyệt chỉ là quyết định trên máy chủ. Thiết bị chỉ thực sự dùng được khi agent áp
+              dụng chính sách thành công (trạng thái “Đã áp dụng”).
+            </Paragraph>
+          )}
+          <Input.TextArea
+            rows={3}
+            placeholder="Lý do (tùy chọn)"
+            maxLength={500}
+            onChange={(e) => {
+              reason = e.target.value;
+            }}
+          />
+        </div>
+      ),
+      okText: titles[action],
+      okButtonProps: { danger: action !== 'approve' },
+      cancelText: 'Hủy',
+      onOk: async () => {
+        setActing(true);
+        try {
+          const res = await request.post({ entity: `${ENTITY}/${action}/${row._id}`, jsonData: { reason } });
+          if (res?.success) {
+            message.success(res.message || 'Thành công');
+            refresh();
+          } else {
+            message.error(res?.message || 'Thao tác thất bại');
+            throw new Error(res?.message);
+          }
+        } finally {
+          setActing(false);
+        }
       },
-    },
-    {
-      title: translate('excludes') || 'Excludes', // Cột mới hiển thị danh sách ngoại trừ
-      dataIndex: 'excludes',
-      render: (data) => {
-        let text = [];
-        if (!data) return '';
-        data.forEach((element) => {
-          text.push(`${element.tag}, `);
-        });
-        return text;
+    });
+  };
+
+  const columns = useMemo(
+    () => [
+      {
+        title: 'Thiết bị',
+        dataIndex: 'name',
+        render: (name, r) => (
+          <Space direction="vertical" size={0}>
+            <Text strong>{name || `USB ${hex(r.vendorId)}:${hex(r.productId)}`}</Text>
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              {r.manufacturerName || r.productName || '—'}
+            </Text>
+          </Space>
+        ),
       },
-    },
-    {
-      title: translate('note'),
-      dataIndex: 'note',
-    },
-  ];
+      { title: 'VID:PID', render: (_, r) => `${hex(r.vendorId)}:${hex(r.productId)}` },
+      { title: 'Serial', dataIndex: 'serialNumber', render: (v) => v || '—' },
+      { title: 'Máy tính', render: (_, r) => <Text code>{computerOf(r.device)}</Text> },
+      { title: 'Người yêu cầu', render: (_, r) => r.requestedBy || r.requestedBySource || '—' },
+      {
+        title: 'Trạng thái (server)',
+        dataIndex: 'status',
+        render: (s) => {
+          const m = STATUS_META[s] || { color: 'default', label: s };
+          return <Tag color={m.color}>{m.label}</Tag>;
+        },
+      },
+      {
+        title: 'Enforcement (agent)',
+        render: (_, r) => {
+          const m = ENFORCE_META[r.enforcement?.state] || ENFORCE_META.DISCOVERED;
+          return <Tag color={m.color}>{m.label}</Tag>;
+        },
+      },
+      {
+        title: '',
+        fixed: 'right',
+        render: (_, r) => (
+          <Button size="small" onClick={() => setDetail(r)}>
+            Chi tiết
+          </Button>
+        ),
+      },
+    ],
+    []
+  );
 
-  const readColumns = [
-    {
-      title: translate('identify'),
-      dataIndex: 'identify',
-    },
-  ];
-
-  const Labels = {
-    PANEL_TITLE: translate('usb_while_list'),
-    DATATABLE_TITLE: translate('usb_while_list_list'),
-    ADD_NEW_ENTITY: translate('add_new_usb_while_list'),
-    ENTITY_NAME: translate('usb_while_list'),
-    CREATE_ENTITY: translate('save'),
-    UPDATE_ENTITY: translate('update'),
-  };
-
-  const configPage = {
-    entity,
-    ...Labels,
-  };
-  const config = {
-    ...configPage,
-    readColumns,
-    dataTableColumns,
-    searchConfig,
-    entityDisplayLabels,
-  };
   return (
-    <CrudModule
-      createForm={<UsbWhileListForm />}
-      updateForm={<UsbWhileListForm isUpdateForm={true} />}
-      // searchForm={<SoftwareCheckSearchForm />}
-      config={config}
-    />
+    <>
+      <PageHeader
+        title="USB Control — Quản lý & phê duyệt thiết bị USB"
+        actions={
+          <Button icon={<ReloadOutlined />} onClick={refresh} loading={loading}>
+            Làm mới
+          </Button>
+        }
+      />
+
+      <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
+        <Col xs={12} md={8} xl={4}>
+          <StatCard title="Chờ duyệt" value={overview?.pending} color="#d4a017" />
+        </Col>
+        <Col xs={12} md={8} xl={4}>
+          <StatCard title="Đã duyệt" value={overview?.approved} color="#52c41a" />
+        </Col>
+        <Col xs={12} md={8} xl={4}>
+          <StatCard title="Từ chối" value={overview?.rejected} />
+        </Col>
+        <Col xs={12} md={8} xl={4}>
+          <StatCard title="Đã thu hồi" value={overview?.revoked} />
+        </Col>
+        <Col xs={12} md={8} xl={4}>
+          <StatCard title="Lỗi enforcement" value={overview?.enforcementFailed} color="#ff4d4f" />
+        </Col>
+        <Col xs={12} md={8} xl={4}>
+          <StatCard title="Duyệt nhưng chưa áp dụng" value={overview?.approvedNotApplied} color="#d4a017" />
+        </Col>
+      </Row>
+
+      <Card variant="borderless">
+        <Space style={{ marginBottom: 12, flexWrap: 'wrap' }}>
+          <Segmented
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { label: 'Chờ duyệt', value: 'pending' },
+              { label: 'Đã duyệt', value: 'approved' },
+              { label: 'Từ chối', value: 'rejected' },
+              { label: 'Thu hồi', value: 'revoked' },
+              { label: 'Tất cả', value: 'all' },
+            ]}
+          />
+          <Input
+            allowClear
+            prefix={<SearchOutlined />}
+            placeholder="Tìm theo tên thiết bị"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onPressEnter={() => loadRows(1)}
+            style={{ width: 240 }}
+          />
+        </Space>
+        <Table
+          size="small"
+          rowKey="_id"
+          loading={loading}
+          dataSource={rows}
+          columns={columns}
+          scroll={{ x: 'max-content' }}
+          locale={{ emptyText: 'Không có thiết bị USB nào' }}
+          pagination={{
+            ...pagination,
+            showSizeChanger: false,
+            onChange: (page) => loadRows(page),
+          }}
+        />
+      </Card>
+
+      <Drawer
+        width={520}
+        open={!!detail}
+        onClose={() => setDetail(null)}
+        title={
+          <Space>
+            <UsbOutlined />
+            {detail?.name || 'Chi tiết thiết bị USB'}
+          </Space>
+        }
+        extra={
+          detail && (
+            <Space>
+              {detail.status === 'pending' && (
+                <>
+                  <Button
+                    type="primary"
+                    icon={<CheckCircleOutlined />}
+                    loading={acting}
+                    onClick={() => act(detail, 'approve')}
+                  >
+                    Duyệt
+                  </Button>
+                  <Button danger icon={<CloseCircleOutlined />} loading={acting} onClick={() => act(detail, 'reject')}>
+                    Từ chối
+                  </Button>
+                </>
+              )}
+              {detail.status === 'approved' && (
+                <Button danger icon={<StopOutlined />} loading={acting} onClick={() => act(detail, 'revoke')}>
+                  Thu hồi
+                </Button>
+              )}
+            </Space>
+          )
+        }
+      >
+        {detail && (
+          <Descriptions column={1} size="small" bordered>
+            <Descriptions.Item label="Tên thiết bị">{detail.name || '—'}</Descriptions.Item>
+            <Descriptions.Item label="Nhà sản xuất">{detail.manufacturerName || '—'}</Descriptions.Item>
+            <Descriptions.Item label="Sản phẩm">{detail.productName || '—'}</Descriptions.Item>
+            <Descriptions.Item label="Vendor ID (VID)">{hex(detail.vendorId)}</Descriptions.Item>
+            <Descriptions.Item label="Product ID (PID)">{hex(detail.productId)}</Descriptions.Item>
+            <Descriptions.Item label="Serial Number">{detail.serialNumber || '— (không có / không tin cậy)'}</Descriptions.Item>
+            <Descriptions.Item label="USB ID (định danh)">
+              <Text code>{detail.usbId}</Text>
+            </Descriptions.Item>
+            <Descriptions.Item label="Máy tính">
+              <Text code>{computerOf(detail.device)}</Text>
+            </Descriptions.Item>
+            <Descriptions.Item label="Người yêu cầu">
+              {detail.requestedBy || '—'}{' '}
+              {detail.requestedBySource && <Tag>{detail.requestedBySource}</Tag>}
+            </Descriptions.Item>
+            <Descriptions.Item label="Thời điểm yêu cầu">
+              {detail.requestedAt ? new Date(detail.requestedAt).toLocaleString() : '—'}
+            </Descriptions.Item>
+            <Descriptions.Item label="Trạng thái (server)">
+              <Tag color={(STATUS_META[detail.status] || {}).color}>
+                {(STATUS_META[detail.status] || {}).label || detail.status}
+              </Tag>
+            </Descriptions.Item>
+            <Descriptions.Item label="Enforcement (agent)">
+              <Tag color={(ENFORCE_META[detail.enforcement?.state] || ENFORCE_META.DISCOVERED).color}>
+                {(ENFORCE_META[detail.enforcement?.state] || ENFORCE_META.DISCOVERED).label}
+              </Tag>
+            </Descriptions.Item>
+            <Descriptions.Item label="Đồng bộ gần nhất">
+              {detail.enforcement?.lastSyncAt ? new Date(detail.enforcement.lastSyncAt).toLocaleString() : '—'}
+            </Descriptions.Item>
+            {detail.enforcement?.error && (
+              <Descriptions.Item label="Lỗi enforcement">
+                <Text type="danger">{detail.enforcement.error}</Text>
+              </Descriptions.Item>
+            )}
+            <Descriptions.Item label="Người quyết định">{detail.decidedByName || '—'}</Descriptions.Item>
+            <Descriptions.Item label="Thời điểm quyết định">
+              {detail.decidedAt ? new Date(detail.decidedAt).toLocaleString() : '—'}
+            </Descriptions.Item>
+            <Descriptions.Item label="Lý do">{detail.decisionReason || '—'}</Descriptions.Item>
+          </Descriptions>
+        )}
+      </Drawer>
+    </>
   );
 }

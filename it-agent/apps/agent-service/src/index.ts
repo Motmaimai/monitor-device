@@ -4,6 +4,7 @@ import { publish } from './api/events';
 import { init, getConfigPath } from './config/agentConfig';
 import { initCronJobs, stopCronJobs } from './services/backgroundService';
 import { initStates, stopWatchers } from './services/systemService';
+import { startUsbService, stopUsbService } from './services/usbService';
 import { AGENT_VERSION, LOCAL_PORT, PROTOCOL_VERSION } from './version';
 import { log, errorMessage } from './utils/logger';
 
@@ -18,6 +19,7 @@ server.on('listening', () => {
   log.info('service.listening', { port: PORT });
   init();
   initStates().catch((err) => log.error('policy.restore_failed', { error: errorMessage(err) }));
+  startUsbService();
   initCronJobs();
 });
 
@@ -37,6 +39,7 @@ const shutdown = (signal: string) => {
   publish({ type: 'status', reason: 'stopping' });
   stopCronJobs();
   stopWatchers();
+  stopUsbService();
   server.close(() => process.exit(0));
   // Open event streams keep the server from closing; do not hang the service stop.
   setTimeout(() => process.exit(0), 3000).unref();

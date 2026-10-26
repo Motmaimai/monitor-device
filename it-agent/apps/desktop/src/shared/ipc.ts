@@ -28,7 +28,10 @@ export const CH = {
   agentFactories: 'agent:factories',
   agentParts: 'agent:parts',
   agentRegister: 'agent:register',
-  agentChanged: 'agent:changed'
+  agentRecover: 'agent:recover',
+  agentChanged: 'agent:changed',
+  usbPrompt: 'usb:prompt',
+  usbRequest: 'usb:request'
 } as const
 
 /** Static, gathered-once hardware inventory (mirrors the old one-shot si.get). */
@@ -335,10 +338,36 @@ export interface AgentRegistration {
   part?: string
 }
 
+/**
+ * Result of recovering a prior registration by this machine's MAC address.
+ * `found` is false when the server has no device for this MAC yet (e.g. a first install);
+ * `saved` says whether the recovered values were written to the agent's config file.
+ */
+export interface AgentRecoveredInfo {
+  found: boolean
+  saved?: boolean
+  mac: string
+  username?: string
+  factory?: string | null
+  part?: string | null
+}
+
+/** An unauthorized USB device the agent asked the desktop to prompt about. */
+export interface UsbPromptInfo {
+  usbId: string
+  name: string
+  manufacturer?: string
+  serial?: string
+  computer?: string
+}
+
 export interface AgentApi {
   getOverview(): Promise<AgentOverview>
   listFactories(): Promise<AgentResult<AgentOption[]>>
   listParts(): Promise<AgentResult<AgentOption[]>>
   register(data: AgentRegistration): Promise<AgentResult<{ device: string }>>
+  recover(): Promise<AgentResult<AgentRecoveredInfo>>
+  requestUsb(usbId: string): Promise<AgentResult<{ status?: string }>>
+  onUsbPrompt(callback: (info: UsbPromptInfo) => void): () => void
   onChanged(callback: () => void): () => void
 }

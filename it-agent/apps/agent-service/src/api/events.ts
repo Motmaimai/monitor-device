@@ -11,7 +11,15 @@ import { log } from '../utils/logger';
 export type AgentEvent =
   | { type: 'notification'; title: string; message: string }
   | { type: 'lock-screen' }
-  | { type: 'status'; reason: string };
+  | { type: 'status'; reason: string }
+  | {
+      type: 'usb-unauthorized';
+      usbId: string;
+      name: string;
+      manufacturer?: string;
+      serial?: string;
+      computer?: string;
+    };
 
 const HEARTBEAT_MS = 25_000;
 const MAX_SUBSCRIBERS = 16;

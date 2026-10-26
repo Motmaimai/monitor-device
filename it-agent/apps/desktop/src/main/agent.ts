@@ -4,6 +4,7 @@ import type {
   AgentErrorCode,
   AgentOption,
   AgentOverview,
+  AgentRecoveredInfo,
   AgentRegistration,
   AgentResult,
   AgentServiceState,
@@ -146,6 +147,10 @@ export async function getOverview(): Promise<AgentOverview> {
 export const listFactories = (): Promise<AgentResult<AgentOption[]>> => call('GET', '/factory', 20_000)
 export const listParts = (): Promise<AgentResult<AgentOption[]>> => call('GET', '/part', 20_000)
 
+// Recover a prior registration by MAC (agent → server → config). Hits the server, so allow for a slow link.
+export const recoverInfo = (): Promise<AgentResult<AgentRecoveredInfo>> =>
+  call('GET', '/recover', 20_000)
+
 const OBJECT_ID = /^[a-f0-9]{24}$/i
 let registering = false
 
@@ -177,11 +182,24 @@ export async function register(input: unknown): Promise<AgentResult<{ device: st
 /* Event stream (service → desktop)                                            */
 /* -------------------------------------------------------------------------- */
 
+export interface UsbUnauthorizedInfo {
+  usbId: string
+  name: string
+  manufacturer?: string
+  serial?: string
+  computer?: string
+}
+
 export interface AgentEventHandlers {
   onNotification: (title: string, message: string) => void
   onLockScreen: () => void
   onConnectionChange: (connected: boolean) => void
+  onUsbUnauthorized: (info: UsbUnauthorizedInfo) => void
 }
+
+/** Ask the agent to submit a USB approval request for this machine (never grants access). */
+export const requestUsb = (usbId: string, requestedBy?: string): Promise<AgentResult<{ status?: string }>> =>
+  call('POST', '/usb/request', 20_000, { usbId, requestedBy })
 
 let stream: http.ClientRequest | null = null
 let reconnectTimer: NodeJS.Timeout | null = null
@@ -211,7 +229,7 @@ export function startAgentEvents(handlers: AgentEventHandlers): void {
   }
 
   const dispatch = (type: string, data: string): void => {
-    let event: { title?: unknown; message?: unknown }
+    let event: { title?: unknown; message?: unknown; usbId?: unknown; name?: unknown; manufacturer?: unknown; serial?: unknown; computer?: unknown }
     try {
       event = JSON.parse(data)
     } catch {
@@ -222,6 +240,14 @@ export function startAgentEvents(handlers: AgentEventHandlers): void {
       handlers.onNotification(title.slice(0, 120), event.message.slice(0, 500))
     } else if (type === 'lock-screen') {
       handlers.onLockScreen()
+    } else if (type === 'usb-unauthorized' && typeof event.usbId === 'string') {
+      handlers.onUsbUnauthorized({
+        usbId: event.usbId,
+        name: typeof event.name === 'string' ? event.name.slice(0, 120) : 'USB device',
+        manufacturer: typeof event.manufacturer === 'string' ? event.manufacturer.slice(0, 120) : undefined,
+        serial: typeof event.serial === 'string' ? event.serial.slice(0, 120) : undefined,
+        computer: typeof event.computer === 'string' ? event.computer.slice(0, 120) : undefined
+      })
     } else if (type === 'status') {
       handlers.onConnectionChange(eventsConnected)
     }

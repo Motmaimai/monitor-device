@@ -27,10 +27,14 @@ import {
   listFactories as listAgentFactories,
   listParts as listAgentParts,
   register as registerWithAgent,
+  recoverInfo as recoverAgentInfo,
+  requestUsb as requestUsbFromAgent,
   startAgentEvents,
   stopAgentEvents,
-  lockWorkstation
+  lockWorkstation,
+  type UsbUnauthorizedInfo
 } from './agent'
+import { userInfo } from 'node:os'
 import { relaunchAsAdmin } from './elevate'
 import { spawn } from 'child_process';
 import path from 'path';
@@ -97,6 +101,40 @@ function showAgentNotification(title: string, body: string): void {
   })
   notification.on('close', () => agentNotifications.delete(notification))
   notification.show()
+}
+
+// usbIds already prompted this run, so a reconnect / desktop restart / repeated
+// agent event does not spam the user about the same device.
+const promptedUsb = new Set<string>()
+
+/**
+ * The agent reports an unauthorized USB device (it has already blocked it). Notify
+ * the user once and, when they open the app, show the prompt with the two choices.
+ * The desktop never changes enforcement — it only submits a request.
+ */
+function handleUsbUnauthorized(info: UsbUnauthorizedInfo): void {
+  if (promptedUsb.has(info.usbId)) return
+  promptedUsb.add(info.usbId)
+
+  const sendPrompt = (): void => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(CH.usbPrompt, info)
+  }
+
+  if (Notification.isSupported()) {
+    const body = `${info.name}${info.manufacturer ? ` · ${info.manufacturer}` : ''}\nThiết bị bị chặn. Bấm để gửi yêu cầu sử dụng.`
+    const notification = new Notification({ title: 'Thiết bị USB chưa được cấp quyền', body, icon: iconAsset })
+    agentNotifications.add(notification)
+    notification.on('click', () => {
+      agentNotifications.delete(notification)
+      showMainWindow()
+      // Give the renderer a moment if it was just created from the tray.
+      setTimeout(sendPrompt, 400)
+    })
+    notification.on('close', () => agentNotifications.delete(notification))
+    notification.show()
+  }
+  // Also push immediately in case a window is already open.
+  sendPrompt()
 }
 
 /* -------------------------------------------------------------------------- */
@@ -523,6 +561,21 @@ function registerIpc(): void {
   ipcMain.handle(CH.agentStatus, guardHandle(() => getAgentOverview()))
   ipcMain.handle(CH.agentFactories, guardHandle(() => listAgentFactories()))
   ipcMain.handle(CH.agentParts, guardHandle(() => listAgentParts()))
+  ipcMain.handle(CH.agentRecover, guardHandle(() => recoverAgentInfo()))
+
+  ipcMain.handle(CH.usbRequest, (event, usbId: unknown) => {
+    if (!fromMainWindow(event)) throw new Error('Unauthorized IPC sender')
+    if (typeof usbId !== 'string' || !usbId) throw new Error('usbId is required')
+    // The Windows username is taken here from the desktop's own session, not from
+    // the renderer, and recorded on the backend only as an (untrusted) hint.
+    let requestedBy = ''
+    try {
+      requestedBy = userInfo().username
+    } catch {
+      /* ignore */
+    }
+    return requestUsbFromAgent(usbId, requestedBy)
+  })
 
   ipcMain.handle(CH.agentRegister, (event, data: unknown) => {
     if (!fromMainWindow(event)) throw new Error('Unauthorized IPC sender')
@@ -588,7 +641,8 @@ if (!app.requestSingleInstanceLock()) {
       onLockScreen: () => lockWorkstation(),
       onConnectionChange: () => {
         if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(CH.agentChanged)
-      }
+      },
+      onUsbUnauthorized: (info) => handleUsbUnauthorized(info)
     })
 
     try {

@@ -11,6 +11,7 @@ const get_installed_apps_1 = require("get-installed-apps");
 const systemHelper_1 = require("../utils/systemHelper");
 const apiHelper_1 = require("../utils/apiHelper");
 const agentConfig_1 = require("../config/agentConfig");
+const usbService_1 = require("./usbService");
 const logger_1 = require("../utils/logger");
 /** Backend connectivity as last observed; exposed to the desktop through GET /status. */
 exports.backendState = {
@@ -173,6 +174,8 @@ const initCronJobs = () => {
     tasks.push(node_cron_1.default.schedule('*/5 * * * *', heartbeat));
     tasks.push(node_cron_1.default.schedule('20 * * * *', licenseJob));
     tasks.push(node_cron_1.default.schedule('*/5 * * * *', updateInformation));
+    // Keep the USB access policy cache fresh so the agent enforces the latest approvals/revocations.
+    tasks.push(node_cron_1.default.schedule('*/15 * * * *', job('usb-policy-sync', usbService_1.syncUsbPolicies)));
     // Report in right away instead of waiting up to five minutes after boot.
     void heartbeat();
 };
