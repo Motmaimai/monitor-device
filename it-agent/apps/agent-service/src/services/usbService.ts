@@ -98,7 +98,16 @@ export function decide(policies: UsbPolicy[], usbId: string): 'allow' | 'block' 
 const PS_WATCH = `
 $ErrorActionPreference='SilentlyContinue'
 function Emit {
-  $disks = Get-CimInstance Win32_DiskDrive | Where-Object { $_.InterfaceType -eq 'USB' }
+  # USB-attached storage, caught three ways so external enclosures / UASP "BOX" drives
+  # (which can enumerate as SCSI, not plain USB) are included — but still ONLY disks,
+  # never input or other device classes:
+  #  - InterfaceType = USB (classic flash drives)
+  #  - PNPDeviceID under USBSTOR (USB mass storage class)
+  #  - the disk's Get-Disk BusType is USB (covers UASP / SATA-over-USB enclosures)
+  $usbNums = @(Get-Disk -ErrorAction SilentlyContinue | Where-Object { $_.BusType -eq 'USB' } | Select-Object -ExpandProperty Number)
+  $disks = Get-CimInstance Win32_DiskDrive | Where-Object {
+    $_.InterfaceType -eq 'USB' -or $_.PNPDeviceID -like 'USBSTOR*' -or ($usbNums -contains $_.Index)
+  }
   $out = @()
   foreach ($d in $disks) {
     $pnp = Get-PnpDevice -InstanceId $d.PNPDeviceID -ErrorAction SilentlyContinue
