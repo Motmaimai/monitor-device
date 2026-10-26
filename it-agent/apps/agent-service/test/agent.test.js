@@ -274,7 +274,7 @@ test('config migration takes the device identity but not a server from user prof
   assert.equal(saved.username, 'bob');
   assert.equal(saved.factory, undefined);
   assert.equal(saved.server, config.DEFAULT_SERVER);
-  assert.equal(saved.version, '1.2.5');
+  assert.equal(saved.version, '1.2.6');
 
   // The SYSTEM-profile copy (written by the service itself) is trusted for the server.
   fs.rmSync(process.env.IT_AGENT_DATA_DIR, { recursive: true, force: true });
