@@ -465,6 +465,7 @@ const lang = {
   operating_system: 'Hệ điều hành',
   no_system_information: 'Chưa thu thập thông tin hệ thống cho thiết bị này.',
   publisher: 'Nhà phát hành',
+  usb_control: 'USB Control',
   // --- Vi phạm phần mềm & bản quyền ---
   identify: 'Định danh',
   level_violation: 'Mức độ',

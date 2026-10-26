@@ -137,7 +137,7 @@ function Sidebar({ collapsible }) {
         },
         {
           key: 'usbWhileList',
-          label: <Link to={'/usb-while-list'}>{translate('usb_while_list')}</Link>,
+          label: <Link to={'/usb-while-list'}>{translate('usb_control') || 'USB Control'}</Link>,
         },
         {
           key: 'toolVersion',
