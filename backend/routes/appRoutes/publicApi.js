@@ -36,6 +36,18 @@ router.route('/part/listAll').get(catchErrors(partController.listAll));
 router
   .route('/usb-while-list/usb-check/:device')
   .post(catchErrors(usbWhileListController.usbCheck));
+// User (desktop → agent) asks for a device to be approved; annotates only, never grants.
+router
+  .route('/usb-while-list/request/:device')
+  .post(catchErrors(usbWhileListController.requestAccess));
+// Agent pulls the enforcement set for its machine (default-deny anything not allowed here).
+router
+  .route('/usb-while-list/policies/:device')
+  .get(catchErrors(usbWhileListController.policies));
+// Agent reports whether it actually applied the policy (APPLYING/APPLIED/ENFORCEMENT_FAILED).
+router
+  .route('/usb-while-list/enforcement/:device')
+  .post(catchErrors(usbWhileListController.reportEnforcement));
 
 router.route('/device/software-device').get(catchErrors(deviceController.softwareDevice));
 router.route('/device-history/scanChange').get(catchErrors(deviceHistoryController.scanChange));

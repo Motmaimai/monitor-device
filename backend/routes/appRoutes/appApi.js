@@ -279,5 +279,10 @@ router.route('/usb-while-list/search').get(hasPermission('read'), catchErrors(us
 router.route('/usb-while-list/list').get(hasPermission('read'), catchErrors(usbWhileListController.list));
 router.route('/usb-while-list/filter').get(hasPermission('read'), catchErrors(usbWhileListController.filter));
 router.route('/usb-while-list/listAll').get(hasPermission('read'), catchErrors(usbWhileListController.listAll));
+// USB Control admin decisions (approve/reject/revoke are race-safe status transitions + audit).
+router.route('/usb-while-list/overview').get(hasPermission('read'), catchErrors(usbWhileListController.overview));
+router.route('/usb-while-list/approve/:id').post(hasPermission('update'), catchErrors(usbWhileListController.approve));
+router.route('/usb-while-list/reject/:id').post(hasPermission('update'), catchErrors(usbWhileListController.reject));
+router.route('/usb-while-list/revoke/:id').post(hasPermission('update'), catchErrors(usbWhileListController.revoke));
 
 module.exports = router;
