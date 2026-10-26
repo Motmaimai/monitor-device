@@ -27,6 +27,7 @@ import {
   listFactories as listAgentFactories,
   listParts as listAgentParts,
   register as registerWithAgent,
+  recoverInfo as recoverAgentInfo,
   startAgentEvents,
   stopAgentEvents,
   lockWorkstation
@@ -523,6 +524,7 @@ function registerIpc(): void {
   ipcMain.handle(CH.agentStatus, guardHandle(() => getAgentOverview()))
   ipcMain.handle(CH.agentFactories, guardHandle(() => listAgentFactories()))
   ipcMain.handle(CH.agentParts, guardHandle(() => listAgentParts()))
+  ipcMain.handle(CH.agentRecover, guardHandle(() => recoverAgentInfo()))
 
   ipcMain.handle(CH.agentRegister, (event, data: unknown) => {
     if (!fromMainWindow(event)) throw new Error('Unauthorized IPC sender')

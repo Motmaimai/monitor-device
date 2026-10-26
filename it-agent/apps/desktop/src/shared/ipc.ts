@@ -28,6 +28,7 @@ export const CH = {
   agentFactories: 'agent:factories',
   agentParts: 'agent:parts',
   agentRegister: 'agent:register',
+  agentRecover: 'agent:recover',
   agentChanged: 'agent:changed'
 } as const
 
@@ -335,10 +336,25 @@ export interface AgentRegistration {
   part?: string
 }
 
+/**
+ * Result of recovering a prior registration by this machine's MAC address.
+ * `found` is false when the server has no device for this MAC yet (e.g. a first install);
+ * `saved` says whether the recovered values were written to the agent's config file.
+ */
+export interface AgentRecoveredInfo {
+  found: boolean
+  saved?: boolean
+  mac: string
+  username?: string
+  factory?: string | null
+  part?: string | null
+}
+
 export interface AgentApi {
   getOverview(): Promise<AgentOverview>
   listFactories(): Promise<AgentResult<AgentOption[]>>
   listParts(): Promise<AgentResult<AgentOption[]>>
   register(data: AgentRegistration): Promise<AgentResult<{ device: string }>>
+  recover(): Promise<AgentResult<AgentRecoveredInfo>>
   onChanged(callback: () => void): () => void
 }

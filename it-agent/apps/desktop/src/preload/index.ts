@@ -44,6 +44,7 @@ const agent: AgentApi = {
   listFactories: () => ipcRenderer.invoke(CH.agentFactories),
   listParts: () => ipcRenderer.invoke(CH.agentParts),
   register: (data: AgentRegistration) => ipcRenderer.invoke(CH.agentRegister, data),
+  recover: () => ipcRenderer.invoke(CH.agentRecover),
   onChanged: (callback) => subscribe(CH.agentChanged, () => callback())
 }
 

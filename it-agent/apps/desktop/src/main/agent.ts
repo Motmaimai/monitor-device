@@ -4,6 +4,7 @@ import type {
   AgentErrorCode,
   AgentOption,
   AgentOverview,
+  AgentRecoveredInfo,
   AgentRegistration,
   AgentResult,
   AgentServiceState,
@@ -145,6 +146,10 @@ export async function getOverview(): Promise<AgentOverview> {
 // Lists are proxied by the agent to the server, so allow for a slow server.
 export const listFactories = (): Promise<AgentResult<AgentOption[]>> => call('GET', '/factory', 20_000)
 export const listParts = (): Promise<AgentResult<AgentOption[]>> => call('GET', '/part', 20_000)
+
+// Recover a prior registration by MAC (agent → server → config). Hits the server, so allow for a slow link.
+export const recoverInfo = (): Promise<AgentResult<AgentRecoveredInfo>> =>
+  call('GET', '/recover', 20_000)
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i
 let registering = false

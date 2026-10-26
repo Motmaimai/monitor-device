@@ -245,6 +245,7 @@ function RegisterPanel(): React.JSX.Element {
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [syncing, setSyncing] = useState(false)
+  const [recovering, setRecovering] = useState(false)
   const [optionsLoading, setOptionsLoading] = useState(true)
   const [overview, setOverview] = useState<AgentOverview | null>(null)
 
@@ -342,6 +343,41 @@ function RegisterPanel(): React.JSX.Element {
     }
   }
 
+  // Khôi phục đăng ký theo địa chỉ MAC: agent hỏi máy chủ thông tin đã đăng ký của MAC này,
+  // ghi vào config rồi trả về để điền sẵn form. Dùng khi cài lại máy để lấy lại thông tin cũ.
+  const handleRecover = async (): Promise<void> => {
+    setRecovering(true)
+    try {
+      const result = await agent.recover()
+      if (!result.ok) {
+        if (result.error.code === 'UNREACHABLE' || result.error.code === 'TIMEOUT')
+          message.error(`Không kết nối được agent: ${result.error.message}`)
+        else message.error(result.error.message || 'Khôi phục thông tin thất bại.')
+        return
+      }
+      const data = result.data
+      if (!data.found) {
+        message.info(`Không tìm thấy thông tin đã đăng ký cho máy này (MAC ${data.mac}).`)
+        return
+      }
+      // Đảm bảo danh sách nhà máy/bộ phận đã có để hiển thị đúng tên, rồi điền vào form.
+      await loadOptions()
+      prefilled.current = true
+      form.setFieldsValue({
+        username: data.username || undefined,
+        factory: data.factory ?? undefined,
+        part: data.part ?? undefined
+      })
+      await refreshStatus()
+      if (data.saved === false)
+        message.warning('Đã lấy thông tin từ máy chủ nhưng chưa ghi được vào cấu hình cục bộ.')
+      else
+        message.success('Đã khôi phục thông tin đăng ký theo MAC. Kiểm tra lại rồi bấm Lưu để xác nhận.')
+    } finally {
+      setRecovering(false)
+    }
+  }
+
   const status = describeAgent(overview)
   const tone = TONE_STYLE[status.tone]
   const agentUsable = overview?.api.ok === true
@@ -395,6 +431,16 @@ function RegisterPanel(): React.JSX.Element {
           </div>
           <Button size="small" icon={<SyncOutlined spin={optionsLoading} />} loading={optionsLoading} onClick={fetchData}>
             Tải dữ liệu
+          </Button>
+          <Button
+            size="small"
+            icon={<CloudDownloadOutlined />}
+            loading={recovering}
+            onClick={handleRecover}
+            disabled={!agentUsable}
+            title="Lấy lại thông tin đã đăng ký trước đây theo địa chỉ MAC của máy (dùng khi cài lại máy)"
+          >
+            Khôi phục theo MAC
           </Button>
         </div>
       </div>

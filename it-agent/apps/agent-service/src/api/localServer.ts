@@ -1,4 +1,5 @@
 import express from 'express';
+import axios from 'axios';
 import si from 'systeminformation';
 // @ts-ignore
 import { getInstalledApps } from 'get-installed-apps';
@@ -114,6 +115,66 @@ export function createLocalServer() {
     }
 
     return ok(res, 'Update informaiton success !!', { device: response.data.result._id });
+  }));
+
+  // Recover a previous registration by this machine's MAC address. Same source as the
+  // background "update-information" job: ask the server what this MAC was registered as,
+  // persist it to config.json, and return it so the desktop can prefill the form. The point
+  // is that after a machine is reinstalled the user gets back their username/factory/part
+  // without retyping them. A MAC the server has never seen is a normal "not found".
+  app.get('/recover', allow('local'), asyncHandler(async (_, res) => {
+    const interfaces = await si.networkInterfaces();
+    const list = Array.isArray(interfaces) ? interfaces : [interfaces];
+    const nic =
+      list.find((i) => i.default && i.mac) || list.find((i) => i.mac && !i.internal && !i.virtual);
+    const mac = nic?.mac;
+    if (!mac) throw new ValidationError('No network interface with a MAC address was found');
+
+    let result: any = null;
+    try {
+      const response = await apiGet(`api-public/device/update-info-agent/${encodeURIComponent(mac)}`);
+      result = response?.data?.success ? response.data.result : null;
+    } catch (err) {
+      // 404 = the server has no device for this MAC yet (e.g. first install): a normal
+      // "nothing to recover", not a failure. Anything else is a real server/transport error.
+      if (axios.isAxiosError(err) && err.response?.status === 404) {
+        return ok(res, 'No previous registration was found for this MAC', { found: false, mac });
+      }
+      throw err;
+    }
+
+    if (!result?.info) {
+      return ok(res, 'No previous registration was found for this MAC', { found: false, mac });
+    }
+
+    const { info, options = {} } = result;
+    const recovered = {
+      username: typeof info.username === 'string' ? info.username : '',
+      factory: info.factory?._id ?? null,
+      part: info.part?._id ?? null,
+    };
+
+    // Persist to config.json, mirroring the fields the update-information job writes, so the
+    // service picks up the recovered identity and policies right away.
+    const saved = writeConfig({
+      username: recovered.username || undefined,
+      factory: recovered.factory || undefined,
+      part: recovered.part || undefined,
+      lockSetting: !!options.blockSetting,
+      lockUSB: !!options.blockUsb,
+      lockNetwork: !!options.blockNetwork,
+      lockBluetooth: !!options.blockBluetooth,
+      lockInstall: !!options.blockInstall,
+      lockTaskMgr: !!options.blockTaskManager,
+    });
+
+    return ok(
+      res,
+      saved
+        ? 'Recovered registration from the server'
+        : 'Recovered from the server, but the local configuration could not be saved',
+      { found: true, saved, mac, ...recovered }
+    );
   }));
 
   app.get('/factory', allow('local'), asyncHandler(async (_, res) => {
