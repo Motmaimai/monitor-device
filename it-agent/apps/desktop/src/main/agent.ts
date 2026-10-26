@@ -201,6 +201,10 @@ export interface AgentEventHandlers {
 export const requestUsb = (usbId: string, requestedBy?: string): Promise<AgentResult<{ status?: string }>> =>
   call('POST', '/usb/request', 20_000, { usbId, requestedBy })
 
+/** Pull the currently-plugged unauthorized USB devices (reliable fallback for the prompt). */
+export const scanUsb = (): Promise<AgentResult<{ devices: UsbUnauthorizedInfo[] }>> =>
+  call('GET', '/usb/scan', 5000)
+
 let stream: http.ClientRequest | null = null
 let reconnectTimer: NodeJS.Timeout | null = null
 let stopped = true

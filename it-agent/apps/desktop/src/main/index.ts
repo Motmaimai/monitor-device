@@ -29,6 +29,7 @@ import {
   register as registerWithAgent,
   recoverInfo as recoverAgentInfo,
   requestUsb as requestUsbFromAgent,
+  scanUsb as scanUsbFromAgent,
   startAgentEvents,
   stopAgentEvents,
   lockWorkstation,
@@ -53,6 +54,8 @@ let mainWindow: BrowserWindow | null = null
 let splashWindow: BrowserWindow | null = null
 let pollTimer: NodeJS.Timeout | null = null
 let polling = false
+let usbScanTimer: NodeJS.Timeout | null = null
+let usbScanBusy = false
 let isQuitting = false
 // False until the window has been shown once with its launch mode applied, so
 // the first open from the tray after a hidden start still maximizes it.
@@ -141,6 +144,28 @@ function handleUsbUnauthorized(info: UsbUnauthorizedInfo): void {
     notification.on('close', () => agentNotifications.delete(notification))
     notification.show()
   }
+}
+
+// Reliable fallback for the prompt: pull the agent's current unauthorized USB set on a
+// timer, so a device is prompted even when the SSE push does not reach this desktop.
+// handleUsbUnauthorized dedupes per usbId, so this never double-prompts the SSE path.
+const USB_SCAN_MS = 8000
+function startUsbScanLoop(): void {
+  if (usbScanTimer) return
+  usbScanTimer = setInterval(async () => {
+    if (usbScanBusy) return
+    usbScanBusy = true
+    try {
+      const res = await scanUsbFromAgent()
+      if (res.ok) {
+        for (const device of res.data.devices) handleUsbUnauthorized(device)
+      }
+    } catch {
+      /* agent not reachable yet; retry next tick */
+    } finally {
+      usbScanBusy = false
+    }
+  }, USB_SCAN_MS)
 }
 
 /* -------------------------------------------------------------------------- */
@@ -650,6 +675,7 @@ if (!app.requestSingleInstanceLock()) {
       },
       onUsbUnauthorized: (info) => handleUsbUnauthorized(info)
     })
+    startUsbScanLoop()
 
     try {
       createTray({
@@ -697,6 +723,8 @@ if (!app.requestSingleInstanceLock()) {
 app.on('before-quit', () => {
   isQuitting = true
   stopPolling()
+  if (usbScanTimer) clearInterval(usbScanTimer)
+  usbScanTimer = null
   stopCpuClockMonitor()
   stopSensorMonitor()
   stopAgentEvents()

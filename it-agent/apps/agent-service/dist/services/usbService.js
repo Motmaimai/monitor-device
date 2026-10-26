@@ -8,6 +8,7 @@ exports.parseSerial = parseSerial;
 exports.deriveUsbId = deriveUsbId;
 exports.isEnforceableStorage = isEnforceableStorage;
 exports.decide = decide;
+exports.listUnauthorized = listUnauthorized;
 exports.syncUsbPolicies = syncUsbPolicies;
 exports.startUsbService = startUsbService;
 exports.stopUsbService = stopUsbService;
@@ -96,6 +97,13 @@ let stopped = true;
 const known = new Set(); // usbIds prompted/checked this connection (dedupe)
 const inFlight = new Set(); // usbIds currently being processed (single-flight)
 const lastDecision = new Map(); // last decision we actually enforced
+// Storage devices that are currently plugged in AND not allowed. The desktop pulls
+// this (GET /usb/scan) on a timer and shows the prompt, so a prompt appears even if
+// the SSE push does not reach the desktop. Kept in sync with what is actually present.
+const currentUnauthorized = new Map();
+function listUnauthorized() {
+    return Array.from(currentUnauthorized.values());
+}
 function runPnputil(args) {
     return new Promise((resolve) => {
         (0, child_process_1.execFile)('pnputil.exe', args, { windowsHide: true, timeout: 20_000 }, (err) => resolve(!err));
@@ -210,6 +218,7 @@ async function handleDevice(device, d, handlers) {
         // this machine is not registered yet, stays blocked and is not sent to the server.
         if (!d.serial || d.vendorId == null || d.productId == null || !device) {
             await applyDecision(device, d, usbId, 'block');
+            markUnauthorized(usbId, d, handlers, true);
             promptOnce(usbId, d, handlers);
             return;
         }
@@ -239,11 +248,27 @@ async function handleDevice(device, d, handlers) {
             allowed = decide(cachedPolicies(), usbId) === 'allow';
         }
         await applyDecision(device, d, usbId, allowed ? 'allow' : 'block');
+        markUnauthorized(usbId, d, handlers, !allowed);
         if (!allowed)
             promptOnce(usbId, d, handlers);
     }
     finally {
         inFlight.delete(usbId);
+    }
+}
+/** Keep the pull cache in sync with the current block/allow state of a present device. */
+function markUnauthorized(usbId, d, handlers, unauthorized) {
+    if (unauthorized) {
+        currentUnauthorized.set(usbId, {
+            usbId,
+            name: d.name,
+            manufacturer: d.manufacturer,
+            serial: d.serial || '',
+            computer: handlers.computerName,
+        });
+    }
+    else {
+        currentUnauthorized.delete(usbId);
     }
 }
 function onSnapshot(json, device, handlers) {
@@ -266,6 +291,9 @@ function onSnapshot(json, device, handlers) {
         present.add(deriveUsbId(d.vendorId, d.productId, d.serial));
         devices.push(d);
     }
+    // Visibility for diagnosing "no prompt": shows whether the WMI enumeration actually
+    // returns USB storage devices on this machine.
+    logger_1.log.info('usb.snapshot', { rawCount: raws.length, storageCount: devices.length, registered: !!device });
     // A device that is gone (unplugged) is forgotten, so re-plugging it is a fresh
     // connection that prompts again and is re-evaluated from scratch.
     for (const usbId of Array.from(known)) {
@@ -273,6 +301,10 @@ function onSnapshot(json, device, handlers) {
             known.delete(usbId);
             lastDecision.delete(usbId);
         }
+    }
+    for (const usbId of Array.from(currentUnauthorized.keys())) {
+        if (!present.has(usbId))
+            currentUnauthorized.delete(usbId);
     }
     for (const d of devices)
         void handleDevice(device, d, handlers);
@@ -335,6 +367,7 @@ function stopUsbService() {
     known.clear();
     inFlight.clear();
     lastDecision.clear();
+    currentUnauthorized.clear();
 }
 /**
  * Called by the desktop (via the local API) when the user presses "send request".
