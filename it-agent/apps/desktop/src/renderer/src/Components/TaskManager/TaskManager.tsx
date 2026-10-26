@@ -530,7 +530,13 @@ export default function TaskManager({ settings }: TaskManagerProps): React.JSX.E
   useEffect(() => {
     if (activeTab !== 'processes') return
     let active = true
+    let busy = false
     const load = async (): Promise<void> => {
+      // Skip while the window is hidden (nothing to show, and enumerating
+      // processes is expensive) and while a previous enumeration is still in
+      // flight, so slow calls cannot pile up.
+      if (busy || document.hidden) return
+      busy = true
       try {
         const snap = await sysapi.getProcesses()
         if (!active) return
@@ -538,13 +544,21 @@ export default function TaskManager({ settings }: TaskManagerProps): React.JSX.E
         if (snap.all > 0) setProcessCount(snap.all)
       } catch {
         /* ignore transient errors */
+      } finally {
+        busy = false
       }
     }
     load()
     const id = setInterval(load, Math.max(refreshMs, 3000))
+    // Catch up promptly when the window is shown again rather than waiting a tick.
+    const onVisible = (): void => {
+      if (!document.hidden) void load()
+    }
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       active = false
       clearInterval(id)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [refreshMs, activeTab])
 
