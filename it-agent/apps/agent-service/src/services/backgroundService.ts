@@ -191,8 +191,9 @@ export const initCronJobs = (): void => {
   tasks.push(cron.schedule('*/5 * * * *', heartbeat));
   tasks.push(cron.schedule('20 * * * *', licenseJob));
   tasks.push(cron.schedule('*/5 * * * *', updateInformation));
-  // Keep the USB access policy cache fresh so the agent enforces the latest approvals/revocations.
-  tasks.push(cron.schedule('*/15 * * * *', job('usb-policy-sync', syncUsbPolicies)));
+  // Keep the USB access policy fresh so an approve/revoke on the server is enforced within
+  // about a minute even without re-plugging the device.
+  tasks.push(cron.schedule('* * * * *', job('usb-policy-sync', syncUsbPolicies)));
   // Report in right away instead of waiting up to five minutes after boot.
   void heartbeat();
 };

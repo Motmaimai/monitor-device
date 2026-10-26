@@ -111,6 +111,11 @@ const currentUnauthorized = new Map();
 function listUnauthorized() {
     return Array.from(currentUnauthorized.values());
 }
+// The single, authoritative decision per device, fed by BOTH the server usb-check
+// (immediate, on first sight) and the policy sync (keeps it fresh for approve/revoke).
+// Using one source stops the earlier bug where a fresh "allow" from usb-check was
+// overwritten one tick later by a stale cache, re-blocking an approved device.
+const serverDecision = new Map();
 function runPnputil(args) {
     return new Promise((resolve) => {
         (0, child_process_1.execFile)('pnputil.exe', args, { windowsHide: true, timeout: 20_000 }, (err) => resolve(!err));
@@ -156,6 +161,10 @@ async function syncUsbPolicies() {
         const list = Array.isArray(res?.data?.result?.policies) ? res.data.result.policies : [];
         const policies = list.map((p) => ({ usbId: p.usbId, allow: !!p.allow }));
         (0, agentConfig_1.writeConfig)({ usbPolicies: policies });
+        // Authoritative refresh: an approve or revoke on the server lands here within the
+        // sync interval and the next snapshot pass re-enforces it (enable / disable).
+        for (const p of policies)
+            serverDecision.set(p.usbId, p.allow ? 'allow' : 'block');
         return policies;
     }
     catch (err) {
@@ -244,15 +253,17 @@ async function handleDevice(device, d, handlers) {
                 allowed = res?.data?.allowed === true;
             }
             catch (err) {
-                // Backend unreachable → fall back to the cached policy, default-deny. Never auto-allow.
-                allowed = decide(cachedPolicies(), usbId) === 'allow';
+                // Backend unreachable → fall back to the last authoritative decision, default-deny.
+                allowed = (serverDecision.get(usbId) ?? (decide(cachedPolicies(), usbId))) === 'allow';
                 logger_1.log.warn('usb.check_offline', { usbId, allowed, error: (0, logger_1.errorMessage)(err) });
             }
+            // Record the decision as authoritative so later passes don't flip it with stale data.
+            serverDecision.set(usbId, allowed ? 'allow' : 'block');
             known.add(usbId);
         }
         else {
-            // Subsequent passes: reconcile against the synced policy cache (cheap, no server call).
-            allowed = decide(cachedPolicies(), usbId) === 'allow';
+            // Subsequent passes: reconcile against the single authoritative decision (no flap).
+            allowed = (serverDecision.get(usbId) ?? (decide(cachedPolicies(), usbId))) === 'allow';
         }
         await applyDecision(device, d, usbId, allowed ? 'allow' : 'block');
         markUnauthorized(usbId, d, handlers, !allowed);
@@ -327,7 +338,10 @@ function startUsbService() {
     }
     stopped = false;
     const handlers = { computerName: os_1.default.hostname() };
-    // Prime the policy cache so enforcement has something to reconcile against offline.
+    // Seed the authoritative decisions from the persisted cache (so a restart keeps enforcing
+    // the last known approvals/denials offline), then refresh from the server.
+    for (const p of cachedPolicies())
+        serverDecision.set(p.usbId, p.allow ? 'allow' : 'block');
     void syncUsbPolicies();
     try {
         const encoded = Buffer.from(PS_WATCH, 'utf16le').toString('base64');
@@ -375,6 +389,7 @@ function stopUsbService() {
     inFlight.clear();
     lastDecision.clear();
     currentUnauthorized.clear();
+    serverDecision.clear();
 }
 /**
  * Called by the desktop (via the local API) when the user presses "send request".
