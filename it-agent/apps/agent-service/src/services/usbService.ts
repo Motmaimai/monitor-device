@@ -9,8 +9,8 @@ import { log, errorMessage } from '../utils/logger';
  * USB Mass Storage control — ENFORCEMENT LAYER (Windows).
  *
  * ⚠️ NOT VERIFIED ON WINDOWS in this repository's build/test environment. The
- * detection (WMI device-change + enumeration) and enforcement (pnputil
- * disable/enable of a specific device instance) are implemented to the design in
+ * detection (WMI device-change + enumeration) and enforcement (Disable-PnpDevice /
+ * Enable-PnpDevice of a specific device instance) are implemented to the design in
  * USB_CONTROL_IMPLEMENTATION_PLAN.md but must be validated on a real Windows host
  * running as SYSTEM/admin before any claim that USB is actually blocked.
  *
@@ -19,8 +19,9 @@ import { log, errorMessage } from '../utils/logger';
  *    webcams, NICs and other classes are never touched.
  *  - DEFAULT-DENY, FAIL-CLOSED. A storage device we cannot identify, or that has
  *    no valid policy, stays blocked.
- *  - HONEST STATUS. We report APPLIED only when pnputil actually returns success;
- *    a failure is reported as ENFORCEMENT_FAILED, never silently "applied".
+ *  - HONEST STATUS. We report APPLIED only when the enable/disable actually
+ *    succeeds; a failure is reported as ENFORCEMENT_FAILED (with the real error),
+ *    never silently "applied".
  *  - Per physical device by serial, per computer (the granularity chosen by the
  *    operator). A device without a usable serial → fail-closed (blocked).
  *
@@ -160,9 +161,25 @@ const serverDecision = new Map<string, 'allow' | 'block'>();
 
 type Handlers = { computerName: string };
 
-function runPnputil(args: string[]): Promise<boolean> {
+// Enable/disable a specific device instance. Uses the Disable-PnpDevice / Enable-PnpDevice
+// cmdlet (Windows 8+, well-supported, including UAS/UASP) rather than `pnputil
+// /disable-device` (Win10 2004+ only), and captures the real error so a failure says WHY
+// (e.g. "Access is denied" when the service is not running elevated/SYSTEM).
+function runPnpAction(action: 'Enable' | 'Disable', instanceId: string): Promise<{ ok: boolean; error?: string }> {
   return new Promise((resolve) => {
-    execFile('pnputil.exe', args, { windowsHide: true, timeout: 20_000 }, (err) => resolve(!err));
+    const safe = instanceId.replace(/'/g, "''");
+    const ps = `${action}-PnpDevice -InstanceId '${safe}' -Confirm:$false -ErrorAction Stop`;
+    const encoded = Buffer.from(ps, 'utf16le').toString('base64');
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded],
+      { windowsHide: true, timeout: 20_000 },
+      (err, _stdout, stderr) => {
+        if (!err) return resolve({ ok: true });
+        const msg = (String(stderr || '').trim() || err.message || 'unknown error').replace(/\s+/g, ' ').slice(0, 300);
+        resolve({ ok: false, error: msg });
+      }
+    );
   });
 }
 
@@ -227,16 +244,14 @@ async function enforce(device: string, d: UsbDevice, decision: 'allow' | 'block'
   if (!isEnforceableStorage(d)) return; // never touch non-storage classes
   const usbId = deriveUsbId(d.vendorId, d.productId, d.serial);
 
-  const args = decision === 'block'
-    ? ['/disable-device', d.instanceId]
-    : ['/enable-device', d.instanceId];
-  const okRun = await runPnputil(args);
-  if (okRun) {
+  const action = decision === 'block' ? 'Disable' : 'Enable';
+  const res = await runPnpAction(action, d.instanceId);
+  if (res.ok) {
     await reportEnforcement(device, usbId, 'APPLIED');
     log.info('usb.enforced', { usbId, decision });
   } else {
-    await reportEnforcement(device, usbId, 'ENFORCEMENT_FAILED', `pnputil ${args[0]} failed (admin rights / unsupported?)`);
-    log.error('usb.enforce_failed', { usbId, decision });
+    await reportEnforcement(device, usbId, 'ENFORCEMENT_FAILED', `${action}-PnpDevice: ${res.error}`);
+    log.error('usb.enforce_failed', { usbId, decision, error: res.error });
   }
 }
 
