@@ -22,3 +22,5 @@ notes.md
 !frontend/public/docs/*.pdf
 clientinfo/package-lock.json
 clientinfo/package-lock.json
+it-agent/apps/agent-service/dist/
+it-agent/apps/desktop/dist/
