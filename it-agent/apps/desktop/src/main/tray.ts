@@ -27,6 +27,8 @@ export function createTray(cb: TrayCallbacks): Tray {
     ])
   )
   tray.on('click', () => cb.onToggleWindow())
+  // Double-click always brings the window to the front (never hides it).
+  tray.on('double-click', () => cb.onShowWindow())
   return tray
 }
 

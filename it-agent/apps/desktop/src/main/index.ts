@@ -38,12 +38,17 @@ import path from 'path';
 const APP_ID = 'com.electron.syspeek'
 const SPLASH_FALLBACK_MS = 15000
 const NOTIFY_DEBOUNCE_MS = 60000
+// Telemetry cadence while the window is hidden in the tray. Threshold
+// notifications (debounced 60 s) and the tray tooltip still work at this rate;
+// live charts only matter when the window is visible, so this stays coarse.
+const BACKGROUND_REFRESH_MS = 15000
 // Passed by the login item so an auto-start goes straight to the tray.
 const HIDDEN_ARG = '--hidden'
 
 let mainWindow: BrowserWindow | null = null
 let splashWindow: BrowserWindow | null = null
 let pollTimer: NodeJS.Timeout | null = null
+let polling = false
 let isQuitting = false
 // False until the window has been shown once with its launch mode applied, so
 // the first open from the tray after a hidden start still maximizes it.
@@ -164,6 +169,8 @@ function revealMainWindow(): void {
   hasRevealed = true
   mainWindow.show()
   mainWindow.focus()
+  // Back in the foreground: sample now and resume the fast cadence.
+  restartPolling()
 }
 
 /** Brings the main window back from the tray, recreating it if it was closed. */
@@ -180,6 +187,7 @@ function showMainWindow(): void {
   if (mainWindow.isMinimized()) mainWindow.restore()
   mainWindow.show()
   mainWindow.focus()
+  restartPolling()
 }
 
 function hideToTray(): void {
@@ -329,32 +337,54 @@ function fromMainWindow(event: IpcMainInvokeEvent | IpcMainEvent): boolean {
 /* Polling + notifications                                                     */
 /* -------------------------------------------------------------------------- */
 
-function startPolling(intervalMs: number): void {
+function isWindowVisible(): boolean {
+  return (
+    !!mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized()
+  )
+}
+
+async function pollOnce(): Promise<void> {
+  try {
+    const stats = await getDynamic()
+    // Only push to the renderer when the window can actually show it; a hidden
+    // window would re-render its charts off-screen for nothing. Tray tooltip and
+    // threshold notifications run regardless, so monitoring continues in the tray.
+    if (isWindowVisible()) mainWindow!.webContents.send(CH.statsUpdate, stats)
+    updateTrayStats(stats)
+    maybeNotify(stats)
+  } catch {
+    /* transient sensor read errors are ignored */
+  }
+}
+
+// A recursive setTimeout rather than setInterval: the next tick is scheduled
+// only after the current poll resolves, so polls can never overlap, and the
+// cadence is recomputed each cycle — fast while the window is visible, slow
+// while the app sits in the tray.
+function startPolling(): void {
   stopPolling()
-  let busy = false
-  pollTimer = setInterval(async () => {
-    if (busy || !mainWindow || mainWindow.isDestroyed()) return
-    busy = true
-    try {
-      const stats = await getDynamic()
-      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(CH.statsUpdate, stats)
-      updateTrayStats(stats)
-      maybeNotify(stats)
-    } catch {
-      /* transient sensor read errors are ignored */
-    } finally {
-      busy = false
-    }
-  }, Math.max(1000, intervalMs))
+  polling = true
+  const loop = async (): Promise<void> => {
+    if (!polling) return
+    await pollOnce()
+    if (!polling) return
+    const base = Math.max(1000, getSettings().refreshMs)
+    const delay = isWindowVisible() ? base : BACKGROUND_REFRESH_MS
+    pollTimer = setTimeout(() => void loop(), delay)
+  }
+  void loop()
 }
 
 function stopPolling(): void {
-  if (pollTimer) clearInterval(pollTimer)
+  polling = false
+  if (pollTimer) clearTimeout(pollTimer)
   pollTimer = null
 }
 
+// Re-sample immediately and resume the fast cadence (used when the window is
+// revealed, so a freshly opened window is not stuck showing a stale 15 s frame).
 function restartPolling(): void {
-  startPolling(getSettings().refreshMs)
+  startPolling()
 }
 
 function maybeNotify(stats: DynamicStats): void {
@@ -590,7 +620,7 @@ if (!app.requestSingleInstanceLock()) {
 
     startCpuClockMonitor()
     startSensorMonitor()
-    startPolling(settings.refreshMs)
+    startPolling()
     if (app.isPackaged) checkForUpdates()
 
     app.on('activate', () => {
