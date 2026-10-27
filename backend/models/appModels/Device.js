@@ -173,10 +173,6 @@ const deviceSchema = new mongoose.Schema({
       type: Boolean,
       default: false,
     },
-    blockUsb: {
-      type: Boolean,
-      default: false,
-    },
     blockInstall: {
       type: Boolean,
       default: false,

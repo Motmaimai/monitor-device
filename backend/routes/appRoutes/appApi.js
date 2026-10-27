@@ -103,9 +103,6 @@ router
   .route('/device/block-task-manager/:id')
   .post(hasPermission('create'), catchErrors(deviceController.blockTaskManager));
 router
-  .route('/device/block-usb/:id')
-  .post(hasPermission('create'), catchErrors(deviceController.blockUSB));
-router
   .route('/device/block-bluetooth/:id')
   .post(hasPermission('create'), catchErrors(deviceController.blockBluetooth));
 router
@@ -121,9 +118,6 @@ router
 router
   .route('/device/unblock-task-manager/:id')
   .post(hasPermission('create'), catchErrors(deviceController.unblockTaskManager));
-router
-  .route('/device/unblock-usb/:id')
-  .post(hasPermission('create'), catchErrors(deviceController.unblockUSB));
 router
   .route('/device/unblock-bluetooth/:id')
   .post(hasPermission('create'), catchErrors(deviceController.unblockBluetooth));

@@ -124,7 +124,11 @@ export default function UsbWhileList() {
       approve: 'Phê duyệt thiết bị USB',
       reject: 'Từ chối yêu cầu',
       revoke: 'Thu hồi quyền đã cấp',
+      restore: 'Khôi phục quyền truy cập',
     };
+    // "restore" re-approves a previously revoked device (undo an accidental revoke).
+    const endpoint = action === 'restore' ? 'approve' : action;
+    const isGrant = action === 'approve' || action === 'restore';
     let reason = '';
     Modal.confirm({
       title: titles[action],
@@ -134,7 +138,7 @@ export default function UsbWhileList() {
           <Paragraph type="secondary" style={{ marginBottom: 8 }}>
             {row.name} — SN: {row.serialNumber || '—'} — Máy: {computerOf(row.device)}
           </Paragraph>
-          {action === 'approve' && (
+          {isGrant && (
             <Paragraph type="warning" style={{ fontSize: 12 }}>
               Phê duyệt chỉ là quyết định trên máy chủ. Thiết bị chỉ thực sự dùng được khi agent áp
               dụng chính sách thành công (trạng thái “Đã áp dụng”).
@@ -151,12 +155,12 @@ export default function UsbWhileList() {
         </div>
       ),
       okText: titles[action],
-      okButtonProps: { danger: action !== 'approve' },
+      okButtonProps: { danger: !isGrant },
       cancelText: 'Hủy',
       onOk: async () => {
         setActing(true);
         try {
-          const res = await request.post({ entity: `${ENTITY}/${action}/${row._id}`, jsonData: { reason } });
+          const res = await request.post({ entity: `${ENTITY}/${endpoint}/${row._id}`, jsonData: { reason } });
           if (res?.success) {
             message.success(res.message || 'Thành công');
             refresh();
@@ -319,6 +323,16 @@ export default function UsbWhileList() {
               {detail.status === 'approved' && (
                 <Button danger icon={<StopOutlined />} loading={acting} onClick={() => act(detail, 'revoke')}>
                   Thu hồi
+                </Button>
+              )}
+              {detail.status === 'revoked' && (
+                <Button
+                  type="primary"
+                  icon={<CheckCircleOutlined />}
+                  loading={acting}
+                  onClick={() => act(detail, 'restore')}
+                >
+                  Khôi phục quyền
                 </Button>
               )}
             </Space>
