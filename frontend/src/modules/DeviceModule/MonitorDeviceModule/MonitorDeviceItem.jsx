@@ -14,7 +14,6 @@ import {
   GlobalOutlined,
   SettingOutlined,
   ToolOutlined,
-  UsbOutlined,
   WifiOutlined,
 } from '@ant-design/icons';
 import SystemInfo from '@/components/System/SystemInfo';
@@ -34,7 +33,6 @@ const policyActions = [
   { key: 'block-setting', label: 'Settings', icon: <SettingOutlined />, value: 'blockSetting' },
   { key: 'block-install', label: 'Install', icon: <DownloadOutlined />, value: 'blockInstall' },
   { key: 'block-task-manager', label: 'Task Manager', icon: <ToolOutlined />, value: 'blockTaskManager' },
-  { key: 'block-usb', label: 'USB', icon: <UsbOutlined />, value: 'blockUsb' },
   { key: 'block-network', label: 'Network', icon: <WifiOutlined />, value: 'blockNetwork' },
   { key: 'block-bluetooth', label: 'Bluetooth', icon: <BulbOutlined />, value: 'blockBluetooth' },
 ];

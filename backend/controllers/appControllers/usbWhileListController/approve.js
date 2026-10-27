@@ -4,13 +4,16 @@ const ObjectID = require('mongodb').ObjectId;
 const { logUsbAudit } = require('./usbAudit');
 
 /**
- * Admin approves a pending USB access request.
+ * Admin approves a USB access request.
+ *
+ * Accepts a 'pending' request OR a previously 'revoked' device — the latter is a
+ * RESTORE, so an accidental revoke can be undone by approving again.
  *
  * Race-safe: the status transition is a single conditional update
- * ({ _id, status: 'pending' } → 'approved'), so two admins acting on the same
- * request cannot both succeed, and an already-decided request is not re-approved
- * outside the proper flow. APPROVED is a server decision only — the device is
- * NOT usable until the agent reports enforcement APPLIED.
+ * ({ _id, status ∈ [pending, revoked] } → 'approved'), so two admins acting on the
+ * same record cannot both succeed, and an already-approved/rejected record is not
+ * re-approved outside the proper flow. APPROVED is a server decision only — the
+ * device is NOT usable until the agent reports enforcement APPLIED.
  */
 const approve = async (req, res) => {
   try {
@@ -22,7 +25,7 @@ const approve = async (req, res) => {
 
     const admin = req.admin;
     const updated = await UsbWhitelist.findOneAndUpdate(
-      { _id: id, removed: false, status: 'pending' },
+      { _id: id, removed: false, status: { $in: ['pending', 'revoked'] } },
       {
         $set: {
           status: 'approved',
@@ -40,12 +43,12 @@ const approve = async (req, res) => {
     );
 
     if (!updated) {
-      // Either not found, or not in 'pending' (already approved/rejected/revoked).
+      // Either not found, or already approved/rejected (only pending or revoked can be approved).
       const exists = await UsbWhitelist.findOne({ _id: id, removed: false }).lean();
       if (!exists) return res.status(404).json({ success: false, message: 'Request not found' });
       return res.status(409).json({
         success: false,
-        message: `Request is not pending (current status: ${exists.status})`,
+        message: `Cannot approve from status "${exists.status}" (only pending or revoked)`,
         result: { status: exists.status },
       });
     }

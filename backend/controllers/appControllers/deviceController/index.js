@@ -34,14 +34,12 @@ const hasPassword = require('./hasPassword');
 const blockInstall = require('./blockInstall');
 const blockSetting = require('./blockSetting');
 const blockTaskManager = require('./blockTaskManager');
-const blockUSB = require('./blockUSB');
 const blockBluetooth = require('./blockBluetooth');
 const blockNetwork = require('./blockNetwork');
 
 const unblockInstall = require('./unblockInstall');
 const unblockSetting = require('./unblockSetting');
 const unblockTaskManager = require('./unblockTaskManager');
-const unblockUSB = require('./unblockUSB');
 const unblockBluetooth = require('./unblockBluetooth');
 const unblockNetwork = require('./unblockNetwork');
 
@@ -88,14 +86,12 @@ methods.hasPassword = hasPassword;
 methods.blockInstall = blockInstall;
 methods.blockSetting = blockSetting;
 methods.blockTaskManager = blockTaskManager;
-methods.blockUSB = blockUSB;
 methods.blockBluetooth = blockBluetooth;
 methods.blockNetwork = blockNetwork;
 
 methods.unblockInstall = unblockInstall;
 methods.unblockSetting = unblockSetting;
 methods.unblockTaskManager = unblockTaskManager;
-methods.unblockUSB = unblockUSB;
 methods.unblockBluetooth = unblockBluetooth;
 methods.unblockNetwork = unblockNetwork;
 

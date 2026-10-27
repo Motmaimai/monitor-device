@@ -9,7 +9,6 @@ import {
   SettingOutlined,
   ArrowDownOutlined,
   ScheduleOutlined,
-  UsbOutlined,
   CloseCircleOutlined,
   DashboardOutlined,
   HistoryOutlined,
@@ -163,11 +162,6 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
         : translate('block-task-manager'),
       key: record.options?.blockTaskManager ? 'unblock-task-manager' : 'block-task-manager',
       icon: <ScheduleOutlined />,
-    },
-    {
-      label: record.options?.blockUsb ? translate('unblock-usb') : translate('block-usb'),
-      key: record.options?.blockUsb ? 'unblock-usb' : 'block-usb',
-      icon: <UsbOutlined />,
     },
   ];
 
