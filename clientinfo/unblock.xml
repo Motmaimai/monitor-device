@@ -1,4 +1,0 @@
-<AppLockerPolicy Version="1">
-  <RuleCollection Type="Exe" EnforcementMode="Enabled">
-  </RuleCollection>
-</AppLockerPolicy>
