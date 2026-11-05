@@ -1,6 +1,10 @@
 const createCRUDController = require('@/controllers/middlewaresControllers/createCRUDController');
 const methods = createCRUDController('UsbWhitelist');
 
+// Admin list/read override the generic CRUD ones to populate device with computer info.
+methods.list = require('./list');
+methods.read = require('./read');
+
 // Agent-facing (public API, scoped to the agent's own device)
 methods.usbCheck = require('./usbCheck');
 methods.requestAccess = require('./requestAccess');

@@ -6,15 +6,10 @@ const usbWhitelistSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
-  device: {
-    type: mongoose.Schema.ObjectId,
-    ref: 'Device',
-    required: true,
-    // Show real computer info (username / MAC / IPv4 / hostname) in the admin UI instead
-    // of a raw id. Scoped select keeps the payload small and avoids pulling the heavy
-    // program/service arrays or the factory/part sub-populates.
-    autopopulate: { select: 'info.username primaryMac networkInterfaces osInfo.hostname' },
-  },
+  // The admin USB list/read controllers populate this explicitly with a scoped set of
+  // computer fields (username / MAC / IPv4 / hostname); not auto-populated, to keep the
+  // agent-facing endpoints cheap.
+  device: { type: mongoose.Schema.ObjectId, ref: 'Device', required: true },
   usbId: {
     type: String,
     trim: true,
