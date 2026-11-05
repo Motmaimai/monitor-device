@@ -195,15 +195,24 @@ type Handlers = { computerName: string };
 function runPnpAction(action: 'Enable' | 'Disable', instanceId: string): Promise<{ ok: boolean; error?: string }> {
   return new Promise((resolve) => {
     const safe = instanceId.replace(/'/g, "''");
-    const ps = `${action}-PnpDevice -InstanceId '${safe}' -Confirm:$false -ErrorAction Stop`;
+    // Silence the progress stream ("Preparing modules for first use") — otherwise it is
+    // serialized as CLIXML into stderr and buries the real error. Catch the terminating
+    // error and print a clean one-line message to stdout as `ERR:<message>`.
+    const ps =
+      `$ProgressPreference='SilentlyContinue'; ` +
+      `try { ${action}-PnpDevice -InstanceId '${safe}' -Confirm:$false -ErrorAction Stop; 'OK' } ` +
+      `catch { 'ERR:' + $_.Exception.Message; exit 1 }`;
     const encoded = Buffer.from(ps, 'utf16le').toString('base64');
     execFile(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded],
       { windowsHide: true, timeout: 20_000 },
-      (err, _stdout, stderr) => {
-        if (!err) return resolve({ ok: true });
-        const msg = (String(stderr || '').trim() || err.message || 'unknown error').replace(/\s+/g, ' ').slice(0, 300);
+      (err, stdout, stderr) => {
+        const out = String(stdout || '').replace(/\u0000/g, '').trim();
+        if (!err && /(^|\n)OK\s*$/.test(out) && !out.includes('ERR:')) return resolve({ ok: true });
+        const m = out.match(/ERR:(.*)/s);
+        const raw = m ? m[1] : out || String(stderr || '') || (err && err.message) || 'unknown error';
+        const msg = raw.replace(/\s+/g, ' ').trim().slice(0, 300) || 'enforcement failed';
         resolve({ ok: false, error: msg });
       }
     );
