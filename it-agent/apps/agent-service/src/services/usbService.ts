@@ -98,25 +98,52 @@ export function decide(policies: UsbPolicy[], usbId: string): 'allow' | 'block' 
 // stopped hot-plug detection).
 const PS_WATCH = `
 $ErrorActionPreference='SilentlyContinue'
+
+# Decide whether a USB device is MASS STORAGE, catching the forms a top-level Class_08
+# check misses: UAS/UASP enclosures ("BOX") and composite devices expose storage on a
+# CHILD interface node, and some ship a custom storage service. Checked (cheapest first):
+#  - obvious non-storage classes (HID, Net, Image, Audio, Bluetooth, ...) -> never storage,
+#    so keyboards/mice/USB-Wifi/webcams are never touched and we skip the deep lookups;
+#  - DiskDrive / WPD class -> storage;
+#  - the device's own USB compatible id Class_08;
+#  - the device's service (USBSTOR / uaspstor / disk / WUDFWpdFs);
+#  - any child under USBSTOR\\ or UASPSTOR\\, or a child whose service/class is storage.
+function Test-Storage($d) {
+  $cls = "$($d.Class)"
+  if ($cls -match '^(HIDClass|Keyboard|Mouse|Net|Image|Media|AudioEndpoint|Bluetooth|Monitor|Printer|Camera|Biometric|SmartCardReader|Ports)$') { return $false }
+  if ($cls -match '^(DiskDrive|WPD)$') { return $true }
+  $iid = $d.InstanceId
+  $compat = (Get-PnpDeviceProperty -InstanceId $iid -KeyName 'DEVPKEY_Device_CompatibleIds' -ErrorAction SilentlyContinue).Data
+  if ($compat) { foreach ($c in $compat) { if ("$c" -like 'USB\\Class_08*') { return $true } } }
+  $svc = "" + (Get-PnpDeviceProperty -InstanceId $iid -KeyName 'DEVPKEY_Device_Service' -ErrorAction SilentlyContinue).Data
+  if ($svc -match '^(USBSTOR|uaspstor|disk|WUDFWpdFs)$') { return $true }
+  $children = (Get-PnpDeviceProperty -InstanceId $iid -KeyName 'DEVPKEY_Device_Children' -ErrorAction SilentlyContinue).Data
+  if ($children) {
+    foreach ($cid in $children) {
+      if ("$cid" -like 'USBSTOR\\*' -or "$cid" -like 'UASPSTOR\\*') { return $true }
+      $csvc = "" + (Get-PnpDeviceProperty -InstanceId $cid -KeyName 'DEVPKEY_Device_Service' -ErrorAction SilentlyContinue).Data
+      if ($csvc -match '^(USBSTOR|uaspstor|disk)$') { return $true }
+      $cc = Get-PnpDevice -InstanceId $cid -ErrorAction SilentlyContinue
+      if ($cc -and ("$($cc.Class)" -match '^(DiskDrive|WPD)$')) { return $true }
+    }
+  }
+  return $false
+}
+
 function Emit {
-  # Detect USB MASS STORAGE at the USB DEVICE layer, not the disk layer: a device whose
-  # USB compatible id is Class_08 (mass storage). This is visible even when storage is
-  # blocked and the device never becomes a mounted disk (which is exactly the case here —
-  # a Win32_DiskDrive query returns nothing for a blocked device). Storage class only, so
-  # keyboards/mice (HID, Class_03), webcams, NICs, hubs etc. are never matched.
+  # Emit every present USB device with an isStorage flag; the service decides which to
+  # enforce. Emitting all (not just storage) makes the snapshot log show total vs storage,
+  # so a device that is not recognised as storage is visible for diagnosis.
   $out = @()
   $devs = Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'USB\\VID_*' }
   foreach ($d in $devs) {
-    $compat = (Get-PnpDeviceProperty -InstanceId $d.InstanceId -KeyName 'DEVPKEY_Device_CompatibleIds' -ErrorAction SilentlyContinue).Data
-    $isStorage = $false
-    if ($compat) { foreach ($c in $compat) { if ("$c" -like 'USB\\Class_08*') { $isStorage = $true } } }
-    if (-not $isStorage) { continue }
     $out += [ordered]@{
       instanceId = $d.InstanceId
       parentId   = $d.InstanceId
       name       = "$($d.FriendlyName)"
       manufacturer = "$($d.Manufacturer)"
-      pnpClass   = 'USBSTOR'
+      class      = "$($d.Class)"
+      isStorage  = [bool](Test-Storage $d)
     }
   }
   (@{ devices = @($out) } | ConvertTo-Json -Compress -Depth 5)
@@ -183,8 +210,16 @@ function runPnpAction(action: 'Enable' | 'Disable', instanceId: string): Promise
   });
 }
 
-/** Resolve numeric VID/PID from the parent USB enumerator id (best effort). */
-function identify(raw: { instanceId: string; parentId?: string; name?: string; manufacturer?: string; pnpClass?: string }): UsbDevice {
+/** Resolve numeric VID/PID from the device's USB enumerator id (best effort). */
+function identify(raw: {
+  instanceId: string;
+  parentId?: string;
+  name?: string;
+  manufacturer?: string;
+  class?: string;
+  pnpClass?: string;
+  isStorage?: boolean;
+}): UsbDevice {
   const fromParent = parseVidPid(raw.parentId);
   const fromSelf = parseVidPid(raw.instanceId);
   const vid = fromParent.vid ?? fromSelf.vid;
@@ -196,7 +231,9 @@ function identify(raw: { instanceId: string; parentId?: string; name?: string; m
     serial: parseSerial(raw.parentId) ?? parseSerial(raw.instanceId),
     name: raw.name || `USB Storage`,
     manufacturer: raw.manufacturer,
-    pnpClass: raw.pnpClass,
+    // The watcher decides storage (covering UAS/BOX/composite); 'USBSTOR' makes
+    // isEnforceableStorage pass. Non-storage keeps its real class and is never enforced.
+    pnpClass: raw.isStorage ? 'USBSTOR' : raw.class || raw.pnpClass || '',
   };
 }
 
@@ -289,9 +326,12 @@ async function handleDevice(device: string, d: UsbDevice, handlers: Handlers): P
   try {
     const firstSight = !known.has(usbId);
 
-    // Fail-closed: a storage device we cannot identify by serial (or VID/PID), or when
-    // this machine is not registered yet, stays blocked and is not sent to the server.
-    if (!d.serial || d.vendorId == null || d.productId == null || !device) {
+    // Fail-closed only when the device cannot be identified at all (no VID/PID) or this
+    // machine is not registered yet: block, but do not register on the server. A device
+    // WITH VID/PID but no serial is still registered below (usbId = vid_pid_UNKNOWN) so the
+    // user can request it and an admin can approve it — it just stays blocked until then
+    // (default-deny), and all no-serial units of the same model share one approval.
+    if (d.vendorId == null || d.productId == null || !device) {
       await applyDecision(device, d, usbId, 'block');
       markUnauthorized(usbId, d, handlers, true);
       promptOnce(usbId, d, handlers);
