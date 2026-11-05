@@ -47,8 +47,28 @@ const ENFORCE_META = {
 
 const hex = (n) =>
   typeof n === 'number' && Number.isFinite(n) ? `0x${n.toString(16).toUpperCase().padStart(4, '0')}` : '—';
-const computerOf = (device) =>
-  (device && typeof device === 'object' ? device.info?.username || device._id : device) || '—';
+
+// The backend populates `device` with real computer info (username / MAC / IPv4 / hostname).
+// Fall back gracefully if it is still a raw id (old data) or the device was removed.
+const defaultNic = (device) => {
+  const nics = Array.isArray(device?.networkInterfaces) ? device.networkInterfaces : [];
+  return nics.find((n) => n?.default && n?.ip4) || nics.find((n) => n?.ip4 && !n?.internal) || {};
+};
+const deviceInfo = (device) => {
+  if (!device || typeof device !== 'object') return { id: device || '', username: '', hostname: '', mac: '', ip4: '' };
+  const nic = defaultNic(device);
+  return {
+    id: device._id || '',
+    username: device.info?.username || '',
+    hostname: device.osInfo?.hostname || '',
+    mac: device.primaryMac || nic.mac || '',
+    ip4: nic.ip4 || '',
+  };
+};
+const computerLabel = (device) => {
+  const i = deviceInfo(device);
+  return i.username || i.hostname || i.ip4 || i.mac || i.id || '—';
+};
 
 function StatCard({ title, value, color }) {
   return (
@@ -136,7 +156,7 @@ export default function UsbWhileList() {
       content: (
         <div>
           <Paragraph type="secondary" style={{ marginBottom: 8 }}>
-            {row.name} — SN: {row.serialNumber || '—'} — Máy: {computerOf(row.device)}
+            {row.name} — SN: {row.serialNumber || '—'} — Máy: {computerLabel(row.device)}
           </Paragraph>
           {isGrant && (
             <Paragraph type="warning" style={{ fontSize: 12 }}>
@@ -191,7 +211,20 @@ export default function UsbWhileList() {
       },
       { title: 'VID:PID', render: (_, r) => `${hex(r.vendorId)}:${hex(r.productId)}` },
       { title: 'Serial', dataIndex: 'serialNumber', render: (v) => v || '—' },
-      { title: 'Máy tính', render: (_, r) => <Text code>{computerOf(r.device)}</Text> },
+      {
+        title: 'Máy tính',
+        render: (_, r) => {
+          const i = deviceInfo(r.device);
+          return (
+            <Space direction="vertical" size={0}>
+              <Text strong>{i.username || i.hostname || <Text code>{i.id || '—'}</Text>}</Text>
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                {[i.ip4, i.mac].filter(Boolean).join(' · ') || (i.hostname && i.username ? i.hostname : '—')}
+              </Text>
+            </Space>
+          );
+        },
+      },
       { title: 'Người yêu cầu', render: (_, r) => r.requestedBy || r.requestedBySource || '—' },
       {
         title: 'Trạng thái (server)',
@@ -350,8 +383,18 @@ export default function UsbWhileList() {
             <Descriptions.Item label="USB ID (định danh)">
               <Text code>{detail.usbId}</Text>
             </Descriptions.Item>
-            <Descriptions.Item label="Máy tính">
-              <Text code>{computerOf(detail.device)}</Text>
+            <Descriptions.Item label="Người dùng (Windows)">
+              {deviceInfo(detail.device).username || '—'}
+            </Descriptions.Item>
+            <Descriptions.Item label="Tên máy (hostname)">
+              {deviceInfo(detail.device).hostname || '—'}
+            </Descriptions.Item>
+            <Descriptions.Item label="Địa chỉ IP (IPv4)">
+              {deviceInfo(detail.device).ip4 || '—'}
+            </Descriptions.Item>
+            <Descriptions.Item label="MAC">{deviceInfo(detail.device).mac || '—'}</Descriptions.Item>
+            <Descriptions.Item label="Device ID">
+              <Text code>{deviceInfo(detail.device).id || '—'}</Text>
             </Descriptions.Item>
             <Descriptions.Item label="Người yêu cầu">
               {detail.requestedBy || '—'}{' '}
