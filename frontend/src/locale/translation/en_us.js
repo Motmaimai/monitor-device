@@ -1,4 +1,16 @@
 const lang = {
+  // --- remote desktop ---
+  view_only: 'View only',
+  full_control: 'Full control',
+  connect: 'Connect',
+  disconnect: 'Disconnect',
+  remote_create_failed: 'Could not start the remote session',
+  remote_host_unavailable: 'The device cannot host a remote session yet (desktop agent required)',
+  remote_waiting_host: 'Waiting for the device to connect…',
+  remote_idle_hint: 'Click Connect to request a remote session (the device user must consent).',
+  pending_consent: 'Waiting for consent',
+  connecting: 'Connecting',
+  active: 'Active',
   // --- CMD agent console ---
   cmd_console_hint: 'Type a command and press Run; output streams live from the agent.',
   type_a_command: 'Type a command…',

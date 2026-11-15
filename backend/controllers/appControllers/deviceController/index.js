@@ -48,6 +48,7 @@ const checkDeviceNAC = require('./checkDeviceNAC');
 
 const startRemote = require('./startRemote');
 const stopRemote = require('./stopRemote');
+const remoteSession = require('./remoteSession');
 
 const softwareViolations = require('./softwareViolations');
 const licenseSoftware = require('./licenseSoftware');
@@ -103,6 +104,10 @@ methods.checkDeviceNAC = checkDeviceNAC;
 
 methods.stopRemote = stopRemote;
 methods.startRemote = startRemote;
+methods.remoteCreate = remoteSession.create;
+methods.remoteStream = remoteSession.stream;
+methods.remoteSignal = remoteSession.signal;
+methods.remoteEnd = remoteSession.end;
 
 methods.softwareViolations = softwareViolations;
 methods.licenseSoftware = licenseSoftware;

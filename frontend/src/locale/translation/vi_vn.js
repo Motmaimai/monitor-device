@@ -1,4 +1,16 @@
 const lang = {
+  // --- điều khiển từ xa ---
+  view_only: 'Chỉ xem',
+  full_control: 'Điều khiển',
+  connect: 'Kết nối',
+  disconnect: 'Ngắt kết nối',
+  remote_create_failed: 'Không khởi tạo được phiên điều khiển',
+  remote_host_unavailable: 'Máy trạm chưa thể làm máy chủ phiên điều khiển (cần bản desktop agent)',
+  remote_waiting_host: 'Đang chờ máy trạm kết nối…',
+  remote_idle_hint: 'Bấm Kết nối để yêu cầu phiên điều khiển (người dùng máy trạm phải đồng ý).',
+  pending_consent: 'Chờ chấp thuận',
+  connecting: 'Đang kết nối',
+  active: 'Đang hoạt động',
   // --- bảng điều khiển CMD agent ---
   cmd_console_hint: 'Nhập lệnh và bấm Chạy; kết quả truyền trực tiếp từ agent.',
   type_a_command: 'Nhập lệnh…',

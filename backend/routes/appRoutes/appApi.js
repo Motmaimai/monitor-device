@@ -141,6 +141,19 @@ router
 router
   .route('/device/start-remote/:id')
   .post(hasPermission('create'), catchErrors(deviceController.startRemote));
+// Remote desktop signaling (WebRTC). Privileged: controlling a device is a mutating action.
+router
+  .route('/device/remote/:id/create')
+  .post(hasPermission('update'), catchErrors(deviceController.remoteCreate));
+router
+  .route('/device/remote/:id/stream')
+  .get(hasPermission('update'), catchErrors(deviceController.remoteStream));
+router
+  .route('/device/remote/:id/signal')
+  .post(hasPermission('update'), catchErrors(deviceController.remoteSignal));
+router
+  .route('/device/remote/:id/end')
+  .post(hasPermission('update'), catchErrors(deviceController.remoteEnd));
 router
   .route('/device/software-violations/:deviceId')
   .get(hasPermission('read'), catchErrors(deviceController.softwareViolations));
