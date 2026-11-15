@@ -3,7 +3,7 @@
  * value the agent has always sent. PROTOCOL_VERSION describes the local HTTP API used by the
  * desktop app (see IT_AGENT_COMMUNICATION_CONTRACT.md); bump it on incompatible changes.
  */
-export const AGENT_VERSION = '1.2.8';
+export const AGENT_VERSION = '1.2.9';
 export const PROTOCOL_VERSION = 2;
 export const SERVICE_NAME = 'ITAgentBackgroundService';
 export const LOCAL_PORT = 54321;
