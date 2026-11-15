@@ -108,6 +108,8 @@ methods.remoteCreate = remoteSession.create;
 methods.remoteStream = remoteSession.stream;
 methods.remoteSignal = remoteSession.signal;
 methods.remoteEnd = remoteSession.end;
+methods.remoteHostStream = remoteSession.hostStream;
+methods.remoteHostSignal = remoteSession.hostSignal;
 
 methods.softwareViolations = softwareViolations;
 methods.licenseSoftware = licenseSoftware;

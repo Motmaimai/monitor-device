@@ -138,11 +138,18 @@ const create = async (req, res) => {
   };
   sessions.set(id, session);
 
-  // Ask the device to host. If the agent cannot (session-0 service), report it honestly
-  // instead of pretending a stream exists. The desktop host peer is a PENDING integration.
+  // Ask the device to host. The desktop app (user session) connects back to the host signaling
+  // channel using sessionId + nonce. If the agent has no desktop session connected it returns 409,
+  // which we surface honestly (hostAvailable=false) instead of pretending a stream exists.
+  const backendUrl =
+    process.env.BACKEND_PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
   if (agentBase) {
     try {
-      await axios.post(`${agentBase}/hook/start-remote`, { sessionId: id, mode }, { timeout: 5000 });
+      await axios.post(
+        `${agentBase}/hook/start-remote`,
+        { sessionId: id, mode, nonce: session.nonce, backendUrl, deviceId: session.deviceId },
+        { timeout: 5000 }
+      );
       session.hostAvailable = true;
     } catch (err) {
       session.hostAvailable = false;
@@ -159,12 +166,8 @@ const create = async (req, res) => {
   });
 };
 
-/** GET /device/remote/:id/stream?sessionId=&role=controller|host  (SSE signaling channel) */
-const stream = async (req, res) => {
-  const s = getSession(req, res);
-  if (!s) return;
-  const role = req.query.role === 'host' ? 'host' : 'controller';
-
+/** Attaches an SSE signaling channel for a role (shared by controller + host sides). */
+const attachStream = (s, role, req, res) => {
   res.writeHead(200, {
     'Content-Type': 'text/event-stream; charset=utf-8',
     'Cache-Control': 'no-cache, no-transform',
@@ -194,12 +197,17 @@ const stream = async (req, res) => {
   });
 };
 
-/** POST /device/remote/:id/signal  { sessionId, from, type, data }  (relay SDP/ICE/consent) */
-const signal = async (req, res) => {
+/** GET /device/remote/:id/stream?sessionId=&role=controller  (controller side, admin-authed route) */
+const stream = async (req, res) => {
   const s = getSession(req, res);
   if (!s) return;
-  const from = req.body?.from === 'host' ? 'host' : 'controller';
-  const { type, data } = req.body || {};
+  const role = req.query.role === 'host' ? 'host' : 'controller';
+  attachStream(s, role, req, res);
+};
+
+/** Relays one signaling message from `from` to the opposite peer (shared by both sides). */
+const relaySignal = (s, from, body, res) => {
+  const { type, data } = body || {};
   if (!type) {
     return res.status(400).json({ success: false, result: null, message: 'type is required' });
   }
@@ -228,6 +236,14 @@ const signal = async (req, res) => {
   return res.status(200).json({ success: true, result: { seq: event.seq }, message: 'Signal relayed' });
 };
 
+/** POST /device/remote/:id/signal  (controller side, admin-authed route) */
+const signal = async (req, res) => {
+  const s = getSession(req, res);
+  if (!s) return;
+  const from = req.body?.from === 'host' ? 'host' : 'controller';
+  return relaySignal(s, from, req.body, res);
+};
+
 /** POST /device/remote/:id/end  { sessionId } */
 const end = async (req, res) => {
   const s = getSession(req, res);
@@ -236,4 +252,31 @@ const end = async (req, res) => {
   return res.status(200).json({ success: true, result: null, message: 'Remote session ended' });
 };
 
-module.exports = { create, stream, signal, end };
+/* ---- host side (device desktop). No admin token: authenticated by sessionId + one-time nonce ---- */
+
+const verifyNonce = (req, res) => {
+  const sessionId = req.query.sessionId || req.body?.sessionId;
+  const nonce = req.query.nonce || req.body?.nonce;
+  const s = sessions.get(sessionId);
+  if (!s || !nonce || s.nonce !== nonce) {
+    res.status(403).json({ success: false, result: null, message: 'Invalid remote session or nonce' });
+    return null;
+  }
+  return s;
+};
+
+/** GET /api-public/device/remote/host/stream?sessionId=&nonce=  (host SSE signaling) */
+const hostStream = async (req, res) => {
+  const s = verifyNonce(req, res);
+  if (!s) return;
+  attachStream(s, 'host', req, res);
+};
+
+/** POST /api-public/device/remote/host/signal  { sessionId, nonce, type, data } */
+const hostSignal = async (req, res) => {
+  const s = verifyNonce(req, res);
+  if (!s) return;
+  return relaySignal(s, 'host', req.body, res);
+};
+
+module.exports = { create, stream, signal, end, hostStream, hostSignal };

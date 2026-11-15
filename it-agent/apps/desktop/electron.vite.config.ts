@@ -36,7 +36,8 @@ export default defineConfig({
       rollupOptions: {
         input: {
           index: resolve('src/renderer/index.html'),
-          splash: resolve('src/renderer/splash.html')
+          splash: resolve('src/renderer/splash.html'),
+          remoteHost: resolve('src/renderer/remote-host.html')
         }
       }
     }

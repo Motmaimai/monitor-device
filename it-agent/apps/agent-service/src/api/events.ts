@@ -19,7 +19,19 @@ export type AgentEvent =
       manufacturer?: string;
       serial?: string;
       computer?: string;
-    };
+    }
+  // Remote desktop is hosted by the desktop app (user session), never the service.
+  // The service only relays these start/stop signals; the desktop connects to the
+  // backend signaling channel using sessionId + nonce.
+  | {
+      type: 'remote-start';
+      sessionId: string;
+      mode: 'view' | 'control';
+      nonce: string;
+      backendUrl: string;
+      deviceId: string;
+    }
+  | { type: 'remote-stop'; sessionId: string };
 
 const HEARTBEAT_MS = 25_000;
 const MAX_SUBSCRIBERS = 16;

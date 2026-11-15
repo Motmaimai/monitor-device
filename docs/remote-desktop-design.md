@@ -101,16 +101,21 @@ Ràng buộc an toàn:
 | Backend: relay signaling controller↔host | **DONE (verify bằng load)** | SSE + POST signal, buffer khi peer chưa vào |
 | Frontend: viewer WebRTC (RTCPeerConnection, nhận video, DataChannel input) | **DONE (verify bằng build)** | `RemoteDesktop` — degrade an toàn khi chưa có host |
 | Frontend: View-Only / Full-Control, banner phiên, timeout/reconnect có giới hạn | **DONE (verify bằng build)** | |
-| Desktop (Electron): capture màn hình bằng `desktopCapturer` + publish track WebRTC | **PENDING** | Khả thi về mặt API nhưng **chưa kiểm chứng** (cần Windows + runtime Electron) |
-| Desktop: bơm chuột/phím (Full-Control) | **PENDING (cần native)** | Cần module native (vd nut.js/robotjs). Chưa có trong repo; không giả lập |
-| Agent service: passthrough signaling tới desktop qua IPC | **PENDING** | `/hook/start-remote` hiện trả `NotSupported` (đúng chủ ý); cần cầu nối desktop |
+| Desktop (Electron): capture màn hình bằng `desktopCapturer` + host WebRTC + signaling | **DONE (build)** | `main/remote.ts` + `renderer/remote-host.ts`; consent qua dialog, banner "đang được điều khiển". **Chưa chạy trên Windows thật** |
+| Desktop: bơm chuột/phím (Full-Control) | **PENDING (cần native)** | Khung đã có (`main/remote.ts` nạp `@nut-tree-fork/nut-js` dạng optional). Module native **chưa cài** → tự hạ xuống View-Only, không giả lập |
+| Agent service: passthrough signaling tới desktop qua event SSE | **DONE (build)** | `/hook/start-remote` nay `publish({type:'remote-start',...})` tới desktop; trả 409 nếu không có desktop session |
+| Backend: host-side signaling (nonce-auth trên publicApi) | **DONE (load)** | `/api-public/device/remote/host/{stream,signal}` xác thực bằng sessionId + nonce |
 | TURN server (NAT đối xứng) | **PENDING (hạ tầng)** | Cấu hình `REMOTE_ICE_SERVERS`; LAN nội bộ thường không cần |
 | Kiểm thử end-to-end trên máy Windows thật | **PENDING** | Không thể thực hiện trong môi trường hiện tại |
 
-**Tóm lại:** toàn bộ "xương sống" không phụ thuộc Windows (signaling, vòng đời, RBAC,
-consent, audit, viewer) đã được triển khai và kiểm chứng ở mức load/build. Phần phụ thuộc
-**session người dùng Windows + native input** được đặc tả chi tiết và để lại dạng *PENDING*,
-**không** được giả lập để tránh "tính năng giả".
+**Tóm lại:** toàn bộ chuỗi signaling (controller ↔ backend ↔ agent ↔ desktop host) và
+capture màn hình + host WebRTC đã được **triển khai và kiểm chứng ở mức build/typecheck/load**
+(frontend, backend, agent `tsc`, desktop `electron-vite build`). Hai điểm còn lại, **không**
+được giả lập:
+1. **Bơm chuột/phím (Full-Control)** cần module native `@nut-tree-fork/nut-js` — chưa cài trong
+   repo; khi thiếu, host tự hạ xuống **View-Only** và báo rõ trên dialog consent.
+2. **Kiểm thử end-to-end trên Windows thật** (capture + P2P + TURN nếu NAT đối xứng) chưa thực
+   hiện được trong môi trường hiện tại.
 
 ---
 

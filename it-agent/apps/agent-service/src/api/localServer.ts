@@ -12,7 +12,6 @@ import {
   startBlockTaskManager, stopBlockTaskManager,
   lockNetwork, unlockNetwork,
   lockBluetooth, unlockBluetooth,
-  NotSupportedError,
 } from '../services/systemService';
 import { executeCmd, startCommand, cancelCommand, subscribeCommand, CommandRejectedError } from '../utils/cmdExecutor';
 import { apiGet, apiPost, asyncHandler, notifyUser, ValidationError } from '../utils/apiHelper';
@@ -348,15 +347,41 @@ export function createLocalServer() {
     return ok(res, cancelled ? 'Command cancelled' : 'Command not running', { cancelled });
   });
 
-  // Remote desktop needs screen capture and input injection inside the user's session, which a
-  // session-0 service cannot do (the previous implementation imported Electron APIs that do not
-  // exist under node.exe, so it always failed). Reported explicitly until it moves to the desktop.
-  hooks.post('/start-remote', asyncHandler(async () => {
-    throw new NotSupportedError('Remote desktop is not available from the background service');
-  }));
+  // Remote desktop runs in the desktop app (user session); the service only relays the signal.
+  // The desktop connects to the backend signaling channel using sessionId + nonce. If no desktop
+  // session is connected we say so (409) instead of pretending a host exists.
+  hooks.post('/start-remote', (req, res) => {
+    const { sessionId, mode, nonce, backendUrl, deviceId } = req.body || {};
+    if (typeof sessionId !== 'string' || typeof nonce !== 'string' || typeof backendUrl !== 'string') {
+      return res.status(400).json({
+        success: false,
+        result: null,
+        message: 'sessionId, nonce and backendUrl are required',
+      });
+    }
+    const delivered = publish({
+      type: 'remote-start',
+      sessionId,
+      mode: mode === 'control' ? 'control' : 'view',
+      nonce,
+      backendUrl,
+      deviceId: typeof deviceId === 'string' ? deviceId : '',
+    });
+    if (!delivered) {
+      return res.status(409).json({
+        success: false,
+        result: null,
+        message: 'No user session is connected to the agent; cannot host a remote session',
+        error: 'NO_DESKTOP_SESSION',
+      });
+    }
+    return ok(res, 'Remote host requested', { delivered });
+  });
 
-  hooks.post('/stop-remote', (_req, res) => {
-    ok(res, 'No remote session is running');
+  hooks.post('/stop-remote', (req, res) => {
+    const sessionId = typeof req.body?.sessionId === 'string' ? req.body.sessionId : '';
+    publish({ type: 'remote-stop', sessionId });
+    return ok(res, 'Remote stop requested');
   });
 
   app.use('/hook', hooks);
