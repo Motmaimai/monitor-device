@@ -1,26 +1,18 @@
-import { useEffect, useState } from 'react';
-import { Button, Col, Form, Image, Input, List, Row, Space, Tag } from 'antd';
-import { useSearchParams } from 'react-router-dom';
-import { request } from '@/request';
-import useLanguage from '@/locale/useLanguage';
+import { Button, Image, Tag } from 'antd';
+import { FileExcelOutlined, MenuFoldOutlined } from '@ant-design/icons';
 import { generate as uniqueId } from 'shortid';
-import {
-  ClearOutlined,
-  DownloadOutlined,
-  FileExcelOutlined,
-  MenuFoldOutlined,
-  SearchOutlined,
-  WindowsOutlined,
-} from '@ant-design/icons';
-import { Link } from 'react-router-dom';
-import defaultIcon from '@/style/images/softwareIcons/default.png';
-import { ProTable } from '@ant-design/pro-components';
-import AutoCompleteAsync from '@/components/AutoCompleteAsync';
-import { useSelector } from 'react-redux';
-import { selectAuth } from '@/redux/auth/selectors';
+
+import useLanguage from '@/locale/useLanguage';
+import { request } from '@/request';
 import { exportViolationReport } from '@/utils/helpers';
 import { forEachFactoryPart } from '@/utils/factoryParts';
+import { EMPTY } from '@/utils/format';
 
+import InventoryView from '@/modules/InventoryModule/InventoryView';
+import { DeviceLine } from '@/modules/InventoryModule/deviceRow';
+import { deviceSearchText } from '@/modules/InventoryModule/helpers';
+
+import defaultIcon from '@/style/images/softwareIcons/default.png';
 import itteamtrackingtool from '@/style/icons/111111.png';
 import microsoftWord from '@/style/icons/117563.png';
 import microsoftExcel from '@/style/icons/117561.png';
@@ -41,384 +33,119 @@ const iconSoftware = [
   { appName: 'Microsoft Teams', icon: microsoftTeams },
 ];
 
+// Violation levels are rule-based facts produced by the backend (softwareCheck),
+// not inferred from the product name. Null means "no rule matched", shown as unknown.
+const LEVEL_COLOR = {
+  low_rick: 'green',
+  medium_rick: 'volcano',
+  high_rick: 'red',
+  critical: 'orange',
+  undefined_rick: '#808080',
+};
+
 export default function SoftwareList() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { current: authCurrent } = useSelector(selectAuth);
   const translate = useLanguage();
-  const [dataSource, setDataSource] = useState();
-  const [totalSortWare, setTotalSortWare] = useState(0);
-  const [totalDevice, setTotalDevice] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [form] = Form.useForm();
-  const [disableFactory, setDisableFactory] = useState(false);
-  const [disablePart, setDisablePart] = useState(false);
 
-  const mapColorLevel = (value) => {
-    switch (value) {
-      case 'none':
-        return '';
-      case 'low_rick':
-        return 'green';
-      case 'medium_rick':
-        return 'volcano';
-      case 'high_rick':
-        return 'red';
-      case 'critical':
-        return 'orange';
-      case 'undefined_rick':
-        return '#808080';
-      default:
-        return '';
+  const violationTag = (check) => {
+    if (!check || !check.levelViolation || check.levelViolation === 'none') {
+      return <span className="md-empty-value">{EMPTY}</span>;
     }
-  };
-  const mapTitleLevel = (value) => {
-    switch (value) {
-      case 'none':
-        return '';
-      case 'low_rick':
-        return translate('low_rick');
-      case 'medium_rick':
-        return translate('medium_rick');
-      case 'high_rick':
-        return translate('high_rick');
-      case 'critical':
-        return translate('critical');
-      case 'undefined_rick':
-        return translate('undefined_rick');
-      default:
-        return '';
-    }
-  };
-
-  const handelExportExcel = () => {
-    exportViolationReport(dataSource);
-  };
-
-  const handelExportExcelByPart = async () => {
-    await forEachFactoryPart(async (factory, part) => {
-      const res = await request.get({
-        entity: 'device/software-device',
-        options: { factory: factory.id, part: part.id },
-      });
-      const dataExcel = res?.result || [];
-      if (dataExcel.length > 0) {
-        exportViolationReport(dataExcel, factory.name + '-' + part.name);
-      }
-    });
-  };
-
-  const onSubmit = (fieldsValue) => {
-    Object.keys(fieldsValue).forEach((key) => {
-      if (fieldsValue[key] == null || fieldsValue[key] == undefined) {
-        delete fieldsValue[key];
-      }
-    });
-
-    if (fieldsValue?.factory || fieldsValue?.part) {
-      setSearchParams(fieldsValue);
-    }
-  };
-
-  const handleChange = (e) => {
-    const params = {
-      ...Object.fromEntries(searchParams.entries()),
-      levelViolation: searchParams.getAll('levelViolation'),
-    };
-    if (e.target.value) {
-      setSearchParams({ ...params, name: e.target.value });
-    }
-  };
-
-  const handleSelected = (value, key) => {
-    const params = {
-      ...Object.fromEntries(searchParams.entries()),
-      levelViolation: searchParams.getAll('levelViolation'),
-    };
-    if (key == 'part') {
-      setSearchParams({ ...params, part: value });
-    } else if (key == 'factory') {
-      setSearchParams({ ...params, factory: value });
-    }
+    return (
+      <Tag key={check.softwareCheckId} color={LEVEL_COLOR[check.levelViolation] || ''}>
+        {translate(check.levelViolation)}
+      </Tag>
+    );
   };
 
   const columns = [
     {
       title: translate('icon'),
       dataIndex: 'icon',
-      key: 'hide',
-      width: 50,
+      width: 48,
       render: (_, record) => {
         const icon = iconSoftware.find((x) =>
           (record.name || '').includes(x.appName.toLocaleLowerCase())
         )?.icon;
-        if (icon) {
-          return <Image preview={false} width={50} src={icon} />;
-        } else {
-          return <Image preview={false} width={50} src={defaultIcon} />;
-        }
+        return <Image preview={false} width={32} src={icon || defaultIcon} />;
       },
     },
     {
       title: translate('name'),
-      sorter: (a, b) => {
-        const nameA = a.name || '';
-        const nameB = b.name || '';
-        return nameA.localeCompare(nameB);
-      },
       dataIndex: 'name',
+      sorter: (a, b) => (a.name || '').localeCompare(b.name || ''),
+      render: (v) => v || <span className="md-empty-value">{EMPTY}</span>,
     },
-    {
-      title: translate('publisher'),
-      dataIndex: 'publisher',
-    },
-    {
-      title: translate('raw_name'),
-      dataIndex: 'rawName',
-      key: 'rawName',
-    },
-    {
-      title: translate('version'),
-      dataIndex: 'version',
-      key: 'version',
-    },
+    { title: translate('publisher'), dataIndex: 'publisher', ellipsis: true },
+    { title: translate('raw_name'), dataIndex: 'rawName', ellipsis: true },
+    { title: translate('version'), dataIndex: 'version', width: 140 },
     {
       title: translate('count'),
       dataIndex: 'count',
-      key: 'count',
-    },
-    {
-      title: translate('devices'),
-      dataIndex: 'devices',
-      hidden: true,
+      width: 90,
+      sorter: (a, b) => (a.count || 0) - (b.count || 0),
+      defaultSortOrder: 'descend',
     },
     {
       title: translate('level_of_violation'),
       dataIndex: 'softwareCheck',
-      key: 'hide',
-      filters: [
-        { text: translate('low_rick'), value: 'low_rick' },
-        { text: translate('medium_rick'), value: 'medium_rick' },
-        { text: translate('high_rick'), value: 'high_rick' },
-        { text: translate('critical'), value: 'critical' },
-        { text: translate('undefined_rick'), value: 'undefined_rick' },
-      ],
-      filteredValue: searchParams.getAll('levelViolation').length
-        ? searchParams.getAll('levelViolation')
-        : null,
-      onFilter: (value, record) => {
-        return record.softwareCheck?.levelViolation === value;
-      },
-      // softwareCheck is null for apps that match no rule.
-      render: (record) =>
-        record ? (
-          <Tag key={record.softwareCheckId} color={mapColorLevel(record.levelViolation)}>
-            {mapTitleLevel(record.levelViolation)}
-          </Tag>
-        ) : (
-          <span className="md-faint">—</span>
-        ),
-    },
-    {
-      title: translate('level_of_violation'),
-      dataIndex: 'softwareCheck',
-      hidden: true,
-      render: (record) => {
-        return <>{mapTitleLevel(record?.levelViolation)}</>;
-      },
-    },
-    {
-      title: translate('note'),
-      dataIndex: 'note',
-      hidden: true,
-      render: () => {
-        return '';
-      },
+      width: 130,
+      render: (check) => violationTag(check),
     },
   ];
 
-  useEffect(() => {
-    const params = Object.fromEntries(searchParams.entries());
-
-    Object.keys(params).forEach((key) => {
-      [null, undefined, '', 'null'].includes(params[key]) &&
-        delete params[key];
-    });
-
-    form.setFieldsValue(params);
-    setLoading(true);
-    request.get({ entity: 'device/software-device', options: params }).then((res) => {
-      const data = (res?.result || []).map((x, i) => {
-        return {
-          ...x,
-          key: i,
-        };
-      });
-      if (params.name) {
-        const needle = params.name.toLowerCase();
-        let filter = data.filter((x) => (x.name || '').toLowerCase().includes(needle));
-        setDataSource(filter);
-      } else {
-        setDataSource(data);
+  const config = {
+    entity: 'device/software-device',
+    titleKey: 'software-device',
+    subtitleKey: 'software_inventory_hint',
+    keyword: {
+      param: 'name',
+      labelKey: 'app_name',
+      match: (r, needle) => (r.name || '').toLowerCase().includes(needle),
+    },
+    columns,
+    rowKey: 'key',
+    groupLabel: (r) => r.name || r.rawName || translate('software-device'),
+    deviceSearchText,
+    renderDevice: (item) => <DeviceLine item={item} />,
+    summaryTiles: (rows, totals) => {
+      const flagged = rows.filter(
+        (r) => r.softwareCheck && r.softwareCheck.levelViolation && r.softwareCheck.levelViolation !== 'none'
+      ).length;
+      return [
+        { key: 'apps', labelKey: 'sort_ware', value: totals.groups },
+        { key: 'installs', labelKey: 'number_of_installations_on_device', value: totals.installs, tone: 'info' },
+        { key: 'flagged', labelKey: 'level_of_violation', value: flagged, tone: flagged ? 'warning' : 'neutral' },
+      ];
+    },
+    exportActions: (rows, { authCurrent }) => {
+      const actions = [
+        <Button key={uniqueId()} onClick={() => exportViolationReport(rows)} icon={<FileExcelOutlined />}>
+          {translate('export_excel')}
+        </Button>,
+      ];
+      if (authCurrent?.role === 'admin') {
+        actions.push(
+          <Button
+            key={uniqueId()}
+            icon={<MenuFoldOutlined />}
+            onClick={async () => {
+              await forEachFactoryPart(async (factory, part) => {
+                const res = await request.get({
+                  entity: 'device/software-device',
+                  options: { factory: factory.id, part: part.id },
+                });
+                const data = res?.result || [];
+                if (data.length > 0) exportViolationReport(data, factory.name + '-' + part.name);
+              });
+            }}
+          >
+            {translate('export_excel_by_part')}
+          </Button>
+        );
       }
-      setLoading(false);
-    });
-  }, [searchParams]);
-
-  const buttonActions = () => {
-    let actions = [
-      <Button key={uniqueId()} icon={<DownloadOutlined />}>
-        {translate('number_of_installations_on_device')} - {totalDevice}
-      </Button>,
-      <Button key={uniqueId()} icon={<WindowsOutlined />}>
-        {translate('sort_ware')} - {totalSortWare}
-      </Button>,
-      <Button key={uniqueId()} onClick={handelExportExcel} icon={<FileExcelOutlined />}>
-        {translate('export_excel')}
-      </Button>,
-    ];
-    if (authCurrent.role === 'admin') {
-      actions.push(
-        <Button
-          key={uniqueId()}
-          onClick={async () => {
-            await handelExportExcelByPart();
-          }}
-          icon={<MenuFoldOutlined />}
-        >
-          {translate('export_excel_by_part')}
-        </Button>
-      );
-    }
-    return actions;
+      return actions;
+    },
   };
 
-  useEffect(() => {
-    if (authCurrent.option.length > 0) {
-      let option = {};
-      authCurrent.option.forEach((element) => {
-        form.setFieldValue(element.key, element.value);
-        if (element.key === 'part') {
-          setDisablePart(true);
-          option.part = element.value;
-        }
-        if (element.key === 'factory') {
-          setDisableFactory(true);
-          option.factory = element.value;
-        }
-      });
-      setSearchParams(option);
-    }
-  }, [authCurrent]);
-
-  useEffect(() => {
-    if (dataSource) {
-      const totalCount = dataSource.reduce((sum, item) => sum + (item.count || 0), 0);
-      setTotalDevice(totalCount);
-      setTotalSortWare(dataSource.length);
-    }
-  }, [dataSource]);
-  return (
-    <>
-      <div className="md-panel md-section">
-        <div className="md-filters">
-        <Row gutter={[5, 5]}>
-          <Form style={{ width: '100%' }} form={form} layout="inline" onFinish={onSubmit}>
-            <Col className="gutter-row" xs={24} md={12} xl={8}>
-              <Form.Item label={translate('app_name')} name="name">
-                <Input placeholder={translate('app_name')} onChange={handleChange} />
-              </Form.Item>
-            </Col>
-            <Col className="gutter-row" xs={24} md={12} xl={6}>
-              <Form.Item label={translate('factory')} name="factory">
-                <AutoCompleteAsync
-                  disabled={disableFactory}
-                  entity={'factory'}
-                  displayLabels={['name']}
-                  searchFields={'name'}
-                  onChange={(value) => {
-                    handleSelected(value, 'factory');
-                  }}
-                />
-              </Form.Item>
-            </Col>
-            <Col className="gutter-row" xs={24} md={12} xl={6}>
-              <Form.Item label={translate('part')} name="part">
-                <AutoCompleteAsync
-                  disabled={disablePart}
-                  entity={'part'}
-                  displayLabels={['name']}
-                  searchFields={'name'}
-                  onChange={(value) => {
-                    handleSelected(value, 'part');
-                  }}
-                />
-              </Form.Item>
-            </Col>
-            <Col className="gutter-row" xs={24} md={12} xl={4}>
-              <div style={{ textAlign: 'right' }}>
-                <Space size="small">
-                  <Button
-                    onClick={() => {
-                      form.resetFields();
-                      setSearchParams({});
-                      onSubmit();
-                    }}
-                    icon={<ClearOutlined />}
-                  >
-                    {translate('clear')}
-                  </Button>
-                  <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
-                    {translate('search')}
-                  </Button>
-                </Space>
-              </div>
-            </Col>
-          </Form>
-        </Row>
-        </div>
-      </div>
-      <ProTable
-        loading={loading}
-        columns={columns}
-        search={false}
-        dataSource={dataSource}
-        pagination={{
-          defaultPageSize: 20,
-          showSizeChanger: true,
-          pageSizeOptions: ['20', '50', '100'],
-        }}
-        toolBarRender={() => buttonActions()}
-        expandable={{
-          expandedRowRender: (record) => (
-            <>
-              <List
-                size="small"
-                dataSource={record.devices}
-                renderItem={(item) => (
-                  <List.Item>
-                    <Link to={`/device/monitor/${item.deviceId}`}>
-                      {item?.hostname} - {item?.ip4} : {item?.factory} - {item?.part} -
-                      {item?.username}
-                    </Link>
-                  </List.Item>
-                )}
-              />
-            </>
-          ),
-          rowExpandable: (record) => record.name !== 'Not Expandable',
-        }}
-        onChange={(pagination, filters) => {
-          const filterAr = filters.hide;
-          if(filterAr !== null){
-            const params = Object.fromEntries(searchParams.entries());
-            setSearchParams({
-              ...params,
-              levelViolation: filterAr,
-            });
-          }
-          
-        }}
-      />
-    </>
-  );
+  return <InventoryView config={config} />;
 }

@@ -612,6 +612,32 @@ button.md-stat:focus-visible {
   margin-inline-end: 0;
 }
 
+/* ---------- inventory device rows (inline preview + drawer) ---------- */
+
+.md-inv-expand {
+  padding: 2px 0;
+}
+
+.md-inv-device {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.md-inv-device__link {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.md-inv-device__extra {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 /* ---------- device detail ---------- */
 
 .md-policy-grid {
