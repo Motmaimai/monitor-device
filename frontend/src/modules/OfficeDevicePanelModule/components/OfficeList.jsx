@@ -1,262 +1,90 @@
-import { useEffect, useState } from 'react';
-import { Button, Col, Form, List, Row, Space, Tag } from 'antd';
-import { request } from '@/request';
-import useLanguage from '@/locale/useLanguage';
-import {
-  ClearOutlined,
-  DownloadOutlined,
-  FileExcelOutlined,
-  SearchOutlined,
-  WindowsOutlined,
-} from '@ant-design/icons';
-import { Link } from 'react-router-dom';
-import { ProTable } from '@ant-design/pro-components';
+import { Button } from 'antd';
+import { FileExcelOutlined } from '@ant-design/icons';
 import { Excel } from 'antd-table-saveas-excel';
-import AutoCompleteAsync from '@/components/AutoCompleteAsync';
-import { useSelector } from 'react-redux';
-import { selectAuth } from '@/redux/auth/selectors';
+import { generate as uniqueId } from 'shortid';
+
+import useLanguage from '@/locale/useLanguage';
+import { EMPTY } from '@/utils/format';
+
+import InventoryView from '@/modules/InventoryModule/InventoryView';
+import { DeviceLine } from '@/modules/InventoryModule/deviceRow';
+import { deviceSearchText } from '@/modules/InventoryModule/helpers';
 
 export default function OfficeList() {
-  const { current: authCurrent } = useSelector(selectAuth);
   const translate = useLanguage();
-  const [dataSource, setDataSource] = useState();
-  const [totalSortWare, setTotalSortWare] = useState(0);
-  const [totalDevice, setTotalDevice] = useState(0);
-  const [options, setOptions] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [form] = Form.useForm();
-  const [disableFactory, setDisableFactory] = useState(false);
-  const [disablePart, setDisablePart] = useState(false);
-
-  const getData = () => {
-    request.get({ entity: 'device/office-device' }).then((res) => {
-      const data = (res?.result || []).map((x, i) => {
-        return {
-          ...x,
-          key: i,
-        };
-      });
-      setDataSource(data);
-      setLoading(false);
-    });
-  };
-
-  const handelExportExcel = () => {
-    let col = columns.filter(function (element) {
-      return element.key != 'hide' && element.key != 'action';
-    });
-    const excel = new Excel();
-    const data = dataSource.map((x) => {
-      let ip = '';
-      x.devices.forEach((element) => {
-        ip +=
-          `${element.hostname} - ${element.ip4} : ${element.last5Key} - ${element.factory} - ${element.part}` +
-          '\n';
-      });
-      return {
-        ...x,
-        devices: ip,
-      };
-    });
-    excel
-      .addSheet(`${'office'}`)
-      .addColumns(col)
-      .addDataSource(data, {
-        str2Percent: true,
-      })
-      .saveAs(`office.xlsx`);
-  };
-  const onSubmit = (fieldsValue) => {
-    if (fieldsValue?.factory || fieldsValue?.part) {
-      setOptions(fieldsValue);
-    }
-  };
-
-  const handleSelected = (value, key) => {
-    if (key == 'part') {
-      setOptions({ ...options, part: value });
-    } else if (key == 'factory') {
-      setOptions({ ...options, factory: value });
-    }
-  };
 
   const columns = [
     {
       title: translate('productName'),
       dataIndex: 'productName',
-      // Giả sử bạn muốn hiển thị officeName ở cột này hoặc một cột khác
-      render: (text, record) => (
-        <span>
-          {text} 
-          {/* Logic kiểm tra KMS trong officeName của record */}
-          {record.productName && /KMS/i.test(record.productName) && (
-            <Tag color="red" style={{ marginLeft: 8 }}>
-              KMS
-            </Tag>
-          )}
-        </span>
-      ),
+      // Shown verbatim. We do NOT infer activation type (e.g. KMS) or license
+      // legality from the product-name string — only real backend fields.
+      render: (v) => v || <span className="md-empty-value">{EMPTY}</span>,
     },
     {
       title: translate('count'),
       dataIndex: 'count',
-      key: 'count',
-    },
-    {
-      title: translate('devices'),
-      dataIndex: 'devices',
-      hidden: true,
+      width: 100,
+      sorter: (a, b) => (a.count || 0) - (b.count || 0),
+      defaultSortOrder: 'descend',
     },
   ];
 
-  useEffect(() => {
-    if (options?.factory || options?.part) {
-      setLoading(true);
-      request.get({ entity: 'device/office-device', options: options }).then((res) => {
-        const data = (res?.result || []).map((x, i) => {
-          return {
+  const keyExtra = (item) =>
+    item?.last5Key ? <span className="md-faint">· {translate('product_key')}: {item.last5Key}</span> : null;
+
+  const config = {
+    entity: 'device/office-device',
+    titleKey: 'office_device',
+    subtitleKey: 'office_inventory_hint',
+    keyword: {
+      param: 'name',
+      labelKey: 'productName',
+      match: (r, needle) => (r.productName || '').toLowerCase().includes(needle),
+    },
+    columns,
+    groupLabel: (r) => r.productName || translate('office_device'),
+    deviceSearchText,
+    renderDevice: (item) => <DeviceLine item={item} extra={keyExtra(item)} />,
+    summaryTiles: (rows, totals) => [
+      { key: 'products', labelKey: 'office', value: totals.groups },
+      {
+        key: 'installs',
+        labelKey: 'number_of_installations_on_device',
+        value: totals.installs,
+        tone: 'info',
+      },
+    ],
+    exportActions: (rows) => [
+      <Button
+        key={uniqueId()}
+        icon={<FileExcelOutlined />}
+        onClick={() => {
+          const excel = new Excel();
+          const data = (rows || []).map((x) => ({
             ...x,
-            key: i,
-          };
-        });
-        if (options.name) {
-          let filter = data.filter((x) => x.productName.includes(options.name));
-          setDataSource(filter);
-        } else {
-          setDataSource(data);
-        }
-        setLoading(false);
-      });
-    }
-  }, [options]);
-
-  useEffect(() => {
-    if (dataSource) {
-      const totalCount = dataSource.reduce((sum, item) => sum + (item.count || 0), 0);
-      setTotalDevice(totalCount);
-      setTotalSortWare(dataSource.length);
-    }
-  }, [dataSource]);
-
-  useEffect(() => {
-    if (authCurrent.option.length > 0) {
-      let option = {};
-      authCurrent.option.forEach((element) => {
-        form.setFieldValue(element.key, element.value);
-        if (element.key === 'part') {
-          setDisablePart(true);
-          option.part = element.value;
-        }
-        if (element.key === 'factory') {
-          setDisableFactory(true);
-          option.factory = element.value;
-        }
-      });
-      setOptions(option);
-    } else {
-      getData();
-    }
-  }, [authCurrent]);
-
-  return (
-    <>
-      <div className="md-panel md-section">
-        <div className="md-filters">
-        <Row gutter={[5, 5]}>
-          <Form style={{ width: '100%' }} form={form} layout="inline" onFinish={onSubmit}>
-            <Col className="gutter-row" xs={24} md={12} xl={10}>
-              <Form.Item label={translate('factory')} name="factory">
-                <AutoCompleteAsync
-                  disabled={disableFactory}
-                  entity={'factory'}
-                  displayLabels={['name']}
-                  searchFields={'name'}
-                  onChange={(value) => {
-                    handleSelected(value, 'factory');
-                  }}
-                />
-              </Form.Item>
-            </Col>
-            <Col className="gutter-row" xs={24} md={12} xl={10}>
-              <Form.Item label={translate('part')} name="part">
-                <AutoCompleteAsync
-                  disabled={disablePart}
-                  entity={'part'}
-                  displayLabels={['name']}
-                  searchFields={'name'}
-                  onChange={(value) => {
-                    handleSelected(value, 'part');
-                  }}
-                />
-              </Form.Item>
-            </Col>
-            <Col className="gutter-row" xs={24} md={12} xl={4}>
-              <div style={{ textAlign: 'right' }}>
-                <Space size="small">
-                  <Button
-                    onClick={() => {
-                      form.resetFields();
-                      setOptions({});
-                      getData();
-                    }}
-                    icon={<ClearOutlined />}
-                  >
-                    {translate('clear')}
-                  </Button>
-                  <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
-                    {translate('search')}
-                  </Button>
-                </Space>
-              </div>
-            </Col>
-          </Form>
-        </Row>
-        </div>
-      </div>
-      <ProTable
-        loading={loading}
-        columns={columns}
-        search={false}
-        dataSource={dataSource}
-        pagination={{
-          defaultPageSize: 20,
-          showSizeChanger: true,
-          pageSizeOptions: ['20', '50', '100'],
+            devices: (x.devices || [])
+              .map(
+                (d) =>
+                  `${d.hostname} - ${d.ip4} : ${d.last5Key || ''} - ${d.factory} - ${d.part}`
+              )
+              .join('\n'),
+          }));
+          excel
+            .addSheet('office')
+            .addColumns([
+              { title: translate('productName'), dataIndex: 'productName' },
+              { title: translate('count'), dataIndex: 'count' },
+              { title: translate('devices'), dataIndex: 'devices' },
+            ])
+            .addDataSource(data, { str2Percent: true })
+            .saveAs('office.xlsx');
         }}
-        toolBarRender={() => [
-          // eslint-disable-next-line react/jsx-key
-          <Button icon={<DownloadOutlined />}>
-            {translate('number_of_installations_on_device')} - {totalDevice}
-          </Button>,
-          // eslint-disable-next-line react/jsx-key
-          <Button icon={<WindowsOutlined />}>
-            {translate('office')} - {totalSortWare}
-          </Button>,
-          // eslint-disable-next-line react/jsx-key
-          <Button onClick={handelExportExcel}>
-            <FileExcelOutlined />
-            {translate('export_excel')}
-          </Button>,
-        ]}
-        expandable={{
-          expandedRowRender: (record) => (
-            <>
-              <List
-                size="small"
-                dataSource={record.devices}
-                renderItem={(item) => (
-                  <List.Item>
-                    <Link to={`/device/monitor/${item.deviceId}`}>
-                      {item.hostname} - {item.ip4} : {item.last5Key} - {item.factory} - {item.part}
-                    </Link>
-                  </List.Item>
-                )}
-              />
-            </>
-          ),
-          rowExpandable: (record) => record.name !== 'Not Expandable',
-        }}
-      />
-    </>
-  );
+      >
+        {translate('export_excel')}
+      </Button>,
+    ],
+  };
+
+  return <InventoryView config={config} />;
 }

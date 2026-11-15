@@ -1,24 +1,13 @@
 import { useLayoutEffect } from 'react';
-
 import { useDispatch } from 'react-redux';
 import { monitor } from '@/redux/monitor/actions';
 
 import OfficeList from './components/OfficeList';
-import useLanguage from '@/locale/useLanguage';
-import { PageHeader } from '@/components/Monitor';
 
-export default function WindowsDevicePanelModule() {
+export default function OfficeDevicePanelModule() {
   const dispatch = useDispatch();
-  const translate = useLanguage();
-
   useLayoutEffect(() => {
     dispatch(monitor.resetState());
   }, [dispatch]);
-
-  return (
-    <>
-      <PageHeader title={translate('office-device')} subtitle={translate('office_inventory_hint')} />
-      <OfficeList />
-    </>
-  );
+  return <OfficeList />;
 }

@@ -1,315 +1,95 @@
-import { useEffect, useState } from 'react';
-import { Button, Col, Form, Input, List, Row, Space, Tag } from 'antd';
-import { useSearchParams } from 'react-router-dom';
-import { request } from '@/request';
-import useLanguage from '@/locale/useLanguage';
+import { Button, Tag } from 'antd';
+import { FileExcelOutlined, MenuFoldOutlined } from '@ant-design/icons';
 import { generate as uniqueId } from 'shortid';
-import {
-  ClearOutlined,
-  DownloadOutlined,
-  FileExcelOutlined,
-  MenuFoldOutlined,
-  SearchOutlined,
-  SettingOutlined,
-} from '@ant-design/icons';
-import { Link } from 'react-router-dom';
-import { ProTable } from '@ant-design/pro-components';
-import AutoCompleteAsync from '@/components/AutoCompleteAsync';
-import { useSelector } from 'react-redux';
-import { selectAuth } from '@/redux/auth/selectors';
-import { exportViolationReport } from '@/utils/helpers'; // Hoặc hàm export phù hợp với service
+
+import useLanguage from '@/locale/useLanguage';
+import { request } from '@/request';
+import { exportViolationReport } from '@/utils/helpers';
 import { forEachFactoryPart } from '@/utils/factoryParts';
+import { EMPTY } from '@/utils/format';
+
+import InventoryView from '@/modules/InventoryModule/InventoryView';
+import { DeviceLine } from '@/modules/InventoryModule/deviceRow';
+import { deviceSearchText } from '@/modules/InventoryModule/helpers';
+
+const STATUS_COLOR = { running: 'green', stopped: 'volcano', paused: 'orange' };
 
 export default function ServiceList() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { current: authCurrent } = useSelector(selectAuth);
   const translate = useLanguage();
-  const [dataSource, setDataSource] = useState();
-  const [totalServices, setTotalServices] = useState(0);
-  const [totalDevice, setTotalDevice] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [form] = Form.useForm();
-  const [disableFactory, setDisableFactory] = useState(false);
-  const [disablePart, setDisablePart] = useState(false);
 
-  const mapStatusColor = (status) => {
-    switch (status?.toLowerCase()) {
-      case 'running':
-        return 'green';
-      case 'stopped':
-        return 'volcano';
-      case 'paused':
-        return 'orange';
-      default:
-        return 'default';
-    }
-  };
-
-  const handelExportExcel = () => {
-    exportViolationReport(dataSource);
-  };
-
-  const handelExportExcelByPart = async () => {
-    await forEachFactoryPart(async (factory, part) => {
-      const res = await request.get({
-        entity: 'device/service-device',
-        options: { factory: factory.id, part: part.id },
-      });
-      const dataExcel = res?.result || [];
-      if (dataExcel.length > 0) {
-        exportViolationReport(dataExcel, factory.name + '-' + part.name);
-      }
-    });
-  };
-
-  const onSubmit = (fieldsValue) => {
-    Object.keys(fieldsValue).forEach((key) => {
-      if (fieldsValue[key] == null || fieldsValue[key] == undefined) {
-        delete fieldsValue[key];
-      }
-    });
-
-    if (fieldsValue?.factory || fieldsValue?.part || fieldsValue?.name) {
-      setSearchParams(fieldsValue);
-    } else {
-      setSearchParams({});
-    }
-  };
-
-  const handleChange = (e) => {
-    const params = {
-      ...Object.fromEntries(searchParams.entries()),
-    };
-    if (e.target.value) {
-      setSearchParams({ ...params, name: e.target.value });
-    } else {
-      delete params.name;
-      setSearchParams(params);
-    }
-  };
-
-  const handleSelected = (value, key) => {
-    const params = {
-      ...Object.fromEntries(searchParams.entries()),
-    };
-    if (key == 'part') {
-      if (value) params.part = value;
-      else delete params.part;
-    } else if (key == 'factory') {
-      if (value) params.factory = value;
-      else delete params.factory;
-    }
-    setSearchParams(params);
-  };
+  // Status is shown only when the agent reported it; never fabricated.
+  const statusTag = (status) =>
+    status ? <Tag color={STATUS_COLOR[status.toLowerCase()] || 'default'}>{status}</Tag> : null;
 
   const columns = [
     {
-      title: translate('service_name') || 'Service Name',
-      sorter: (a, b) => {
-        const nameA = a.name || '';
-        const nameB = b.name || '';
-        return nameA.localeCompare(nameB);
-      },
+      title: translate('service_name'),
       dataIndex: 'name',
+      sorter: (a, b) => (a.name || '').localeCompare(b.name || ''),
+      render: (v) => v || <span className="md-empty-value">{EMPTY}</span>,
     },
+    { title: translate('raw_name'), dataIndex: 'rawName', ellipsis: true },
     {
-      title: translate('raw_name') || 'Raw Name',
-      dataIndex: 'rawName',
-      key: 'rawName',
-    },
-    {
-      title: translate('count') || 'Count',
+      title: translate('count'),
       dataIndex: 'count',
-      key: 'count',
       width: 100,
-    },
-    {
-      title: translate('devices') || 'Devices',
-      dataIndex: 'devices',
-      hidden: true,
+      sorter: (a, b) => (a.count || 0) - (b.count || 0),
+      defaultSortOrder: 'descend',
     },
   ];
 
-  useEffect(() => {
-    const params = Object.fromEntries(searchParams.entries());
-
-    Object.keys(params).forEach((key) => {
-      [null, undefined, '', 'null'].includes(params[key]) &&
-        delete params[key];
-    });
-
-    form.setFieldsValue(params);
-    setLoading(true);
-    request.get({ entity: 'device/service-device', options: params }).then((res) => {
-      const data = (res.result || []).map((x, i) => {
-        return {
-          ...x,
-          key: i,
-        };
-      });
-      if (params.name) {
-        const needle = params.name.toLowerCase();
-        let filter = data.filter(
-          (x) => x.name?.toLowerCase().includes(needle) || x.rawName?.toLowerCase().includes(needle)
+  const config = {
+    entity: 'device/service-device',
+    titleKey: 'service-device',
+    subtitleKey: 'service_inventory_hint',
+    keyword: {
+      param: 'name',
+      labelKey: 'service_name',
+      match: (r, needle) =>
+        (r.name || '').toLowerCase().includes(needle) || (r.rawName || '').toLowerCase().includes(needle),
+    },
+    columns,
+    groupLabel: (r) => r.name || r.rawName || translate('service-device'),
+    deviceSearchText,
+    renderDevice: (item) => <DeviceLine item={item} extra={statusTag(item?.status)} />,
+    summaryTiles: (rows, totals) => [
+      { key: 'services', labelKey: 'total_services', value: totals.groups },
+      {
+        key: 'installs',
+        labelKey: 'number_of_installations_on_device',
+        value: totals.installs,
+        tone: 'info',
+      },
+    ],
+    exportActions: (rows, { authCurrent }) => {
+      const actions = [
+        <Button key={uniqueId()} onClick={() => exportViolationReport(rows)} icon={<FileExcelOutlined />}>
+          {translate('export_excel')}
+        </Button>,
+      ];
+      if (authCurrent?.role === 'admin') {
+        actions.push(
+          <Button
+            key={uniqueId()}
+            icon={<MenuFoldOutlined />}
+            onClick={async () => {
+              await forEachFactoryPart(async (factory, part) => {
+                const res = await request.get({
+                  entity: 'device/service-device',
+                  options: { factory: factory.id, part: part.id },
+                });
+                const data = res?.result || [];
+                if (data.length > 0) exportViolationReport(data, factory.name + '-' + part.name);
+              });
+            }}
+          >
+            {translate('export_excel_by_part')}
+          </Button>
         );
-        setDataSource(filter);
-      } else {
-        setDataSource(data);
       }
-      setLoading(false);
-    });
-  }, [searchParams]);
-
-  const buttonActions = () => {
-    let actions = [
-      <Button key={uniqueId()} icon={<DownloadOutlined />}>
-        {translate('number_of_installations_on_device') || 'Total Devices'} - {totalDevice}
-      </Button>,
-      <Button key={uniqueId()} icon={<SettingOutlined />}>
-        {translate('total_services') || 'Total Services'} - {totalServices}
-      </Button>,
-      <Button key={uniqueId()} onClick={handelExportExcel} icon={<FileExcelOutlined />}>
-        {translate('export_excel') || 'Export Excel'}
-      </Button>,
-    ];
-    if (authCurrent.role === 'admin') {
-      actions.push(
-        <Button
-          key={uniqueId()}
-          onClick={async () => {
-            await handelExportExcelByPart();
-          }}
-          icon={<MenuFoldOutlined />}
-        >
-          {translate('export_excel_by_part') || 'Export by Part'}
-        </Button>
-      );
-    }
-    return actions;
+      return actions;
+    },
   };
 
-  useEffect(() => {
-    if (authCurrent?.option && authCurrent.option.length > 0) {
-      let option = {};
-      authCurrent.option.forEach((element) => {
-        form.setFieldValue(element.key, element.value);
-        if (element.key === 'part') {
-          setDisablePart(true);
-          option.part = element.value;
-        }
-        if (element.key === 'factory') {
-          setDisableFactory(true);
-          option.factory = element.value;
-        }
-      });
-      setSearchParams((prev) => ({ ...Object.fromEntries(prev.entries()), ...option }));
-    }
-  }, [authCurrent]);
-
-  useEffect(() => {
-    if (dataSource) {
-      const totalCount = dataSource.reduce((sum, item) => sum + (item.count || 0), 0);
-      setTotalDevice(totalCount);
-      setTotalServices(dataSource.length);
-    }
-  }, [dataSource]);
-
-  return (
-    <>
-      <div className="md-panel md-section">
-        <div className="md-filters">
-        <Row gutter={[5, 5]}>
-          <Form style={{ width: '100%' }} form={form} layout="inline" onFinish={onSubmit}>
-            <Col className="gutter-row" xs={24} md={12} xl={8}>
-              <Form.Item label={translate('service_name') || 'Service Name'} name="name">
-                <Input placeholder={translate('service_name') || 'Service Name'} onChange={handleChange} allowClear />
-              </Form.Item>
-            </Col>
-            <Col className="gutter-row" xs={24} md={12} xl={6}>
-              <Form.Item label={translate('factory') || 'Factory'} name="factory">
-                <AutoCompleteAsync
-                  disabled={disableFactory}
-                  entity={'factory'}
-                  displayLabels={['name']}
-                  searchFields={'name'}
-                  onChange={(value) => {
-                    handleSelected(value, 'factory');
-                  }}
-                />
-              </Form.Item>
-            </Col>
-            <Col className="gutter-row" xs={24} md={12} xl={6}>
-              <Form.Item label={translate('part') || 'Part'} name="part">
-                <AutoCompleteAsync
-                  disabled={disablePart}
-                  entity={'part'}
-                  displayLabels={['name']}
-                  searchFields={'name'}
-                  onChange={(value) => {
-                    handleSelected(value, 'part');
-                  }}
-                />
-              </Form.Item>
-            </Col>
-            <Col className="gutter-row" xs={24} md={12} xl={4}>
-              <div style={{ textAlign: 'right' }}>
-                <Space size="small">
-                  <Button
-                    onClick={() => {
-                      form.resetFields();
-                      setSearchParams({});
-                    }}
-                    icon={<ClearOutlined />}
-                  >
-                    {translate('clear') || 'Clear'}
-                  </Button>
-                  <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
-                    {translate('search') || 'Search'}
-                  </Button>
-                </Space>
-              </div>
-            </Col>
-          </Form>
-        </Row>
-        </div>
-      </div>
-      <ProTable
-        loading={loading}
-        columns={columns}
-        search={false}
-        dataSource={dataSource}
-        pagination={{
-          defaultPageSize: 20,
-          showSizeChanger: true,
-          pageSizeOptions: ['20', '50', '100'],
-        }}
-        toolBarRender={() => buttonActions()}
-        expandable={{
-          expandedRowRender: (record) => (
-              <List
-                size="small"
-                header={<strong>{translate('device_list') || 'Device List'} ({record.devices?.length || 0})</strong>}
-                dataSource={record.devices}
-                renderItem={(item) => (
-                  <List.Item>
-                    <Space direction="horizontal" size="middle">
-                      <Link to={`/device/monitor/${item.deviceId}`}>
-                        <strong>{item?.hostname}</strong> ({item?.ip4})
-                      </Link>
-                      <span>- {item?.factory} / {item?.part}</span>
-                      <span>- User: {item?.username || 'N/A'}</span>
-                      {item?.status && (
-                        <Tag color={mapStatusColor(item.status)}>{item.status}</Tag>
-                      )}
-                      {item?.path && <span style={{ color: '#888', fontSize: '12px' }}>Path: {item.path}</span>}
-                    </Space>
-                  </List.Item>
-                )}
-              />
-          ),
-          rowExpandable: (record) => record.devices && record.devices.length > 0,
-        }}
-      />
-    </>
-  );
+  return <InventoryView config={config} />;
 }
