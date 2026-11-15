@@ -26,7 +26,8 @@ const streamUrl = `${backendUrl}/api-public/device/remote/host/stream?sessionId=
 let pc: RTCPeerConnection | null = null
 let iceServers: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }]
 let pendingOffer: RTCSessionDescriptionInit | null = null
-let capturing = false
+let started = false
+let tracksReady = false
 
 const postSignal = (type: string, data?: unknown): Promise<unknown> =>
   fetch(signalUrl, {
@@ -34,6 +35,12 @@ const postSignal = (type: string, data?: unknown): Promise<unknown> =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ sessionId, nonce, type, data })
   }).catch(() => undefined)
+
+// Lightweight status beacon relayed to the operator so the web UI can show where a
+// handshake stalls (capturing / answered / failed) instead of a blank "connecting".
+const report = (stage: string, detail?: string): void => {
+  postSignal('hoststatus', { stage, detail })
+}
 
 const finish = (): void => {
   try {
@@ -45,15 +52,31 @@ const finish = (): void => {
   window.remote?.ended(sessionId)
 }
 
-const ensurePeer = async (): Promise<void> => {
-  if (pc || capturing) return
-  capturing = true
+const applyOffer = async (offer: RTCSessionDescriptionInit): Promise<void> => {
+  // Only answer once the screen track is attached, otherwise the answer carries no video.
+  if (!pc || !tracksReady) {
+    pendingOffer = offer
+    return
+  }
+  await pc.setRemoteDescription(new RTCSessionDescription(offer))
+  const answer = await pc.createAnswer()
+  await pc.setLocalDescription(answer)
+  await postSignal('answer', { type: answer.type, sdp: answer.sdp })
+  await postSignal('active')
+  report('answered')
+}
+
+const startCapture = async (): Promise<void> => {
+  if (started) return
+  started = true
   pc = new RTCPeerConnection({ iceServers })
   pc.onicecandidate = (e) => {
     if (e.candidate) postSignal('ice', e.candidate.toJSON())
   }
   pc.onconnectionstatechange = () => {
-    if (pc && ['failed', 'closed', 'disconnected'].includes(pc.connectionState)) finish()
+    if (!pc) return
+    if (pc.connectionState === 'connected') report('connected')
+    if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) finish()
   }
   // The operator creates the input data channel (Full-Control); forward it to main for injection.
   pc.ondatachannel = (e) => {
@@ -65,11 +88,15 @@ const ensurePeer = async (): Promise<void> => {
       }
     }
   }
+  report('capturing')
   try {
     // Screen is granted by main via setDisplayMediaRequestHandler.
     const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false })
     stream.getTracks().forEach((t) => pc?.addTrack(t, stream))
-  } catch {
+    tracksReady = true
+    report('capture_ok')
+  } catch (err) {
+    report('capture_failed', err instanceof Error ? err.message : String(err))
     postSignal('bye')
     finish()
     return
@@ -79,18 +106,6 @@ const ensurePeer = async (): Promise<void> => {
     pendingOffer = null
     await applyOffer(offer)
   }
-}
-
-const applyOffer = async (offer: RTCSessionDescriptionInit): Promise<void> => {
-  if (!pc) {
-    pendingOffer = offer
-    return
-  }
-  await pc.setRemoteDescription(new RTCSessionDescription(offer))
-  const answer = await pc.createAnswer()
-  await pc.setLocalDescription(answer)
-  await postSignal('answer', { type: answer.type, sdp: answer.sdp })
-  await postSignal('active')
 }
 
 const handleEvent = async (evt: {
@@ -105,12 +120,9 @@ const handleEvent = async (evt: {
     return
   }
   if (evt.type === 'offer' && evt.data) {
-    if (!pc) {
-      pendingOffer = evt.data as RTCSessionDescriptionInit
-      await ensurePeer()
-    } else {
-      await applyOffer(evt.data as RTCSessionDescriptionInit)
-    }
+    pendingOffer = evt.data as RTCSessionDescriptionInit
+    if (!started) await startCapture()
+    else if (tracksReady) await applyOffer(pendingOffer)
   } else if (evt.type === 'ice' && evt.data && pc) {
     try {
       await pc.addIceCandidate(new RTCIceCandidate(evt.data as RTCIceCandidateInit))
@@ -164,8 +176,11 @@ async function main(): Promise<void> {
     return
   }
   await postSignal('consent', { accepted: true })
-  await ensurePeer()
+  report('consent_ok')
+  // Open the signaling channel first so the host is registered immediately, then capture in
+  // parallel. This avoids the previous stall where a slow getDisplayMedia blocked registration.
   consumeSignaling()
+  startCapture()
 }
 
 main()
