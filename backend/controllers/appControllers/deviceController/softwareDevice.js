@@ -1,9 +1,8 @@
 const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
-const SoftwareCheck = mongoose.model('SoftwareCheck');
-const ObjectID = require('mongodb').ObjectId;
 const crypto = require('crypto');
 const { normalizeAppName, loadSoftwareChecks, matchSoftware } = require('@/utils/softwareHelper');
+const { baseStages } = require('./inventoryPipeline');
 
 const ignorePublishers = [
   'Intel Corporation',
@@ -31,71 +30,15 @@ const ignoreKeywords = [
 
 const softwareDevice = async (req, res) => {
   try {
-    const { factory, part } = req.query;
-    let factoryFilter = {};
-    let partFilter = {};
-
-    if (factory && ObjectID.isValid(factory)) {
-      factoryFilter = { 'info.factory': new ObjectID(factory) };
-    }
-
-    if (part && ObjectID.isValid(part)) {
-      partFilter = { 'info.part': new ObjectID(part) };
-    }
-
     const pipeline = [
-      {
-        $match: {
-          removed: false,
-          ...factoryFilter,
-          ...partFilter,
-        },
-      },
-      //  Join sang bảng factories
-      {
-        $lookup: {
-          from: 'factories',
-          localField: 'info.factory',
-          foreignField: '_id', // nếu devices.factory === factories._id
-          as: 'factoryInfo',
-        },
-      },
-      { $unwind: { path: '$factoryInfo', preserveNullAndEmptyArrays: true } },
-      //  Join sang bảng parts
-      {
-        $lookup: {
-          from: 'parts',
-          localField: 'info.part',
-          foreignField: '_id', // nếu devices.part === parts._id
-          as: 'partInfo',
-        },
-      },
-      { $unwind: { path: '$partInfo', preserveNullAndEmptyArrays: true } },
-
+      ...baseStages('program', req.query),
       { $unwind: '$program' },
       {
         $project: {
           deviceId: '$_id',
-          hostname: '$osInfo.hostname',
-          username: '$info.username',
-          ip4: {
-            $let: {
-              vars: {
-                mainNet: {
-                  $first: {
-                    $filter: {
-                      input: '$networkInterfaces',
-                      as: 'ni',
-                      cond: { $eq: ['$$ni.default', true] },
-                    },
-                  },
-                },
-              },
-              in: {
-                $ifNull: ['$$mainNet.ip4', null],
-              },
-            },
-          },
+          hostname: '$hostname',
+          username: '$username',
+          ip4: '$ip4',
           factoryId: '$factoryInfo._id',
           factory: '$factoryInfo.name',
           part: '$partInfo.name',
@@ -108,7 +51,6 @@ const softwareDevice = async (req, res) => {
       },
     ];
 
-    // Find document by id
     const rawPrograms = await Model.aggregate(pipeline).exec();
 
     // Bước 2: lọc các ứng dụng mặc định của windows

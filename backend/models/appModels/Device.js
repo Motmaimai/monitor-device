@@ -253,5 +253,17 @@ deviceSchema.index(
   }
 );
 
+// Supports the inventory aggregations' leading $match (removed + optional factory/part).
+deviceSchema.index(
+  {
+    removed: 1,
+    'info.factory': 1,
+    'info.part': 1,
+  },
+  {
+    name: 'idx_device_removed_factory_part',
+  }
+);
+
 deviceSchema.plugin(require('mongoose-autopopulate'));
 module.exports = mongoose.model('Device', deviceSchema);

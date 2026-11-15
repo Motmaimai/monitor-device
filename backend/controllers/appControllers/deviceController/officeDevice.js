@@ -1,51 +1,13 @@
 const mongoose = require('mongoose');
 const Device = mongoose.model('Device');
-const ObjectID = require('mongodb').ObjectId;
+const { baseStages } = require('./inventoryPipeline');
 
 const officeDevice = async (req, res) => {
   try {
-    const { factory, part } = req.query;
-    let factoryFilter = {};
-    let partFilter = {};
-
-    if (factory && ObjectID.isValid(factory)) {
-      factoryFilter = { 'info.factory': new ObjectID(factory) };
-    }
-
-    if (part && ObjectID.isValid(part)) {
-      partFilter = { 'info.part': new ObjectID(part) };
-    }
     const result = await Device.aggregate([
-      {
-        $match: {
-          removed: false,
-          ...factoryFilter,
-          ...partFilter,
-        },
-      },
-      //  Join sang bảng factories
-      {
-        $lookup: {
-          from: 'factories',
-          localField: 'info.factory',
-          foreignField: '_id', // nếu devices.factory === factories._id
-          as: 'factoryInfo',
-        },
-      },
-      { $unwind: { path: '$factoryInfo', preserveNullAndEmptyArrays: true } },
-      //  Join sang bảng parts
-      {
-        $lookup: {
-          from: 'parts',
-          localField: 'info.part',
-          foreignField: '_id', // nếu devices.part === parts._id
-          as: 'partInfo',
-        },
-      },
-      { $unwind: { path: '$partInfo', preserveNullAndEmptyArrays: true } },
+      ...baseStages('office', req.query),
       // Tách từng office trong mảng
       { $unwind: '$office' },
-      // Lấy IP và hostname
       {
         $project: {
           productName: '$office.productName',
@@ -53,25 +15,8 @@ const officeDevice = async (req, res) => {
           deviceId: '$_id',
           factory: '$factoryInfo.name',
           part: '$partInfo.name',
-          ip4: {
-            $let: {
-              vars: {
-                mainNet: {
-                  $first: {
-                    $filter: {
-                      input: '$networkInterfaces',
-                      as: 'ni',
-                      cond: { $eq: ['$$ni.default', true] },
-                    },
-                  },
-                },
-              },
-              in: {
-                $ifNull: ['$$mainNet.ip4', null],
-              },
-            },
-          },
-          hostname: '$osInfo.hostname',
+          ip4: '$ip4',
+          hostname: '$hostname',
         },
       },
 
