@@ -5,6 +5,7 @@ import {
   shell,
   session,
   dialog,
+  screen,
   nativeTheme,
   Notification,
   type IpcMainInvokeEvent,
@@ -14,13 +15,14 @@ import { join } from 'node:path'
 import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import iconAsset from '../../resources/icon.png?asset'
-import { CH, type DynamicStats, type SystemMeta, type AppSettings, type ExportResult } from '@shared/ipc'
+import { CH, type SystemMeta, type AppSettings, type ExportResult } from '@shared/ipc'
+// getDynamic / getProcesses stay available as ON-DEMAND IPC handlers; there is no
+// background polling that calls them. The live CPU-clock and sensor monitors
+// (continuous typeperf / PowerShell) are intentionally no longer started.
 import { getStatic, getDynamic, getProcesses, isElevated } from './sysinfo'
-import { startCpuClockMonitor, stopCpuClockMonitor } from './cpuclock'
-import { startSensorMonitor, stopSensorMonitor } from './sensors'
-import { getSettings, setSettings, getBounds, setBounds, getTrayHintShown, setTrayHintShown } from './store'
+import { getSettings, setSettings, getTrayHintShown, setTrayHintShown } from './store'
 import { initUpdater, checkForUpdates, quitAndInstall, getUpdateStatus } from './updater'
-import { createTray, updateTrayStats, destroyTray, showTrayHint, hasTray } from './tray'
+import { createTray, destroyTray, showTrayHint, hasTray } from './tray'
 import { buildMenu } from './menu'
 import {
   getOverview as getAgentOverview,
@@ -42,18 +44,15 @@ import path from 'path';
 
 const APP_ID = 'com.electron.syspeek'
 const SPLASH_FALLBACK_MS = 15000
-const NOTIFY_DEBOUNCE_MS = 60000
-// Telemetry cadence while the window is hidden in the tray. Threshold
-// notifications (debounced 60 s) and the tray tooltip still work at this rate;
-// live charts only matter when the window is visible, so this stays coarse.
-const BACKGROUND_REFRESH_MS = 15000
+// Compact portrait window (9:16), parked at the top-right of the work area.
+const WIN_W = 405
+const WIN_H = 720
+const WIN_MARGIN = 16
 // Passed by the login item so an auto-start goes straight to the tray.
 const HIDDEN_ARG = '--hidden'
 
 let mainWindow: BrowserWindow | null = null
 let splashWindow: BrowserWindow | null = null
-let pollTimer: NodeJS.Timeout | null = null
-let polling = false
 let usbScanTimer: NodeJS.Timeout | null = null
 let usbScanBusy = false
 let isQuitting = false
@@ -65,11 +64,6 @@ let hasRevealed = false
 // the tray (click / double-click / "Open") or relaunches the app. Pass --show to start with
 // the window visible (useful for development). HIDDEN_ARG is kept for the login item.
 const launchHidden = !process.argv.includes('--show')
-const lastNotify: Record<string, number> = {}
-// Held until dismissed: a notification that gets garbage collected on Windows
-// silently drops its click handler.
-const activeNotifications = new Set<Notification>()
-
 
 let agentProcess: ReturnType<typeof spawn> | null = null;
 
@@ -228,22 +222,10 @@ function closeSplash(): void {
 
 function revealMainWindow(): void {
   if (!mainWindow || mainWindow.isDestroyed()) return
-  const startMode = getSettings().startMode
-
-  if (startMode === 'fullscreen') {
-    mainWindow.setFullScreen(true)
-  } else if (startMode === 'maximized') {
-    mainWindow.maximize()
-  } else if (getBounds().maximized) {
-    // 'remember' restores whatever state the window was last closed in.
-    mainWindow.maximize()
-  }
-
+  // Portrait window: no maximize / fullscreen. It is parked top-right on create.
   hasRevealed = true
   mainWindow.show()
   mainWindow.focus()
-  // Back in the foreground: sample now and resume the fast cadence.
-  restartPolling()
 }
 
 /** Brings the main window back from the tray, recreating it if it was closed. */
@@ -260,7 +242,6 @@ function showMainWindow(): void {
   if (mainWindow.isMinimized()) mainWindow.restore()
   mainWindow.show()
   mainWindow.focus()
-  restartPolling()
 }
 
 function hideToTray(): void {
@@ -274,16 +255,33 @@ function hideToTray(): void {
   )
 }
 
+/** Compact portrait geometry parked at the top-right of the primary display's work area. */
+function portraitBounds(): { width: number; height: number; x: number; y: number } {
+  const { workArea } = screen.getPrimaryDisplay()
+  const width = Math.min(WIN_W, workArea.width - 2 * WIN_MARGIN)
+  const height = Math.min(WIN_H, workArea.height - 2 * WIN_MARGIN)
+  return {
+    width,
+    height,
+    x: workArea.x + workArea.width - width - WIN_MARGIN,
+    y: workArea.y + WIN_MARGIN
+  }
+}
+
 function createMainWindow(): void {
-  const bounds = getBounds()
+  const bounds = portraitBounds()
 
   mainWindow = new BrowserWindow({
     width: bounds.width,
     height: bounds.height,
     x: bounds.x,
     y: bounds.y,
-    minWidth: 960,
-    minHeight: 640,
+    minWidth: 360,
+    minHeight: 560,
+    // Small portrait tool window: movable and minimizable, but never maximized or
+    // fullscreen (so it cannot take over the screen).
+    maximizable: false,
+    fullscreenable: false,
     show: false,
     backgroundColor: '#0b1220',
     autoHideMenuBar: true,
@@ -313,9 +311,6 @@ function createMainWindow(): void {
     if (splashWindow) closeSplash()
   }, SPLASH_FALLBACK_MS)
 
-  mainWindow.on('maximize', () => persistBounds())
-  mainWindow.on('unmaximize', () => persistBounds())
-
   mainWindow.on('minimize', () => {
     if (getSettings().minimizeToTray && hasTray()) hideToTray()
   })
@@ -325,9 +320,7 @@ function createMainWindow(): void {
     if (!isQuitting && getSettings().closeToTray && hasTray()) {
       event.preventDefault()
       hideToTray()
-      return
     }
-    persistBounds()
   })
 
   // Windows log off / shut down: let the window close instead of hiding it,
@@ -339,16 +332,6 @@ function createMainWindow(): void {
   mainWindow.on('closed', () => {
     mainWindow = null
   })
-}
-
-function persistBounds(): void {
-  if (!mainWindow || mainWindow.isDestroyed()) return
-  // While full screen the reported bounds are the whole display, which would
-  // overwrite the remembered windowed geometry, so skip saving in that state.
-  if (mainWindow.isFullScreen()) return
-  const maximized = mainWindow.isMaximized()
-  const b = maximized ? mainWindow.getNormalBounds() : mainWindow.getBounds()
-  setBounds({ width: b.width, height: b.height, x: b.x, y: b.y, maximized })
 }
 
 function toggleWindow(): void {
@@ -407,96 +390,6 @@ function fromMainWindow(event: IpcMainInvokeEvent | IpcMainEvent): boolean {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Polling + notifications                                                     */
-/* -------------------------------------------------------------------------- */
-
-function isWindowVisible(): boolean {
-  return (
-    !!mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized()
-  )
-}
-
-async function pollOnce(): Promise<void> {
-  try {
-    const stats = await getDynamic()
-    // Only push to the renderer when the window can actually show it; a hidden
-    // window would re-render its charts off-screen for nothing. Tray tooltip and
-    // threshold notifications run regardless, so monitoring continues in the tray.
-    if (isWindowVisible()) mainWindow!.webContents.send(CH.statsUpdate, stats)
-    updateTrayStats(stats)
-    // maybeNotify(stats)
-  } catch {
-    /* transient sensor read errors are ignored */
-  }
-}
-
-// A recursive setTimeout rather than setInterval: the next tick is scheduled
-// only after the current poll resolves, so polls can never overlap, and the
-// cadence is recomputed each cycle — fast while the window is visible, slow
-// while the app sits in the tray.
-function startPolling(): void {
-  stopPolling()
-  polling = true
-  const loop = async (): Promise<void> => {
-    if (!polling) return
-    await pollOnce()
-    if (!polling) return
-    const base = Math.max(1000, getSettings().refreshMs)
-    const delay = isWindowVisible() ? base : BACKGROUND_REFRESH_MS
-    pollTimer = setTimeout(() => void loop(), delay)
-  }
-  void loop()
-}
-
-function stopPolling(): void {
-  polling = false
-  if (pollTimer) clearTimeout(pollTimer)
-  pollTimer = null
-}
-
-// Re-sample immediately and resume the fast cadence (used when the window is
-// revealed, so a freshly opened window is not stuck showing a stale 15 s frame).
-function restartPolling(): void {
-  startPolling()
-}
-
-function maybeNotify(stats: DynamicStats): void {
-  const settings = getSettings()
-  if (!settings.notificationsEnabled || !Notification.isSupported()) return
-
-  const now = Date.now()
-  const fire = (key: string, title: string, body: string): void => {
-    if (now - (lastNotify[key] ?? 0) < NOTIFY_DEBOUNCE_MS) return
-    lastNotify[key] = now
-    const notification = new Notification({ title, body, icon: iconAsset, silent: false })
-    activeNotifications.add(notification)
-    notification.on('click', () => {
-      activeNotifications.delete(notification)
-      showMainWindow()
-    })
-    notification.on('close', () => activeNotifications.delete(notification))
-    notification.show()
-  }
-
-  const { thresholds } = settings
-  if (stats.cpuTemp != null && stats.cpuTemp >= thresholds.cpuTemp) {
-    fire('temp', 'High CPU temperature', `CPU is running at ${stats.cpuTemp}°C`)
-  }
-  if (stats.cpuLoad >= thresholds.cpuLoad) {
-    fire('cpu', 'High CPU load', `CPU load is at ${stats.cpuLoad}%`)
-  }
-  const memPct = stats.mem.total ? (stats.mem.used / stats.mem.total) * 100 : 0
-  if (memPct >= thresholds.memUsage) {
-    fire('mem', 'High memory usage', `Memory usage is at ${Math.round(memPct)}%`)
-  }
-  for (const vol of stats.fsSize) {
-    if (vol.use >= thresholds.diskUsage) {
-      fire(`disk:${vol.mount}`, 'Disk almost full', `${vol.mount} is ${Math.round(vol.use)}% full`)
-    }
-  }
-}
-
-/* -------------------------------------------------------------------------- */
 /* Settings side effects                                                       */
 /* -------------------------------------------------------------------------- */
 
@@ -507,17 +400,9 @@ function applyLoginItem(openAtLogin: boolean): void {
 
 function applySettings(patch: Partial<AppSettings>): AppSettings {
   const next = setSettings(patch)
-  if ('refreshMs' in patch) restartPolling()
   if ('launchAtStartup' in patch) applyLoginItem(next.launchAtStartup)
   if ('theme' in patch) nativeTheme.themeSource = next.theme
-  // Apply the launch mode immediately so the choice is visible right away.
-  if ('startMode' in patch && mainWindow && !mainWindow.isDestroyed()) {
-    if (next.startMode === 'fullscreen') mainWindow.setFullScreen(true)
-    else if (next.startMode === 'maximized') {
-      if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false)
-      mainWindow.maximize()
-    } else if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false)
-  }
+  // startMode (maximize / fullscreen) no longer applies to the compact portrait window.
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(CH.settingsChanged, next)
   return next
 }
@@ -708,9 +593,9 @@ if (!app.requestSingleInstanceLock()) {
       initUpdater(mainWindow)
     }
 
-    startCpuClockMonitor()
-    startSensorMonitor()
-    startPolling()
+    // No system-info polling and no continuous CPU-clock / sensor monitors: data is
+    // loaded on demand by the renderer. Only the agent event stream, the USB security
+    // scan and a one-shot update check run at startup.
     if (app.isPackaged) checkForUpdates()
 
     app.on('activate', () => {
@@ -726,11 +611,8 @@ if (!app.requestSingleInstanceLock()) {
 
 app.on('before-quit', () => {
   isQuitting = true
-  stopPolling()
   if (usbScanTimer) clearInterval(usbScanTimer)
   usbScanTimer = null
-  stopCpuClockMonitor()
-  stopSensorMonitor()
   stopAgentEvents()
   destroyTray()
 })
