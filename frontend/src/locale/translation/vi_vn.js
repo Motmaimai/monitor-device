@@ -11,6 +11,13 @@ const lang = {
   pending_consent: 'Chờ chấp thuận',
   connecting: 'Đang kết nối',
   active: 'Đang hoạt động',
+  remote_capture_failed: 'Máy trạm chụp màn hình thất bại',
+  remote_stage_consent_ok: 'đã đồng ý',
+  remote_stage_capturing: 'đang chụp màn hình…',
+  remote_stage_capture_ok: 'đã có màn hình, đang thương lượng…',
+  remote_stage_capture_failed: 'chụp màn hình thất bại',
+  remote_stage_answered: 'đã gửi answer, đang kết nối…',
+  remote_stage_connected: 'đã kết nối',
   // --- bảng điều khiển CMD agent ---
   cmd_console_hint: 'Nhập lệnh và bấm Chạy; kết quả truyền trực tiếp từ agent.',
   type_a_command: 'Nhập lệnh…',

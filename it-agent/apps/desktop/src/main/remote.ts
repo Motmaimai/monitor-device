@@ -115,11 +115,15 @@ export function startRemoteHost(info: RemoteStartInfo): void {
 
   hostWindow = new BrowserWindow({
     show: false,
+    // A hidden window would otherwise be background-throttled by Chromium, which stalls
+    // getDisplayMedia and the WebRTC timers. Keep it rendering while hidden.
+    paintWhenInitiallyHidden: true,
     webPreferences: {
       preload: deps.resolvePreload(),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false // required for desktop screen capture in the renderer
+      sandbox: false, // required for desktop screen capture in the renderer
+      backgroundThrottling: false
     }
   })
   hostWindow.webContents.session.setDisplayMediaRequestHandler((_request, callback) => {

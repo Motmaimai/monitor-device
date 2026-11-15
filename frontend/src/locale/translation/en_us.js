@@ -11,6 +11,13 @@ const lang = {
   pending_consent: 'Waiting for consent',
   connecting: 'Connecting',
   active: 'Active',
+  remote_capture_failed: 'Device screen capture failed',
+  remote_stage_consent_ok: 'consent granted',
+  remote_stage_capturing: 'capturing screen…',
+  remote_stage_capture_ok: 'screen ready, negotiating…',
+  remote_stage_capture_failed: 'screen capture failed',
+  remote_stage_answered: 'answer sent, connecting…',
+  remote_stage_connected: 'connected',
   // --- CMD agent console ---
   cmd_console_hint: 'Type a command and press Run; output streams live from the agent.',
   type_a_command: 'Type a command…',

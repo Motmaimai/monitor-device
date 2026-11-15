@@ -29,6 +29,7 @@ export default function RemoteDesktop({ device }) {
   const [state, setState] = useState('idle');
   const [notice, setNotice] = useState(null);
   const [connected, setConnected] = useState(false);
+  const [hostStage, setHostStage] = useState(null);
 
   const videoRef = useRef(null);
   const pcRef = useRef(null);
@@ -65,6 +66,7 @@ export default function RemoteDesktop({ device }) {
     sessionRef.current = null;
     setConnected(false);
     setState('idle');
+    setHostStage(null);
   };
 
   useEffect(() => () => teardown(false), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -80,6 +82,11 @@ export default function RemoteDesktop({ device }) {
       } else if (evt.type === 'state') {
         setState(evt.state);
         if (['ended', 'declined', 'failed', 'timed_out'].includes(evt.state)) teardown(false);
+      } else if (evt.type === 'hoststatus') {
+        setHostStage(evt.data?.stage || null);
+        if (evt.data?.stage === 'capture_failed') {
+          setNotice(`${translate('remote_capture_failed') || 'Device screen capture failed'}${evt.data?.detail ? ': ' + evt.data.detail : ''}`);
+        }
       }
     } catch {
       /* ignore malformed signaling */
@@ -253,7 +260,9 @@ export default function RemoteDesktop({ device }) {
         {!connected && (
           <div className="md-remote__placeholder">
             {running
-              ? translate('remote_waiting_host') || 'Waiting for the device to connect…'
+              ? `${translate('remote_waiting_host') || 'Waiting for the device to connect…'}${
+                  hostStage ? ` (${translate('remote_stage_' + hostStage) || hostStage})` : ''
+                }`
               : translate('remote_idle_hint') || 'Click Connect to request a remote session (requires consent on the device).'}
           </div>
         )}
