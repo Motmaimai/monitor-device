@@ -424,7 +424,7 @@ async function pollOnce(): Promise<void> {
     // threshold notifications run regardless, so monitoring continues in the tray.
     if (isWindowVisible()) mainWindow!.webContents.send(CH.statsUpdate, stats)
     updateTrayStats(stats)
-    maybeNotify(stats)
+    // maybeNotify(stats)
   } catch {
     /* transient sensor read errors are ignored */
   }
