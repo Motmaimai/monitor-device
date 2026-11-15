@@ -5,7 +5,9 @@ import {
   type UpdaterApi,
   type AgentApi,
   type AppSettings,
-  type AgentRegistration
+  type AgentRegistration,
+  type RemoteApi,
+  type RemoteInputEvent
 } from '@shared/ipc'
 
 // The preload is the only place allowed to touch ipcRenderer. Everything the
@@ -50,13 +52,21 @@ const agent: AgentApi = {
   onChanged: (callback) => subscribe(CH.agentChanged, () => callback())
 }
 
+// Only the remote-host window uses this; it forwards input events and lifecycle to main.
+const remote: RemoteApi = {
+  inject: (event: RemoteInputEvent) => ipcRenderer.send(CH.remoteInject, event),
+  ended: (sessionId: string) => ipcRenderer.send(CH.remoteEnded, sessionId)
+}
+
 if (process.contextIsolated) {
   contextBridge.exposeInMainWorld('sysapi', sysapi)
   contextBridge.exposeInMainWorld('updater', updater)
   contextBridge.exposeInMainWorld('agent', agent)
+  contextBridge.exposeInMainWorld('remote', remote)
 } else {
   // Fallback for the unlikely case contextIsolation is disabled.
   ;(globalThis as unknown as { sysapi: SysApi }).sysapi = sysapi
   ;(globalThis as unknown as { updater: UpdaterApi }).updater = updater
   ;(globalThis as unknown as { agent: AgentApi }).agent = agent
+  ;(globalThis as unknown as { remote: RemoteApi }).remote = remote
 }

@@ -638,6 +638,109 @@ button.md-stat:focus-visible {
   white-space: nowrap;
 }
 
+/* ---------- CMD agent console ---------- */
+
+.md-cmd {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--md-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0b1220;
+}
+
+.md-cmd__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--md-surface-muted);
+  border-bottom: 1px solid var(--md-border);
+}
+
+.md-cmd__title {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.md-cmd__term {
+  height: 280px;
+  padding: 8px 10px;
+  background: #0b1220;
+}
+
+.md-cmd__term .xterm {
+  height: 100%;
+}
+
+.md-cmd__input {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--md-border);
+  background: var(--md-surface-muted);
+}
+
+.md-cmd__input .ant-input-affix-wrapper {
+  font-family: Consolas, 'Courier New', monospace;
+}
+
+/* ---------- remote desktop viewer ---------- */
+
+.md-remote {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--md-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--md-surface);
+}
+
+.md-remote__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  background: var(--md-surface-muted);
+  border-bottom: 1px solid var(--md-border);
+}
+
+.md-remote__title {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.md-remote__stage {
+  position: relative;
+  min-height: 280px;
+  background: #0b1220;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.md-remote__video {
+  width: 100%;
+  max-height: 480px;
+  object-fit: contain;
+  background: #0b1220;
+}
+
+.md-remote__placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  color: var(--md-text-secondary);
+  font-size: 13px;
+}
+
 /* ---------- device detail ---------- */
 
 .md-policy-grid {

@@ -10,7 +10,8 @@
     "dev": "nodemon server.js --ignore public/",
     "production": "node server.js NODE_ENV=production",
     "setup": "node setup/setup.js",
-    "reset": "node setup/reset.js"
+    "reset": "node setup/reset.js",
+    "ensure-indexes": "node scripts/ensure-device-indexes.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

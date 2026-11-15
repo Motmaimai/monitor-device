@@ -23,7 +23,7 @@ import { isDeviceOnline } from '@/utils/deviceStatus';
 import { formatDateTime, primaryInterface } from '@/utils/format';
 import { Panel } from '@/components/Monitor';
 import CmdConsole from '@/components/CmdConsole';
-import RemoteViewer from './RemoteViewer';
+import RemoteDesktop from '@/components/RemoteDesktop';
 
 export default function MonitorDeviceItem({ selectedItem }) {
   return <ServerItem device={selectedItem} />;
@@ -196,7 +196,7 @@ function ServerItem({ device: initialDevice = null }) {
 
       <div className="md-grid md-grid--2 md-section">
         <CmdConsole device={device} />
-        <RemoteViewer device={device} />
+        <RemoteDesktop device={device} />
       </div>
 
       <Panel

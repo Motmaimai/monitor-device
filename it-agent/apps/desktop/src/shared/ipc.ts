@@ -31,8 +31,35 @@ export const CH = {
   agentRecover: 'agent:recover',
   agentChanged: 'agent:changed',
   usbPrompt: 'usb:prompt',
-  usbRequest: 'usb:request'
+  usbRequest: 'usb:request',
+  remoteInject: 'remote:inject',
+  remoteEnded: 'remote:ended'
 } as const
+
+/** Payload the service relays when an operator starts a remote-desktop session. */
+export interface RemoteStartInfo {
+  sessionId: string
+  mode: 'view' | 'control'
+  nonce: string
+  backendUrl: string
+  deviceId: string
+}
+
+/** Input event sent from the host renderer to the main process for injection (Full-Control). */
+export interface RemoteInputEvent {
+  kind: 'mouse' | 'key'
+  action: string
+  x?: number
+  y?: number
+  button?: number
+  key?: string
+}
+
+/** Bridge exposed to the remote-host renderer window only. */
+export interface RemoteApi {
+  inject: (event: RemoteInputEvent) => void
+  ended: (sessionId: string) => void
+}
 
 /** Static, gathered-once hardware inventory (mirrors the old one-shot si.get). */
 export interface StaticInfo {

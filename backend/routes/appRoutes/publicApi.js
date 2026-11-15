@@ -24,6 +24,10 @@ router.route('/device/status/:id').post(catchErrors(deviceController.statusDevic
 router.route('/device/has-password/:id').post(catchErrors(deviceController.hasPassword));
 
 router.route('/device/check-device-nac/:ip').get(catchErrors(deviceController.checkDeviceNAC));
+// Remote desktop HOST side (device desktop app). Authenticated by sessionId + one-time nonce,
+// not an admin token — see remoteSession.js / docs/remote-desktop-design.md.
+router.route('/device/remote/host/stream').get(catchErrors(deviceController.remoteHostStream));
+router.route('/device/remote/host/signal').post(catchErrors(deviceController.remoteHostSignal));
 // //_________________________________ API for tool version _____________________
 router.route('/tool-version/last-version').get(catchErrors(toolVersionController.lastVersion));
 // //_________________________________ API for factory _____________________

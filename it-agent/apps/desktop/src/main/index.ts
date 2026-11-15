@@ -37,6 +37,7 @@ import {
   lockWorkstation,
   type UsbUnauthorizedInfo
 } from './agent'
+import { initRemoteHost, startRemoteHost, stopRemoteHost } from './remote'
 import { userInfo } from 'node:os'
 import { relaunchAsAdmin } from './elevate'
 import { spawn } from 'child_process';
@@ -181,6 +182,17 @@ function resolvePreload(): string {
 
 function rendererFile(name: string): string {
   return join(__dirname, `../renderer/${name}`)
+}
+
+// Loads a renderer HTML (dev server or packaged file) with query params. Used for the
+// hidden remote-host window, which reads its session parameters from the query string.
+function loadRenderer(win: BrowserWindow, name: string, query: Record<string, string>): void {
+  if (isDev()) {
+    const qs = new URLSearchParams(query).toString()
+    win.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/${name}?${qs}`)
+  } else {
+    win.loadFile(rendererFile(name), { query })
+  }
 }
 
 function isDev(): boolean {
@@ -556,13 +568,16 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc()
 
     startDevAgent();
+    initRemoteHost({ resolvePreload, loadRenderer })
     startAgentEvents({
       onNotification: (title, message) => showAgentNotification(title, message),
       onLockScreen: () => lockWorkstation(),
       onConnectionChange: () => {
         if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(CH.agentChanged)
       },
-      onUsbUnauthorized: (info) => handleUsbUnauthorized(info)
+      onUsbUnauthorized: (info) => handleUsbUnauthorized(info),
+      onRemoteStart: (info) => startRemoteHost(info),
+      onRemoteStop: (sessionId) => stopRemoteHost(sessionId)
     })
     startUsbScanLoop()
 

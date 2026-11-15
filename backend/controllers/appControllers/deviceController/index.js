@@ -5,6 +5,7 @@ const paginatedList = require('./paginatedList');
 const listAll = require('./listAll');
 const pingDevice = require('./ping');
 const execCmd = require('./execCmd');
+const execCmdStream = require('./execCmdStream');
 const systeminformationDevice = require('./systeminformation');
 const installedAppsDevice = require('./installedApps');
 const checkInstalledAppsDevice = require('./checkInstalledApps');
@@ -47,6 +48,7 @@ const checkDeviceNAC = require('./checkDeviceNAC');
 
 const startRemote = require('./startRemote');
 const stopRemote = require('./stopRemote');
+const remoteSession = require('./remoteSession');
 
 const softwareViolations = require('./softwareViolations');
 const licenseSoftware = require('./licenseSoftware');
@@ -57,6 +59,9 @@ methods.installedApps = installedAppsDevice;
 methods.checkInstalledApps = checkInstalledAppsDevice;
 methods.ping = pingDevice;
 methods.execCmd = execCmd;
+methods.execCmdStart = execCmdStream.start;
+methods.execCmdStream = execCmdStream.stream;
+methods.execCmdCancel = execCmdStream.cancel;
 methods.create = create;
 methods.list = paginatedList;
 methods.listAll = listAll;
@@ -99,6 +104,12 @@ methods.checkDeviceNAC = checkDeviceNAC;
 
 methods.stopRemote = stopRemote;
 methods.startRemote = startRemote;
+methods.remoteCreate = remoteSession.create;
+methods.remoteStream = remoteSession.stream;
+methods.remoteSignal = remoteSession.signal;
+methods.remoteEnd = remoteSession.end;
+methods.remoteHostStream = remoteSession.hostStream;
+methods.remoteHostSignal = remoteSession.hostSignal;
 
 methods.softwareViolations = softwareViolations;
 methods.licenseSoftware = licenseSoftware;

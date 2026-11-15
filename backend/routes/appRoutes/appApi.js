@@ -36,6 +36,16 @@ router.route('/device/ping/:id').get(hasPermission('read'), catchErrors(deviceCo
 router
   .route('/device/exec-cmd/:id')
   .post(hasPermission('read'), catchErrors(deviceController.execCmd));
+// Streaming command lifecycle (privileged: running remote commands is a mutating action).
+router
+  .route('/device/exec-cmd/:id/start')
+  .post(hasPermission('update'), catchErrors(deviceController.execCmdStart));
+router
+  .route('/device/exec-cmd/:id/stream')
+  .get(hasPermission('update'), catchErrors(deviceController.execCmdStream));
+router
+  .route('/device/exec-cmd/:id/cancel')
+  .post(hasPermission('update'), catchErrors(deviceController.execCmdCancel));
 router
   .route('/device/systeminformation/:id')
   .get(hasPermission('read'), catchErrors(deviceController.systeminformation));
@@ -131,6 +141,19 @@ router
 router
   .route('/device/start-remote/:id')
   .post(hasPermission('create'), catchErrors(deviceController.startRemote));
+// Remote desktop signaling (WebRTC). Privileged: controlling a device is a mutating action.
+router
+  .route('/device/remote/:id/create')
+  .post(hasPermission('update'), catchErrors(deviceController.remoteCreate));
+router
+  .route('/device/remote/:id/stream')
+  .get(hasPermission('update'), catchErrors(deviceController.remoteStream));
+router
+  .route('/device/remote/:id/signal')
+  .post(hasPermission('update'), catchErrors(deviceController.remoteSignal));
+router
+  .route('/device/remote/:id/end')
+  .post(hasPermission('update'), catchErrors(deviceController.remoteEnd));
 router
   .route('/device/software-violations/:deviceId')
   .get(hasPermission('read'), catchErrors(deviceController.softwareViolations));

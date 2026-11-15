@@ -190,11 +190,21 @@ export interface UsbUnauthorizedInfo {
   computer?: string
 }
 
+export interface RemoteStartInfo {
+  sessionId: string
+  mode: 'view' | 'control'
+  nonce: string
+  backendUrl: string
+  deviceId: string
+}
+
 export interface AgentEventHandlers {
   onNotification: (title: string, message: string) => void
   onLockScreen: () => void
   onConnectionChange: (connected: boolean) => void
   onUsbUnauthorized: (info: UsbUnauthorizedInfo) => void
+  onRemoteStart: (info: RemoteStartInfo) => void
+  onRemoteStop: (sessionId: string) => void
 }
 
 /** Ask the agent to submit a USB approval request for this machine (never grants access). */
@@ -233,7 +243,20 @@ export function startAgentEvents(handlers: AgentEventHandlers): void {
   }
 
   const dispatch = (type: string, data: string): void => {
-    let event: { title?: unknown; message?: unknown; usbId?: unknown; name?: unknown; manufacturer?: unknown; serial?: unknown; computer?: unknown }
+    let event: {
+      title?: unknown
+      message?: unknown
+      usbId?: unknown
+      name?: unknown
+      manufacturer?: unknown
+      serial?: unknown
+      computer?: unknown
+      sessionId?: unknown
+      mode?: unknown
+      nonce?: unknown
+      backendUrl?: unknown
+      deviceId?: unknown
+    }
     try {
       event = JSON.parse(data)
     } catch {
@@ -252,6 +275,16 @@ export function startAgentEvents(handlers: AgentEventHandlers): void {
         serial: typeof event.serial === 'string' ? event.serial.slice(0, 120) : undefined,
         computer: typeof event.computer === 'string' ? event.computer.slice(0, 120) : undefined
       })
+    } else if (type === 'remote-start' && typeof event.sessionId === 'string') {
+      handlers.onRemoteStart({
+        sessionId: event.sessionId,
+        mode: event.mode === 'control' ? 'control' : 'view',
+        nonce: typeof event.nonce === 'string' ? event.nonce : '',
+        backendUrl: typeof event.backendUrl === 'string' ? event.backendUrl : '',
+        deviceId: typeof event.deviceId === 'string' ? event.deviceId : ''
+      })
+    } else if (type === 'remote-stop') {
+      handlers.onRemoteStop(typeof event.sessionId === 'string' ? event.sessionId : '')
     } else if (type === 'status') {
       handlers.onConnectionChange(eventsConnected)
     }
