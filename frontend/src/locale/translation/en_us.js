@@ -1,4 +1,14 @@
 const lang = {
+  // --- CMD agent console ---
+  cmd_console_hint: 'Type a command and press Run; output streams live from the agent.',
+  type_a_command: 'Type a command…',
+  run: 'Run',
+  output_truncated: 'output truncated',
+  command_start_failed: 'Failed to start command',
+  running: 'Running',
+  failed: 'Failed',
+  timed_out: 'Timed out',
+  queued: 'Queued',
   // --- device inventory (software / service / office / windows) ---
   software_device: 'Software Inventory',
   service_device: 'Service Inventory',

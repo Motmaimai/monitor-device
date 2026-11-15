@@ -36,6 +36,16 @@ router.route('/device/ping/:id').get(hasPermission('read'), catchErrors(deviceCo
 router
   .route('/device/exec-cmd/:id')
   .post(hasPermission('read'), catchErrors(deviceController.execCmd));
+// Streaming command lifecycle (privileged: running remote commands is a mutating action).
+router
+  .route('/device/exec-cmd/:id/start')
+  .post(hasPermission('update'), catchErrors(deviceController.execCmdStart));
+router
+  .route('/device/exec-cmd/:id/stream')
+  .get(hasPermission('update'), catchErrors(deviceController.execCmdStream));
+router
+  .route('/device/exec-cmd/:id/cancel')
+  .post(hasPermission('update'), catchErrors(deviceController.execCmdCancel));
 router
   .route('/device/systeminformation/:id')
   .get(hasPermission('read'), catchErrors(deviceController.systeminformation));

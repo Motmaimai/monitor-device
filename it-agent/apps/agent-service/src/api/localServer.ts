@@ -14,7 +14,7 @@ import {
   lockBluetooth, unlockBluetooth,
   NotSupportedError,
 } from '../services/systemService';
-import { executeCmd } from '../utils/cmdExecutor';
+import { executeCmd, startCommand, cancelCommand, subscribeCommand, CommandRejectedError } from '../utils/cmdExecutor';
 import { apiGet, apiPost, asyncHandler, notifyUser, ValidationError } from '../utils/apiHelper';
 import { backendState } from '../services/backgroundService';
 import { submitUsbRequest, listUnauthorized } from '../services/usbService';
@@ -303,6 +303,50 @@ export function createLocalServer() {
     const result = await executeCmd({ cmd, cwd, timeout });
     return ok(res, 'Command executed successfully', result);
   }));
+
+  /* ---- streaming command lifecycle (event-driven; backend relays to the web console) ---- */
+
+  // Start a command and return its id immediately. Output is streamed via /cmd/stream/:id.
+  hooks.post('/cmd/start', (req, res) => {
+    const { cmd, cwd, timeout } = req.body || {};
+    log.info('hook.cmd_start', { length: typeof cmd === 'string' ? cmd.length : 0 });
+    try {
+      const commandId = startCommand({ cmd, cwd, timeout });
+      return ok(res, 'Command started', { commandId, state: 'running' });
+    } catch (err) {
+      if (err instanceof CommandRejectedError) {
+        return res.status(400).json({ success: false, result: null, message: err.message, error: 'COMMAND_REJECTED' });
+      }
+      throw err;
+    }
+  });
+
+  // NDJSON stream of output chunks + a terminal event. `fromSeq` resumes after a dropped reader.
+  hooks.get('/cmd/stream/:commandId', (req, res) => {
+    const { commandId } = req.params;
+    const fromSeq = Number(req.query.fromSeq) || 0;
+    res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    const writeLine = (obj: unknown): void => {
+      if (!res.writableEnded) res.write(JSON.stringify(obj) + '\n');
+    };
+    const unsubscribe = subscribeCommand(
+      commandId,
+      fromSeq,
+      (chunk) => writeLine({ type: 'chunk', ...chunk }),
+      (snap) => {
+        writeLine({ type: 'end', ...snap });
+        if (!res.writableEnded) res.end();
+      }
+    );
+    req.on('close', () => unsubscribe());
+  });
+
+  hooks.post('/cmd/cancel/:commandId', (req, res) => {
+    const cancelled = cancelCommand(req.params.commandId);
+    return ok(res, cancelled ? 'Command cancelled' : 'Command not running', { cancelled });
+  });
 
   // Remote desktop needs screen capture and input injection inside the user's session, which a
   // session-0 service cannot do (the previous implementation imported Electron APIs that do not

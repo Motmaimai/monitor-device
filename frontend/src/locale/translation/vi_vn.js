@@ -1,4 +1,14 @@
 const lang = {
+  // --- bảng điều khiển CMD agent ---
+  cmd_console_hint: 'Nhập lệnh và bấm Chạy; kết quả truyền trực tiếp từ agent.',
+  type_a_command: 'Nhập lệnh…',
+  run: 'Chạy',
+  output_truncated: 'đã cắt bớt kết quả',
+  command_start_failed: 'Không khởi chạy được lệnh',
+  running: 'Đang chạy',
+  failed: 'Thất bại',
+  timed_out: 'Hết thời gian',
+  queued: 'Đang chờ',
   // --- kiểm kê theo thiết bị (phần mềm / dịch vụ / office / windows) ---
   software_device: 'Phần mềm theo thiết bị',
   service_device: 'Dịch vụ theo thiết bị',
