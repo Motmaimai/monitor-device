@@ -104,6 +104,24 @@ const deviceSchema = new mongoose.Schema({
   uuid: {
     type: Object,
   },
+  // Trustworthiness of the canonical identity used at registration (see deviceIdentity.js).
+  // AMBIGUOUS = no reliable hardware/OS uuid; such records are flagged for review, not merged.
+  identityConfidence: {
+    type: String,
+    enum: ['VERIFIED', 'AMBIGUOUS'],
+    default: 'VERIFIED',
+  },
+  needsIdentityReview: {
+    type: Boolean,
+    default: false,
+  },
+  // Set by the duplicate-cleanup migration when a redundant record is soft-merged into a canonical
+  // one (reversible: clear this + removed to undo). Never written during normal registration.
+  mergedInto: {
+    type: mongoose.Schema.ObjectId,
+    ref: 'Device',
+    default: null,
+  },
   versions: {
     type: Object,
   },
@@ -264,6 +282,14 @@ deviceSchema.index(
     name: 'idx_device_removed_factory_part',
   }
 );
+
+// Canonical-identity lookups used by registration dedup and the duplicate audit. Non-unique on
+// purpose: existing production data may already contain duplicates; a unique index would fail to
+// build until after cleanup (see docs/device-duplicate-audit.md). These speed up the lookup and
+// make the audit groupings index-backed instead of a collection scan.
+deviceSchema.index({ 'uuid.hardware': 1 }, { name: 'idx_device_uuid_hardware' });
+deviceSchema.index({ 'uuid.os': 1 }, { name: 'idx_device_uuid_os' });
+deviceSchema.index({ primaryMac: 1 }, { name: 'idx_device_primary_mac' });
 
 deviceSchema.plugin(require('mongoose-autopopulate'));
 module.exports = mongoose.model('Device', deviceSchema);
