@@ -164,6 +164,13 @@ export default function UsbWhileList() {
               dụng chính sách thành công (trạng thái “Đã áp dụng”).
             </Paragraph>
           )}
+          {isGrant && (row.identityConfidence && row.identityConfidence !== 'VERIFIED') && (
+            <Paragraph type="danger" style={{ fontSize: 12 }}>
+              ⚠ Thiết bị này KHÔNG có định danh vật lý chắc chắn (thiếu serial thật). Theo chính sách
+              bảo mật (strict), agent sẽ KHÔNG cho phép ở runtime dù được duyệt — vì không thể phân
+              biệt với các USB khác cùng model. Chỉ USB có serial thật mới cấp phép được theo thiết bị.
+            </Paragraph>
+          )}
           <Input.TextArea
             rows={3}
             placeholder="Lý do (tùy chọn)"
@@ -211,6 +218,20 @@ export default function UsbWhileList() {
       },
       { title: 'VID:PID', render: (_, r) => `${hex(r.vendorId)}:${hex(r.productId)}` },
       { title: 'Serial', dataIndex: 'serialNumber', render: (v) => v || '—' },
+      {
+        title: 'Định danh',
+        dataIndex: 'identityConfidence',
+        render: (v) => {
+          const conf = v || '—';
+          const map = {
+            VERIFIED: { color: 'green', label: 'Chắc chắn' },
+            AMBIGUOUS: { color: 'orange', label: 'Không chắc (thiếu serial)' },
+            UNSUPPORTED: { color: 'red', label: 'Không hỗ trợ' },
+          };
+          const m = map[conf];
+          return m ? <Tag color={m.color} title={conf}>{m.label}</Tag> : <Text type="secondary">—</Text>;
+        },
+      },
       {
         title: 'Máy tính',
         render: (_, r) => {

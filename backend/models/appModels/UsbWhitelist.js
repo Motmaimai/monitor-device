@@ -33,6 +33,14 @@ const usbWhitelistSchema = new mongoose.Schema({
     trim: true,
     required: false,
   },
+  // Physical-identity confidence reported by the agent. STRICT policy: only VERIFIED
+  // (a genuine serial) can be allowed at runtime. AMBIGUOUS (no serial → one usbId shared by
+  // every unit of the model) and UNSUPPORTED are default-deny and never inherit authorization.
+  identityConfidence: {
+    type: String,
+    enum: ['VERIFIED', 'AMBIGUOUS', 'UNSUPPORTED'],
+    default: 'AMBIGUOUS',
+  },
   manufacturerName: {
     type: String,
     trim: true,

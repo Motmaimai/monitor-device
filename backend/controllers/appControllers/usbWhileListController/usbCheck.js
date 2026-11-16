@@ -4,10 +4,11 @@ const UsbWhitelist = mongoose.model('UsbWhitelist');
 const usbCheck = async (req, res) =>  {
   try {
     const { 
-      usbId, 
-      vendorId, 
-      productId, 
-      serialNumber, 
+      usbId,
+      vendorId,
+      productId,
+      serialNumber,
+      identityConfidence,
       name,
       manufacturerName,
       productName,
@@ -37,6 +38,13 @@ const usbCheck = async (req, res) =>  {
     // Sử dụng deviceId làm định danh chuẩn cho từng USB cắm vào máy này
     const currentDeviceId = usbId || `${vendorId}_${productId}_${serialNumber || 'UNKNOWN'}`;
 
+    // Độ tin cậy định danh (strict): chỉ VERIFIED (có serial thật) mới được phép ở runtime.
+    const confidence = ['VERIFIED', 'AMBIGUOUS', 'UNSUPPORTED'].includes(identityConfidence)
+      ? identityConfidence
+      : serialNumber
+        ? 'VERIFIED'
+        : 'AMBIGUOUS';
+
     // 1. Tìm xem chiếc USB này đã được đăng ký trên máy này chưa
     let usbDevice = await UsbWhitelist.findOne({ 
       device, 
@@ -52,6 +60,7 @@ const usbCheck = async (req, res) =>  {
         vendorId,
         productId,
         serialNumber: serialNumber || '',
+        identityConfidence: confidence,
         name: name || `USB (${vendorId}:${productId})`,
         manufacturerName: manufacturerName || null,
         productName: productName || null,
@@ -84,11 +93,12 @@ const usbCheck = async (req, res) =>  {
     await UsbWhitelist.updateOne(
       { _id: usbDevice._id },
       { 
-        $set: { 
+        $set: {
           manufacturerName: manufacturerName || usbDevice.manufacturerName,
           productName: productName || usbDevice.productName,
-          speed: speed || usbDevice.speed 
-        } 
+          speed: speed || usbDevice.speed,
+          identityConfidence: confidence,
+        }
       }
     );
 
@@ -102,11 +112,24 @@ const usbCheck = async (req, res) =>  {
       });
     }
 
+    // 3b. STRICT: dù đã 'approved', USB không có định danh chắc chắn (không serial thật) KHÔNG
+    // được phép ở runtime — tránh việc approval áp dụng chung cho mọi chiếc cùng model.
+    if (confidence !== 'VERIFIED') {
+      return res.json({
+        success: true,
+        allowed: false,
+        status: usbDevice.status,
+        identityConfidence: confidence,
+        message: 'USB không có định danh vật lý chắc chắn (thiếu serial) nên không thể cấp phép theo từng thiết bị.'
+      });
+    }
+
     // 4. Hợp lệ -> Cho phép sử dụng
     return res.json({
       success: true,
       allowed: true,
       status: 'approved',
+      identityConfidence: confidence,
       message: 'Thiết bị hợp lệ.'
     });
 
