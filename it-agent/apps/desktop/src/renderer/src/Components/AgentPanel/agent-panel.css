@@ -1,54 +1,87 @@
-/* Compact portrait shell for the device/registration panel. */
+/* Compact monitoring shell for the device/registration panel. */
 html,
 body,
 #root {
   height: 100%;
   margin: 0;
 }
+html,
+body {
+  overflow: hidden;
+}
 #root {
   overflow-y: auto;
   overflow-x: hidden;
   background: #0b1220;
+  /* Still scrollable (wheel/keyboard) on very small screens, but no visible scrollbar. */
+  scrollbar-width: none;
+}
+#root::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .ap-root {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: 6px;
+  padding: 8px;
   min-width: 0;
+  font-size: 12px;
 }
 
 .ap-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 .ap-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 12.5px;
   color: #e6edf6;
-  letter-spacing: 0.2px;
+  white-space: nowrap;
 }
 .ap-brand img {
-  border-radius: 6px;
+  border-radius: 4px;
+  flex: 0 0 auto;
+}
+.ap-version {
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 16px;
+  color: #7cc4ff;
+  background: rgba(124, 196, 255, 0.12);
+  border: 1px solid rgba(124, 196, 255, 0.3);
+  font-variant-numeric: tabular-nums;
 }
 
 .ap-card {
   background: rgba(255, 255, 255, 0.03) !important;
   border: 1px solid rgba(148, 163, 184, 0.14) !important;
-  border-radius: 12px !important;
+  border-radius: 8px !important;
+}
+.ap-card > .ant-card-head {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.ap-card > .ant-card-body {
+  padding: 8px 10px !important;
 }
 
 .ap-conn {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: 6px;
+  margin-bottom: 4px;
   min-width: 0;
 }
 .ap-conn__detail {
@@ -66,9 +99,10 @@ body,
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  padding: 6px 0;
-  font-size: 12.5px;
+  gap: 10px;
+  padding: 3px 0;
+  font-size: 11.5px;
+  line-height: 1.35;
   border-bottom: 1px solid rgba(148, 163, 184, 0.08);
 }
 .ap-field:last-child {
@@ -85,9 +119,70 @@ body,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 62%;
+  max-width: 70%;
+  user-select: text;
 }
 .ap-field__value--mono {
   font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 11px;
+}
+
+/* Checkup results */
+.ap-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ap-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 11.5px;
+  line-height: 1.4;
+  min-width: 0;
+}
+.ap-check__icon {
+  flex: 0 0 auto;
+  font-size: 12px;
+}
+.ap-check__icon--ok {
+  color: #5dd39e;
+}
+.ap-check__icon--warn {
+  color: #f5b041;
+}
+.ap-check__icon--fail {
+  color: #ef4444;
+}
+.ap-check__label {
+  color: #8b98ab;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.ap-check__detail {
+  margin-left: auto;
+  color: #e6edf6;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* Registration form */
+.ap-form .ant-form-item {
+  margin-bottom: 6px;
+}
+.ap-form .ant-form-item-label {
+  padding-bottom: 2px !important;
+}
+.ap-form .ant-form-item-label > label {
+  font-size: 11.5px;
+  height: auto;
+  color: #8b98ab;
+}
+.ap-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
 }

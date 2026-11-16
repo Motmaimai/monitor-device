@@ -39,7 +39,11 @@ export default function App(): React.JSX.Element {
       algorithm: isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
       token: {
         colorPrimary: settings?.accentColor || '#3b82f6',
-        borderRadius: 10,
+        borderRadius: 6,
+        // Compact monitoring window: smaller base text and controls.
+        fontSize: 12,
+        controlHeight: 28,
+        controlHeightSM: 24,
         fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
       }
     }),

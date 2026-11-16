@@ -20,6 +20,7 @@ export const CH = {
   openSettings: 'ui:open-settings',
   reportExport: 'report:export',
   relaunchAdmin: 'app:relaunch-admin',
+  clipboardWrite: 'clipboard:write',
   updateStatus: 'update:status',
   updateCheck: 'update:check',
   updateInstall: 'update:install',
@@ -279,6 +280,8 @@ export interface SysApi {
   openExternal(url: string): Promise<ExternalOpenResult>
   exportReport(): Promise<ExportResult>
   relaunchAsAdmin(): Promise<boolean>
+  /** Writes plain text to the system clipboard (main process; size-limited). */
+  copyText(text: string): Promise<boolean>
   notifyLoaded(): void
   onStats(callback: (stats: DynamicStats) => void): () => void
   onSettingsChange(callback: (settings: AppSettings) => void): () => void

@@ -6,6 +6,7 @@ import {
   session,
   dialog,
   screen,
+  clipboard,
   nativeTheme,
   Notification,
   type IpcMainInvokeEvent,
@@ -45,10 +46,12 @@ import path from 'path';
 
 const APP_ID = 'com.electron.syspeek'
 const SPLASH_FALLBACK_MS = 15000
-// Compact portrait window (9:16), parked at the top-right of the work area.
-const WIN_W = 405
-const WIN_H = 720
-const WIN_MARGIN = 16
+// Compact monitoring window, parked at the bottom-right of the work area.
+const WIN_W = 340
+const WIN_H = 600
+const WIN_MARGIN = 12
+// Upper bound for text the renderer may put on the clipboard ("Copy info").
+const CLIPBOARD_MAX = 64 * 1024
 // Passed by the login item so an auto-start goes straight to the tray.
 const HIDDEN_ARG = '--hidden'
 
@@ -234,8 +237,9 @@ function closeSplash(): void {
 
 function revealMainWindow(): void {
   if (!mainWindow || mainWindow.isDestroyed()) return
-  // Portrait window: no maximize / fullscreen. It is parked top-right on create.
+  // Portrait window: no maximize / fullscreen. Parked bottom-right each time it opens.
   hasRevealed = true
+  mainWindow.setBounds(portraitBounds())
   mainWindow.show()
   mainWindow.focus()
 }
@@ -252,6 +256,7 @@ function showMainWindow(): void {
     return
   }
   if (mainWindow.isMinimized()) mainWindow.restore()
+  if (!mainWindow.isVisible()) mainWindow.setBounds(portraitBounds())
   mainWindow.show()
   mainWindow.focus()
 }
@@ -267,7 +272,7 @@ function hideToTray(): void {
   )
 }
 
-/** Compact portrait geometry parked at the top-right of the primary display's work area. */
+/** Compact portrait geometry parked at the bottom-right of the primary display's work area. */
 function portraitBounds(): { width: number; height: number; x: number; y: number } {
   const { workArea } = screen.getPrimaryDisplay()
   const width = Math.min(WIN_W, workArea.width - 2 * WIN_MARGIN)
@@ -276,7 +281,7 @@ function portraitBounds(): { width: number; height: number; x: number; y: number
     width,
     height,
     x: workArea.x + workArea.width - width - WIN_MARGIN,
-    y: workArea.y + WIN_MARGIN
+    y: workArea.y + workArea.height - height - WIN_MARGIN
   }
 }
 
@@ -288,8 +293,8 @@ function createMainWindow(): void {
     height: bounds.height,
     x: bounds.x,
     y: bounds.y,
-    minWidth: 360,
-    minHeight: 560,
+    minWidth: 300,
+    minHeight: 420,
     // Small portrait tool window: movable and minimizable, but never maximized or
     // fullscreen (so it cannot take over the screen).
     maximizable: false,
@@ -490,6 +495,12 @@ function registerIpc(): void {
   ipcMain.handle(CH.relaunchAdmin, guardHandle(() => relaunchAsAdmin()))
   ipcMain.handle(CH.updateCheck, guardHandle(() => checkForUpdates()))
   ipcMain.handle(CH.updateGet, guardHandle(() => getUpdateStatus()))
+  ipcMain.handle(CH.clipboardWrite, (event, text: unknown) => {
+    if (!fromMainWindow(event)) throw new Error('Unauthorized IPC sender')
+    if (typeof text !== 'string' || text.length > CLIPBOARD_MAX) throw new Error('Invalid clipboard text')
+    clipboard.writeText(text)
+    return true
+  })
   ipcMain.handle(CH.agentStatus, guardHandle(() => getAgentOverview()))
   ipcMain.handle(CH.agentFactories, guardHandle(() => listAgentFactories()))
   ipcMain.handle(CH.agentParts, guardHandle(() => listAgentParts()))
