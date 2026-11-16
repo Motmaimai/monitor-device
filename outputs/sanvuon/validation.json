@@ -1,0 +1,1095 @@
+{
+  "land": {
+    "width_mm": 18000,
+    "depth_mm": 45000,
+    "area_m2": 810
+  },
+  "scale": 0.025,
+  "gate": {
+    "x_mm": 6500,
+    "y_mm": 45000,
+    "width_mm": 5000,
+    "center_x_mm": 9000
+  },
+  "path": {
+    "id": "D01",
+    "name": "ĐƯỜNG CHÍNH",
+    "x": 7750,
+    "y": 8000,
+    "w": 2500,
+    "h": 32000,
+    "layer": 2,
+    "status": "Rộng/tim đã chốt; chiều dài đề xuất",
+    "note": "Không đặt bồn cây giữa đường",
+    "area": 80
+  },
+  "checks": {
+    "all_regions_inside": true,
+    "pairwise_no_area_overlap": true,
+    "area_partition_m2": 810,
+    "rear_chain_mm": 18000,
+    "front_chain_mm": 18000,
+    "longitudinal_chain_mm": 45000,
+    "layers": 9
+  },
+  "dimensions": [
+    {
+      "axis": "X",
+      "start": 0,
+      "end": 18000,
+      "measured": 18000
+    },
+    {
+      "axis": "X",
+      "start": 0,
+      "end": 3000,
+      "measured": 3000
+    },
+    {
+      "axis": "X",
+      "start": 3000,
+      "end": 9000,
+      "measured": 6000
+    },
+    {
+      "axis": "X",
+      "start": 9000,
+      "end": 18000,
+      "measured": 9000
+    },
+    {
+      "axis": "Y",
+      "start": 0,
+      "end": 45000,
+      "measured": 45000
+    },
+    {
+      "axis": "Y",
+      "start": 0,
+      "end": 3000,
+      "measured": 3000
+    },
+    {
+      "axis": "Y",
+      "start": 3000,
+      "end": 6000,
+      "measured": 3000
+    },
+    {
+      "axis": "Y",
+      "start": 6000,
+      "end": 8000,
+      "measured": 2000
+    },
+    {
+      "axis": "Y",
+      "start": 8000,
+      "end": 40000,
+      "measured": 32000
+    },
+    {
+      "axis": "Y",
+      "start": 40000,
+      "end": 45000,
+      "measured": 5000
+    },
+    {
+      "axis": "Y",
+      "start": 0,
+      "end": 6000,
+      "measured": 6000
+    },
+    {
+      "axis": "Y",
+      "start": 6000,
+      "end": 40000,
+      "measured": 34000
+    },
+    {
+      "axis": "Y",
+      "start": 40000,
+      "end": 45000,
+      "measured": 5000
+    },
+    {
+      "axis": "X",
+      "start": 0,
+      "end": 6500,
+      "measured": 6500
+    },
+    {
+      "axis": "X",
+      "start": 6500,
+      "end": 11500,
+      "measured": 5000
+    },
+    {
+      "axis": "X",
+      "start": 11500,
+      "end": 18000,
+      "measured": 6500
+    },
+    {
+      "axis": "X",
+      "start": 0,
+      "end": 18000,
+      "measured": 18000
+    },
+    {
+      "axis": "X",
+      "start": 7750,
+      "end": 10250,
+      "measured": 2500
+    },
+    {
+      "axis": "X",
+      "start": 0,
+      "end": 750,
+      "measured": 750
+    },
+    {
+      "axis": "X",
+      "start": 6750,
+      "end": 7750,
+      "measured": 1000
+    },
+    {
+      "axis": "X",
+      "start": 10250,
+      "end": 11250,
+      "measured": 1000
+    },
+    {
+      "axis": "X",
+      "start": 17250,
+      "end": 18000,
+      "measured": 750
+    },
+    {
+      "axis": "X",
+      "start": 750,
+      "end": 6750,
+      "measured": 6000
+    },
+    {
+      "axis": "Y",
+      "start": 9000,
+      "end": 15000,
+      "measured": 6000
+    },
+    {
+      "axis": "X",
+      "start": 750,
+      "end": 6750,
+      "measured": 6000
+    },
+    {
+      "axis": "Y",
+      "start": 17000,
+      "end": 23000,
+      "measured": 6000
+    },
+    {
+      "axis": "X",
+      "start": 750,
+      "end": 6750,
+      "measured": 6000
+    },
+    {
+      "axis": "Y",
+      "start": 25000,
+      "end": 33000,
+      "measured": 8000
+    },
+    {
+      "axis": "X",
+      "start": 750,
+      "end": 6750,
+      "measured": 6000
+    },
+    {
+      "axis": "Y",
+      "start": 34000,
+      "end": 40000,
+      "measured": 6000
+    },
+    {
+      "axis": "X",
+      "start": 11250,
+      "end": 17250,
+      "measured": 6000
+    },
+    {
+      "axis": "Y",
+      "start": 14000,
+      "end": 17000,
+      "measured": 3000
+    },
+    {
+      "axis": "X",
+      "start": 11250,
+      "end": 17250,
+      "measured": 6000
+    },
+    {
+      "axis": "Y",
+      "start": 22000,
+      "end": 25000,
+      "measured": 3000
+    },
+    {
+      "axis": "X",
+      "start": 11250,
+      "end": 17250,
+      "measured": 6000
+    },
+    {
+      "axis": "Y",
+      "start": 30000,
+      "end": 33000,
+      "measured": 3000
+    },
+    {
+      "axis": "X",
+      "start": 0,
+      "end": 18000,
+      "measured": 18000
+    },
+    {
+      "axis": "X",
+      "start": 0,
+      "end": 3000,
+      "measured": 3000
+    },
+    {
+      "axis": "X",
+      "start": 3000,
+      "end": 9000,
+      "measured": 6000
+    },
+    {
+      "axis": "X",
+      "start": 9000,
+      "end": 18000,
+      "measured": 9000
+    },
+    {
+      "axis": "Y",
+      "start": 0,
+      "end": 45000,
+      "measured": 45000
+    },
+    {
+      "axis": "Y",
+      "start": 0,
+      "end": 3000,
+      "measured": 3000
+    },
+    {
+      "axis": "Y",
+      "start": 3000,
+      "end": 6000,
+      "measured": 3000
+    },
+    {
+      "axis": "Y",
+      "start": 6000,
+      "end": 8000,
+      "measured": 2000
+    },
+    {
+      "axis": "Y",
+      "start": 8000,
+      "end": 40000,
+      "measured": 32000
+    },
+    {
+      "axis": "Y",
+      "start": 40000,
+      "end": 45000,
+      "measured": 5000
+    },
+    {
+      "axis": "Y",
+      "start": 0,
+      "end": 6000,
+      "measured": 6000
+    },
+    {
+      "axis": "Y",
+      "start": 6000,
+      "end": 40000,
+      "measured": 34000
+    },
+    {
+      "axis": "Y",
+      "start": 40000,
+      "end": 45000,
+      "measured": 5000
+    },
+    {
+      "axis": "X",
+      "start": 0,
+      "end": 6500,
+      "measured": 6500
+    },
+    {
+      "axis": "X",
+      "start": 6500,
+      "end": 11500,
+      "measured": 5000
+    },
+    {
+      "axis": "X",
+      "start": 11500,
+      "end": 18000,
+      "measured": 6500
+    },
+    {
+      "axis": "X",
+      "start": 0,
+      "end": 18000,
+      "measured": 18000
+    },
+    {
+      "axis": "X",
+      "start": 7750,
+      "end": 10250,
+      "measured": 2500
+    },
+    {
+      "axis": "X",
+      "start": 0,
+      "end": 750,
+      "measured": 750
+    },
+    {
+      "axis": "X",
+      "start": 6750,
+      "end": 7750,
+      "measured": 1000
+    },
+    {
+      "axis": "X",
+      "start": 10250,
+      "end": 11250,
+      "measured": 1000
+    },
+    {
+      "axis": "X",
+      "start": 17250,
+      "end": 18000,
+      "measured": 750
+    },
+    {
+      "axis": "X",
+      "start": 750,
+      "end": 6750,
+      "measured": 6000
+    },
+    {
+      "axis": "Y",
+      "start": 9000,
+      "end": 15000,
+      "measured": 6000
+    },
+    {
+      "axis": "X",
+      "start": 750,
+      "end": 6750,
+      "measured": 6000
+    },
+    {
+      "axis": "Y",
+      "start": 17000,
+      "end": 23000,
+      "measured": 6000
+    },
+    {
+      "axis": "X",
+      "start": 750,
+      "end": 6750,
+      "measured": 6000
+    },
+    {
+      "axis": "Y",
+      "start": 25000,
+      "end": 33000,
+      "measured": 8000
+    },
+    {
+      "axis": "X",
+      "start": 750,
+      "end": 6750,
+      "measured": 6000
+    },
+    {
+      "axis": "Y",
+      "start": 34000,
+      "end": 40000,
+      "measured": 6000
+    },
+    {
+      "axis": "X",
+      "start": 11250,
+      "end": 17250,
+      "measured": 6000
+    },
+    {
+      "axis": "Y",
+      "start": 14000,
+      "end": 17000,
+      "measured": 3000
+    },
+    {
+      "axis": "X",
+      "start": 11250,
+      "end": 17250,
+      "measured": 6000
+    },
+    {
+      "axis": "Y",
+      "start": 22000,
+      "end": 25000,
+      "measured": 3000
+    },
+    {
+      "axis": "X",
+      "start": 11250,
+      "end": 17250,
+      "measured": 6000
+    },
+    {
+      "axis": "Y",
+      "start": 30000,
+      "end": 33000,
+      "measured": 3000
+    }
+  ],
+  "objects": [
+    {
+      "id": "HT01",
+      "name": "WC",
+      "x": 0,
+      "y": 0,
+      "w": 3000,
+      "h": 3000,
+      "layer": 4,
+      "status": "Hiện hữu",
+      "note": "Vị trí theo xác nhận; chưa đo đạc tại hiện trường",
+      "area": 9
+    },
+    {
+      "id": "HT02",
+      "name": "KHO",
+      "x": 3000,
+      "y": 0,
+      "w": 6000,
+      "h": 3000,
+      "layer": 4,
+      "status": "Hiện hữu",
+      "note": "Vị trí theo xác nhận; chưa thể hiện cửa hiện trạng",
+      "area": 18
+    },
+    {
+      "id": "NB01",
+      "name": "NỀN NHÀ BẠT",
+      "x": 9000,
+      "y": 0,
+      "w": 9000,
+      "h": 6000,
+      "layer": 3,
+      "status": "Đã chốt vị trí/kích thước",
+      "note": "Đề xuất nền; bên trong dự kiến bar và tiếp khách, chưa chia công năng",
+      "area": 54
+    },
+    {
+      "id": "SC01",
+      "name": "SÂN TRƯỚC WC/KHO",
+      "x": 0,
+      "y": 3000,
+      "w": 9000,
+      "h": 3000,
+      "layer": 3,
+      "status": "Đề xuất",
+      "note": "Nền tiếp cận; chưa chốt vật liệu",
+      "area": 27
+    },
+    {
+      "id": "SC02",
+      "name": "SÂN KẾT NỐI",
+      "x": 0,
+      "y": 6000,
+      "w": 18000,
+      "h": 2000,
+      "layer": 3,
+      "status": "Đề xuất",
+      "note": "Nối đường giữa tới nhà bạt và sân WC/kho",
+      "area": 36
+    },
+    {
+      "id": "D01",
+      "name": "ĐƯỜNG CHÍNH",
+      "x": 7750,
+      "y": 8000,
+      "w": 2500,
+      "h": 32000,
+      "layer": 2,
+      "status": "Rộng/tim đã chốt; chiều dài đề xuất",
+      "note": "Không đặt bồn cây giữa đường",
+      "area": 80
+    },
+    {
+      "id": "D02",
+      "name": "LỐI VÀO",
+      "x": 6500,
+      "y": 40000,
+      "w": 5000,
+      "h": 5000,
+      "layer": 2,
+      "status": "Đề xuất",
+      "note": "Cổng rộng 5000; đường phía trong rộng 2500",
+      "area": 25
+    },
+    {
+      "id": "P01",
+      "name": "BÃI XE TRÁI",
+      "x": 0,
+      "y": 40000,
+      "w": 6500,
+      "h": 5000,
+      "layer": 3,
+      "status": "Đề xuất",
+      "note": "Dải đỗ xe; chưa xác nhận loại xe, số chỗ và cách tiếp cận từ đường ngoài",
+      "area": 32.5
+    },
+    {
+      "id": "P02",
+      "name": "BÃI XE PHẢI",
+      "x": 11500,
+      "y": 40000,
+      "w": 6500,
+      "h": 5000,
+      "layer": 3,
+      "status": "Đề xuất",
+      "note": "Chưa chia ô đỗ",
+      "area": 32.5
+    },
+    {
+      "id": "N01",
+      "name": "NỀN DỰ PHÒNG 1",
+      "x": 750,
+      "y": 9000,
+      "w": 6000,
+      "h": 6000,
+      "layer": 3,
+      "status": "Đề xuất",
+      "note": "Chưa chốt công năng/vật liệu; lùi ranh trái 750; cách đường chính 1000",
+      "area": 36
+    },
+    {
+      "id": "N02",
+      "name": "NỀN DỰ PHÒNG 2",
+      "x": 750,
+      "y": 17000,
+      "w": 6000,
+      "h": 6000,
+      "layer": 3,
+      "status": "Đề xuất",
+      "note": "Chưa chốt công năng/vật liệu; lùi ranh trái 750; cách đường chính 1000",
+      "area": 36
+    },
+    {
+      "id": "N03",
+      "name": "NỀN DỰ PHÒNG 3",
+      "x": 750,
+      "y": 25000,
+      "w": 6000,
+      "h": 8000,
+      "layer": 3,
+      "status": "Đề xuất",
+      "note": "Chưa chốt công năng/vật liệu; lùi ranh trái 750; cách đường chính 1000",
+      "area": 48
+    },
+    {
+      "id": "N04",
+      "name": "NỀN DỰ PHÒNG 4",
+      "x": 750,
+      "y": 34000,
+      "w": 6000,
+      "h": 6000,
+      "layer": 3,
+      "status": "Đề xuất",
+      "note": "Chưa chốt công năng/vật liệu; lùi ranh trái 750; cách đường chính 1000",
+      "area": 36
+    },
+    {
+      "id": "N05",
+      "name": "NỀN DỰ PHÒNG 5",
+      "x": 11250,
+      "y": 14000,
+      "w": 6000,
+      "h": 3000,
+      "layer": 3,
+      "status": "Đề xuất",
+      "note": "Chưa bố trí container; nền 6000x3000 không phải kích thước móng; lùi ranh phải 750",
+      "area": 18
+    },
+    {
+      "id": "N06",
+      "name": "NỀN DỰ PHÒNG 6",
+      "x": 11250,
+      "y": 22000,
+      "w": 6000,
+      "h": 3000,
+      "layer": 3,
+      "status": "Đề xuất",
+      "note": "Chưa bố trí container; nền 6000x3000 không phải kích thước móng; lùi ranh phải 750",
+      "area": 18
+    },
+    {
+      "id": "N07",
+      "name": "NỀN DỰ PHÒNG 7",
+      "x": 11250,
+      "y": 30000,
+      "w": 6000,
+      "h": 3000,
+      "layer": 3,
+      "status": "Đề xuất",
+      "note": "Chưa bố trí container; nền 6000x3000 không phải kích thước móng; lùi ranh phải 750",
+      "area": 18
+    },
+    {
+      "id": "L01",
+      "name": "LỐI NHÁNH 1",
+      "x": 6750,
+      "y": 11500,
+      "w": 1000,
+      "h": 1000,
+      "layer": 2,
+      "status": "Đề xuất",
+      "note": "Lối tiếp cận nền trái",
+      "area": 1
+    },
+    {
+      "id": "L02",
+      "name": "LỐI NHÁNH 2",
+      "x": 6750,
+      "y": 19500,
+      "w": 1000,
+      "h": 1000,
+      "layer": 2,
+      "status": "Đề xuất",
+      "note": "Lối tiếp cận nền trái",
+      "area": 1
+    },
+    {
+      "id": "L03",
+      "name": "LỐI NHÁNH 3",
+      "x": 6750,
+      "y": 28500,
+      "w": 1000,
+      "h": 1000,
+      "layer": 2,
+      "status": "Đề xuất",
+      "note": "Lối tiếp cận nền trái",
+      "area": 1
+    },
+    {
+      "id": "L04",
+      "name": "LỐI NHÁNH 4",
+      "x": 6750,
+      "y": 36500,
+      "w": 1000,
+      "h": 1000,
+      "layer": 2,
+      "status": "Đề xuất",
+      "note": "Lối tiếp cận nền trái",
+      "area": 1
+    },
+    {
+      "id": "L05",
+      "name": "LỐI NHÁNH 5",
+      "x": 10250,
+      "y": 15000,
+      "w": 1000,
+      "h": 1000,
+      "layer": 2,
+      "status": "Đề xuất",
+      "note": "Lối tiếp cận nền phải",
+      "area": 1
+    },
+    {
+      "id": "L06",
+      "name": "LỐI NHÁNH 6",
+      "x": 10250,
+      "y": 23000,
+      "w": 1000,
+      "h": 1000,
+      "layer": 2,
+      "status": "Đề xuất",
+      "note": "Lối tiếp cận nền phải",
+      "area": 1
+    },
+    {
+      "id": "L07",
+      "name": "LỐI NHÁNH 7",
+      "x": 10250,
+      "y": 31000,
+      "w": 1000,
+      "h": 1000,
+      "layer": 2,
+      "status": "Đề xuất",
+      "note": "Lối tiếp cận nền phải",
+      "area": 1
+    },
+    {
+      "id": "CX01",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 0,
+      "y": 8000,
+      "w": 7750,
+      "h": 1000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 7.75
+    },
+    {
+      "id": "CX02",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 10250,
+      "y": 8000,
+      "w": 7750,
+      "h": 6000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 46.5
+    },
+    {
+      "id": "CX03",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 0,
+      "y": 9000,
+      "w": 750,
+      "h": 6000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 4.5
+    },
+    {
+      "id": "CX04",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 6750,
+      "y": 9000,
+      "w": 1000,
+      "h": 2500,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 2.5
+    },
+    {
+      "id": "CX05",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 6750,
+      "y": 12500,
+      "w": 1000,
+      "h": 2500,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 2.5
+    },
+    {
+      "id": "CX06",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 10250,
+      "y": 14000,
+      "w": 1000,
+      "h": 1000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 1
+    },
+    {
+      "id": "CX07",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 17250,
+      "y": 14000,
+      "w": 750,
+      "h": 3000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 2.25
+    },
+    {
+      "id": "CX08",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 0,
+      "y": 15000,
+      "w": 7750,
+      "h": 2000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 15.5
+    },
+    {
+      "id": "CX09",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 10250,
+      "y": 16000,
+      "w": 1000,
+      "h": 1000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 1
+    },
+    {
+      "id": "CX10",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 0,
+      "y": 17000,
+      "w": 750,
+      "h": 6000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 4.5
+    },
+    {
+      "id": "CX11",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 6750,
+      "y": 17000,
+      "w": 1000,
+      "h": 2500,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 2.5
+    },
+    {
+      "id": "CX12",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 10250,
+      "y": 17000,
+      "w": 7750,
+      "h": 5000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 38.75
+    },
+    {
+      "id": "CX13",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 6750,
+      "y": 20500,
+      "w": 1000,
+      "h": 2500,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 2.5
+    },
+    {
+      "id": "CX14",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 10250,
+      "y": 22000,
+      "w": 1000,
+      "h": 1000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 1
+    },
+    {
+      "id": "CX15",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 17250,
+      "y": 22000,
+      "w": 750,
+      "h": 3000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 2.25
+    },
+    {
+      "id": "CX16",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 0,
+      "y": 23000,
+      "w": 7750,
+      "h": 2000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 15.5
+    },
+    {
+      "id": "CX17",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 10250,
+      "y": 24000,
+      "w": 1000,
+      "h": 1000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 1
+    },
+    {
+      "id": "CX18",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 0,
+      "y": 25000,
+      "w": 750,
+      "h": 8000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 6
+    },
+    {
+      "id": "CX19",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 6750,
+      "y": 25000,
+      "w": 1000,
+      "h": 3500,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 3.5
+    },
+    {
+      "id": "CX20",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 10250,
+      "y": 25000,
+      "w": 7750,
+      "h": 5000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 38.75
+    },
+    {
+      "id": "CX21",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 6750,
+      "y": 29500,
+      "w": 1000,
+      "h": 3500,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 3.5
+    },
+    {
+      "id": "CX22",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 10250,
+      "y": 30000,
+      "w": 1000,
+      "h": 1000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 1
+    },
+    {
+      "id": "CX23",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 17250,
+      "y": 30000,
+      "w": 750,
+      "h": 3000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 2.25
+    },
+    {
+      "id": "CX24",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 10250,
+      "y": 32000,
+      "w": 1000,
+      "h": 1000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 1
+    },
+    {
+      "id": "CX25",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 0,
+      "y": 33000,
+      "w": 7750,
+      "h": 1000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 7.75
+    },
+    {
+      "id": "CX26",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 10250,
+      "y": 33000,
+      "w": 7750,
+      "h": 7000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 54.25
+    },
+    {
+      "id": "CX27",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 0,
+      "y": 34000,
+      "w": 750,
+      "h": 6000,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 4.5
+    },
+    {
+      "id": "CX28",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 6750,
+      "y": 34000,
+      "w": 1000,
+      "h": 2500,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 2.5
+    },
+    {
+      "id": "CX29",
+      "name": "ĐẤT MỀM / CÂY XANH",
+      "x": 6750,
+      "y": 37500,
+      "w": 1000,
+      "h": 2500,
+      "layer": 5,
+      "status": "Đề xuất",
+      "note": "Chưa cố định loại cây, không chỉ định đào hố hoặc trồng cây tại đây",
+      "area": 2.5
+    }
+  ]
+}
