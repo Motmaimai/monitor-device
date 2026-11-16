@@ -28,6 +28,7 @@ const sysapi: SysApi = {
   openExternal: (url: string) => ipcRenderer.invoke(CH.openExternal, url),
   exportReport: () => ipcRenderer.invoke(CH.reportExport),
   relaunchAsAdmin: () => ipcRenderer.invoke(CH.relaunchAdmin),
+  copyText: (text: string) => ipcRenderer.invoke(CH.clipboardWrite, text),
   notifyLoaded: () => ipcRenderer.send(CH.splashDone),
   onStats: (callback) => subscribe(CH.statsUpdate, callback),
   onSettingsChange: (callback) => subscribe(CH.settingsChanged, callback),
