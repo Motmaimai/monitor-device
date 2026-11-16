@@ -474,9 +474,67 @@ function onSnapshot(json: string, device: string, handlers: Handlers): void {
 // untouched; only the agent-side blocking is inert.
 const USB_ENFORCEMENT_ENABLED = false;
 
+let reenableSweepDone = false;
+
+// One-time UNDO: Disable-PnpDevice persists the disabled state in Windows per device instance, so
+// a USB blocked by an older agent stays dead even after the module is turned off / the agent is
+// updated. When enforcement is disabled, re-enable every USB mass-storage instance that is still
+// in the disabled/error state, so plugging a stick in works again. Idempotent and storage-only
+// (HID/keyboard/mouse/other classes are never touched).
+const PS_REENABLE = `
+$ProgressPreference='SilentlyContinue'
+$ErrorActionPreference='SilentlyContinue'
+function Is-Storage($d) {
+  if ($d.InstanceId -like 'USBSTOR\\*' -or $d.InstanceId -like 'UASPSTOR\\*') { return $true }
+  if ($d.InstanceId -notlike 'USB\\VID_*') { return $false }
+  $cls = "$($d.Class)"
+  if ($cls -match '^(HIDClass|Keyboard|Mouse|Net|Image|Media|AudioEndpoint|Bluetooth|Monitor|Printer|Camera|Biometric|SmartCardReader|Ports)$') { return $false }
+  if ($cls -match '^(DiskDrive|WPD)$') { return $true }
+  $compat = (Get-PnpDeviceProperty -InstanceId $d.InstanceId -KeyName 'DEVPKEY_Device_CompatibleIds' -ErrorAction SilentlyContinue).Data
+  if ($compat) { foreach ($c in $compat) { if ("$c" -like 'USB\\Class_08*') { return $true } } }
+  $svc = "" + (Get-PnpDeviceProperty -InstanceId $d.InstanceId -KeyName 'DEVPKEY_Device_Service' -ErrorAction SilentlyContinue).Data
+  if ($svc -match '^(USBSTOR|uaspstor|disk|WUDFWpdFs)$') { return $true }
+  return $false
+}
+$devs = Get-PnpDevice -ErrorAction SilentlyContinue | Where-Object {
+  ($_.Status -eq 'Error' -or $_.ConfigManagerErrorCode -eq 22) -and
+  ($_.InstanceId -like 'USB\\VID_*' -or $_.InstanceId -like 'USBSTOR\\*' -or $_.InstanceId -like 'UASPSTOR\\*')
+}
+$n = 0
+foreach ($d in $devs) {
+  if (Is-Storage $d) {
+    try { Enable-PnpDevice -InstanceId $d.InstanceId -Confirm:$false -ErrorAction Stop; $n++ } catch {}
+  }
+}
+"REENABLED:$n"
+`;
+
+function reenableBlockedUsbStorage(): void {
+  if (process.platform !== 'win32' || reenableSweepDone) return;
+  reenableSweepDone = true;
+  try {
+    const encoded = Buffer.from(PS_REENABLE, 'utf16le').toString('base64');
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded],
+      { windowsHide: true, timeout: 60_000 },
+      (err, stdout) => {
+        const out = String(stdout || '').replace(/\u0000/g, '').trim();
+        const m = out.match(/REENABLED:(\d+)/);
+        if (m) log.info('usb.reenable_sweep', { reenabled: Number(m[1]) });
+        else log.warn('usb.reenable_sweep_failed', { error: err ? errorMessage(err) : out.slice(0, 200) });
+      }
+    );
+  } catch (err) {
+    log.warn('usb.reenable_sweep_failed', { error: errorMessage(err) });
+  }
+}
+
 export function startUsbService(): void {
   if (!USB_ENFORCEMENT_ENABLED) {
     log.info('usb.service_disabled', { reason: 'USB block module temporarily disabled on this build' });
+    // Undo any enforcement a previous (enabled) agent build left on this machine.
+    reenableBlockedUsbStorage();
     return;
   }
   if (process.platform !== 'win32' || proc) return;
