@@ -11,7 +11,11 @@
     "production": "node server.js NODE_ENV=production",
     "setup": "node setup/setup.js",
     "reset": "node setup/reset.js",
-    "ensure-indexes": "node scripts/ensure-device-indexes.js"
+    "ensure-indexes": "node scripts/ensure-device-indexes.js",
+    "backfill-usb-confidence": "node scripts/backfill-usb-confidence.js",
+    "audit-duplicate-devices": "node scripts/audit-duplicate-devices.js",
+    "cleanup-duplicate-devices": "node scripts/cleanup-duplicate-devices.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

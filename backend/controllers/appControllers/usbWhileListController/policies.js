@@ -15,15 +15,19 @@ const policies = async (req, res) => {
     }
 
     const rows = await UsbWhitelist.find({ device, removed: false })
-      .select('usbId vendorId productId serialNumber status')
+      .select('usbId vendorId productId serialNumber status identityConfidence')
       .lean();
 
+    // STRICT: allow only an approved device whose physical identity is VERIFIED (genuine serial).
+    // AMBIGUOUS/UNSUPPORTED rows never resolve to allow, so one approval cannot cover every
+    // serial-less unit of the same model. pending/rejected/revoked also resolve to blocked.
     const list = rows.map((r) => ({
       usbId: r.usbId,
       vendorId: r.vendorId,
       productId: r.productId,
       serialNumber: r.serialNumber || '',
-      allow: r.status === 'approved',
+      identityConfidence: r.identityConfidence || (r.serialNumber ? 'VERIFIED' : 'AMBIGUOUS'),
+      allow: r.status === 'approved' && (r.identityConfidence || (r.serialNumber ? 'VERIFIED' : 'AMBIGUOUS')) === 'VERIFIED',
     }));
 
     return res.status(200).json({

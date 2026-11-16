@@ -72,6 +72,24 @@ export function deriveUsbId(vid: number | null, pid: number | null, serial: stri
   return `${vid ?? 'UNKNOWN'}_${pid ?? 'UNKNOWN'}_${serial || 'UNKNOWN'}`;
 }
 
+export type IdentityConfidence = 'VERIFIED' | 'AMBIGUOUS' | 'UNSUPPORTED';
+
+/**
+ * Physical-identity confidence for a storage device:
+ *  - VERIFIED:    VID+PID and a genuine (non-Windows-generated) serial → a unique physical unit.
+ *  - AMBIGUOUS:   VID+PID but no genuine serial → cannot tell two units of the same model apart;
+ *                 every such unit shares one usbId (vid_pid_UNKNOWN), so an approval would be
+ *                 model-wide, not per-unit. Policy (strict): never ALLOW at runtime.
+ *  - UNSUPPORTED: cannot be identified at all (no VID/PID) or no instance to enforce on.
+ * This is the identity confidence classification the security model requires; ambiguous/unsupported
+ * devices are default-deny and never inherit another unit's authorization.
+ */
+export function classifyConfidence(d: UsbDevice): IdentityConfidence {
+  if (d.vendorId == null || d.productId == null || !d.instanceId) return 'UNSUPPORTED';
+  if (!d.serial) return 'AMBIGUOUS';
+  return 'VERIFIED';
+}
+
 /** A device is enforceable only if we can identify it AND it is mass storage. */
 export function isEnforceableStorage(d: UsbDevice): boolean {
   const cls = (d.pnpClass || '').toLowerCase();
@@ -347,6 +365,13 @@ async function handleDevice(device: string, d: UsbDevice, handlers: Handlers): P
       return;
     }
 
+    // STRICT identity rule: only a VERIFIED physical identity (genuine serial) can ever be
+    // allowed. An AMBIGUOUS unit (no serial) shares one usbId with every other unit of the same
+    // model, so allowing it would be model-wide inheritance — forbidden. It is still registered
+    // on the server (so an admin can see it) but stays blocked.
+    const confidence = classifyConfidence(d);
+    const verifiable = confidence === 'VERIFIED';
+
     let allowed: boolean;
     if (firstSight) {
       // First sighting: record + check on the server (creates a pending row).
@@ -356,6 +381,7 @@ async function handleDevice(device: string, d: UsbDevice, handlers: Handlers): P
           vendorId: d.vendorId,
           productId: d.productId,
           serialNumber: d.serial,
+          identityConfidence: confidence,
           name: d.name,
           manufacturerName: d.manufacturer,
         });
@@ -371,6 +397,12 @@ async function handleDevice(device: string, d: UsbDevice, handlers: Handlers): P
     } else {
       // Subsequent passes: reconcile against the single authoritative decision (no flap).
       allowed = (serverDecision.get(usbId) ?? (decide(cachedPolicies(), usbId))) === 'allow';
+    }
+
+    // Final gate: a non-verified device can never be allowed, whatever the server said.
+    if (!verifiable) {
+      if (allowed) log.warn('usb.ambiguous_block', { usbId, confidence });
+      allowed = false;
     }
 
     await applyDecision(device, d, usbId, allowed ? 'allow' : 'block');

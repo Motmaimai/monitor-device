@@ -5,6 +5,7 @@ const ObjectID = require('mongodb').ObjectId;
 const Device = mongoose.model('Device');
 const SoftwareCheck = mongoose.model('SoftwareCheck');
 const DeviceHistory = mongoose.model('DeviceHistory');
+const { classifyIdentity, buildDeviceQuery } = require('./deviceIdentity');
 
 const DEFAULT_TIMEOUT = 2000;
 
@@ -140,7 +141,7 @@ const saveDeviceAndHistory = async (query, body) => {
         new: true,
       }
     );
-    
+
     await DeviceHistory.create({
       ...body,
       device: device._id,
@@ -153,6 +154,17 @@ const saveDeviceAndHistory = async (query, body) => {
     }
     throw error;
   }
+};
+
+/**
+ * Ambiguous identity: no trustworthy hardware/OS id. We must NOT upsert by a wildcard (that would
+ * merge unrelated placeholder machines). Create a fresh record flagged for admin review instead.
+ */
+const createReviewRecord = async (body) => {
+  body.needsIdentityReview = true;
+  const device = await Device.create({ ...body, created: new Date() });
+  await DeviceHistory.create({ ...body, device: device._id });
+  return device;
 };
 
 /* -------------------- Main Handler -------------------- */
@@ -169,55 +181,37 @@ const createW10 = async (req, res) => {
     const deviceId = body.info?.device;
     delete body.info?.device;
 
-    const serial = body.osInfo?.serial;
     const network = body.networkInterfaces?.find((n) => n.default);
-    const { mac, ip4 } = network || {};
-    body.primaryMac = mac;
+    const { ip4 } = network || {};
     const program = body.program || [];
 
-    const osId = body.uuid?.os;
-    const hardwareId = body.uuid?.hardware;
+    // Canonical identity: reject placeholder uuids, build a safe dedup filter, record confidence.
+    const identity = classifyIdentity(body);
+    body.primaryMac = identity.mac;
+    body.identityConfidence = identity.confidence;
 
-    let deviceQuery;
-
-    if (deviceId) {
-      const activeDevice = await Device.findOne({ _id: new ObjectID(deviceId), removed: false });
-      
-      if (activeDevice) {
-        deviceQuery = { _id: new ObjectID(deviceId), removed: false };
-      } else {
-        deviceQuery = {
-          removed: false,
-          $or: [
-            { 'uuid.os': osId },
-            { 'uuid.hardware': hardwareId }
-          ]
-        };
-
-        if (!osId && !hardwareId && serial) {
-          deviceQuery = { 'osInfo.serial': serial, removed: false };
-        }
-      }
-    } else {
-      deviceQuery = {
-        removed: false,
-        $or: [
-          { 'uuid.os': osId },
-          { 'uuid.hardware': hardwareId }
-        ]
-      };
-
-      if (!osId && !hardwareId && serial) {
-        deviceQuery = { 'osInfo.serial': serial, removed: false };
-      }
+    let deviceIdExists = false;
+    let normalizedDeviceId = null;
+    if (deviceId && ObjectID.isValid(deviceId)) {
+      normalizedDeviceId = new ObjectID(deviceId);
+      deviceIdExists = !!(await Device.findOne({ _id: normalizedDeviceId, removed: false }).select('_id'));
     }
 
-    const violationResult = await getViolationApps(ip4, program, softwareChecks);
-    
-    body.softwareInfringement = violationResult.softwareInfringement;
-    body.infringingSoftware = violationResult.infringingSoftware; 
+    const { query: deviceQuery } = buildDeviceQuery({
+      deviceId: normalizedDeviceId,
+      deviceIdExists,
+      identity,
+    });
 
-    const result = await saveDeviceAndHistory(deviceQuery, body);
+    const violationResult = await getViolationApps(ip4, program, softwareChecks);
+
+    body.softwareInfringement = violationResult.softwareInfringement;
+    body.infringingSoftware = violationResult.infringingSoftware;
+
+    // No trustworthy identity → never wildcard-upsert (prevents merging unrelated machines).
+    const result = deviceQuery
+      ? await saveDeviceAndHistory(deviceQuery, body)
+      : await createReviewRecord(body);
 
     return res.status(200).json({
       success: true,

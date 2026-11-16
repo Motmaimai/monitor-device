@@ -196,12 +196,27 @@ test('malformed, oversized and unknown requests', async () => {
 
 test('unsupported policies fail explicitly instead of reporting success', async () => {
   writeConfigFile({ server: backendUrl });
-  for (const path of ['/hook/block-usbstor', '/hook/unblock-usbstor', '/hook/block-network', '/hook/unblock-network', '/hook/start-remote']) {
+  for (const path of ['/hook/block-usbstor', '/hook/unblock-usbstor', '/hook/block-network', '/hook/unblock-network']) {
     const res = await request(`${agentUrl}${path}`, { method: 'POST' });
     assert.equal(res.status, 501, path);
     assert.equal(res.json.success, false);
   }
   assert.equal((await request(`${agentUrl}/hook/stop-remote`, { method: 'POST' })).status, 200);
+});
+
+test('remote: start-remote validates input and needs a desktop session', async () => {
+  writeConfigFile({ server: backendUrl });
+  // Missing sessionId / nonce / backendUrl → 400, never a silent success.
+  let res = await request(`${agentUrl}/hook/start-remote`, { method: 'POST', body: {} });
+  assert.equal(res.status, 400);
+  assert.equal(res.json.success, false);
+  // Valid params but no desktop connected → 409 (cannot host), still not a fake success.
+  res = await request(`${agentUrl}/hook/start-remote`, {
+    method: 'POST',
+    body: { sessionId: 's1', mode: 'view', nonce: 'n1', backendUrl: 'http://127.0.0.1:1', deviceId: 'd1' },
+  });
+  assert.equal(res.status, 409);
+  assert.equal(res.json.success, false);
 });
 
 test('exec-cmd validates input before running anything', async () => {
@@ -335,4 +350,49 @@ test('USB: decision is default-deny; allow only on an explicit approved policy',
   assert.equal(usb.decide(policies, 'b'), 'block'); // present but not allowed (e.g. revoked)
   assert.equal(usb.decide(policies, 'c'), 'block'); // unknown device
   assert.equal(usb.decide([], 'a'), 'block'); // no policy at all (offline first boot)
+});
+
+test('USB: identity confidence classification (VERIFIED / AMBIGUOUS / UNSUPPORTED)', () => {
+  // VERIFIED: VID+PID+genuine serial → a unique physical unit.
+  assert.equal(
+    usb.classifyConfidence({ instanceId: 'X', vendorId: 0x0951, productId: 0x1666, serial: 'SER123' }),
+    'VERIFIED'
+  );
+  // AMBIGUOUS: VID+PID but no genuine serial → one id shared by every unit of the model.
+  assert.equal(
+    usb.classifyConfidence({ instanceId: 'X', vendorId: 0x0951, productId: 0x1666, serial: null }),
+    'AMBIGUOUS'
+  );
+  // UNSUPPORTED: cannot be identified at all, or nothing to enforce on.
+  assert.equal(
+    usb.classifyConfidence({ instanceId: 'X', vendorId: null, productId: 0x1666, serial: 'S' }),
+    'UNSUPPORTED'
+  );
+  assert.equal(
+    usb.classifyConfidence({ instanceId: '', vendorId: 0x0951, productId: 0x1666, serial: 'S' }),
+    'UNSUPPORTED'
+  );
+});
+
+test('USB T14: two units of the same model with distinct serials get independent identities', () => {
+  const a = usb.deriveUsbId(0x0951, 0x1666, 'AAAA1111');
+  const b = usb.deriveUsbId(0x0951, 0x1666, 'BBBB2222');
+  assert.notEqual(a, b);
+  // Approving A must not allow B.
+  const policies = [{ usbId: a, allow: true }];
+  assert.equal(usb.decide(policies, a), 'allow');
+  assert.equal(usb.decide(policies, b), 'block');
+});
+
+test('USB T15/T16: serial-less (or spoofed) units collapse to one id and are never VERIFIED', () => {
+  // No genuine serial → AMBIGUOUS, and every such unit shares one derived id. This is exactly
+  // why the strict policy blocks them at runtime (classifyConfidence !== VERIFIED) so an approval
+  // of one unit can never be inherited by another or by a spoofed duplicate.
+  const u1 = usb.deriveUsbId(0x0951, 0x1666, null);
+  const u2 = usb.deriveUsbId(0x0951, 0x1666, null);
+  assert.equal(u1, u2); // indistinguishable
+  assert.equal(
+    usb.classifyConfidence({ instanceId: 'X', vendorId: 0x0951, productId: 0x1666, serial: null }),
+    'AMBIGUOUS'
+  );
 });
