@@ -135,10 +135,12 @@ function Sidebar({ collapsible }) {
           key: 'softwareCheck',
           label: <Link to={'/software-check'}>{translate('software_check')}</Link>,
         },
-        {
-          key: 'usbWhileList',
-          label: <Link to={'/usb-while-list'}>{translate('usb_control') || 'USB Control'}</Link>,
-        },
+        // USB Control tạm ẩn: module Block USB đang được tắt trên bản triển khai này.
+        // Route /usb-while-list và dữ liệu vẫn còn (bỏ comment để hiện lại).
+        // {
+        //   key: 'usbWhileList',
+        //   label: <Link to={'/usb-while-list'}>{translate('usb_control') || 'USB Control'}</Link>,
+        // },
         {
           key: 'toolVersion',
           label: <Link to={'/tool-version'}>{translate('tool_version')}</Link>,

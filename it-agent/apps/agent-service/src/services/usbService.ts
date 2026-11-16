@@ -304,6 +304,7 @@ export async function syncUsbPolicies(): Promise<UsbPolicy[]> {
  * when explicitly allowed. Reports the honest outcome. Mass-storage only.
  */
 async function enforce(device: string, d: UsbDevice, decision: 'allow' | 'block'): Promise<void> {
+  if (!USB_ENFORCEMENT_ENABLED) return; // module temporarily disabled: never touch any device
   if (process.platform !== 'win32') return;
   if (!isEnforceableStorage(d)) return; // never touch non-storage classes
   const usbId = deriveUsbId(d.vendorId, d.productId, d.serial);
@@ -466,7 +467,18 @@ function onSnapshot(json: string, device: string, handlers: Handlers): void {
   for (const d of devices) void handleDevice(device, d, handlers);
 }
 
+// TEMPORARILY DISABLED: the USB block/enforcement module is turned off on this deployment branch
+// (too many PnP enforcement errors in the field). No USB is detected, prompted, or disabled. The
+// full feature is preserved on the `claude/usb-block-archive` branch. Flip this flag back to true
+// (and rebuild the agent) to re-enable enforcement. Backend model/data and the admin page are
+// untouched; only the agent-side blocking is inert.
+const USB_ENFORCEMENT_ENABLED = false;
+
 export function startUsbService(): void {
+  if (!USB_ENFORCEMENT_ENABLED) {
+    log.info('usb.service_disabled', { reason: 'USB block module temporarily disabled on this build' });
+    return;
+  }
   if (process.platform !== 'win32' || proc) return;
   const cfg = readConfig();
   if (!cfg?.device) {
