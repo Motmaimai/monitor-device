@@ -312,6 +312,148 @@ test('invalid config file is reported, not overwritten', () => {
 /* ======================== USB control (pure enforcement logic) ======================== */
 const usb = require(path.join(BUILD, 'services/usbService'));
 
+// Exercise the compiled service with fake Windows PnP and network I/O. Never
+// invoke Enable/Disable-PnpDevice on the host running the test suite.
+function usbHarness() {
+  const state = {
+    config: { device: 'test-device', usbPolicies: [] },
+    policies: [], actions: [], events: [], reports: [],
+    allowed: false, failPnp: false, offline: false,
+  };
+  const api = {
+    apiGet: async () => {
+      if (state.offline) throw new Error('offline');
+      return { data: { success: true, result: { policies: state.policies } } };
+    },
+    apiPost: async (url, body) => {
+      if (url.includes('/enforcement/')) { state.reports.push(body); return {}; }
+      if (state.offline) throw new Error('offline');
+      return { data: { success: true, allowed: state.allowed } };
+    },
+  };
+  const mocks = {
+    child_process: { execFile: (_exe, args, _options, callback) => {
+      state.actions.push(Buffer.from(args.at(-1), 'base64').toString('utf16le'));
+      callback(state.failPnp ? new Error('denied') : null, state.failPnp ? 'ERR:Access denied' : 'OK', '');
+    } },
+    '../config/agentConfig': {
+      readConfig: () => state.config,
+      writeConfig: (patch) => { Object.assign(state.config, patch); return true; },
+    },
+    '../utils/apiHelper': api,
+    '../api/events': { publish: (event) => state.events.push(event) },
+    '../utils/logger': { log: { info() {}, warn() {}, error() {} }, errorMessage: (e) => e.message },
+  };
+  const exports = {};
+  require('node:vm').runInNewContext(
+    fs.readFileSync(path.join(BUILD, 'services/usbService.js'), 'utf8') +
+      '\nexports.testing = { handleDevice, onSnapshot };',
+    { exports, require: (id) => mocks[id] || require(id), process: { platform: 'win32' }, Buffer, setTimeout }
+  );
+  const device = { instanceId: 'USB\\VID_0951&PID_1666\\SER123', vendorId: 0x0951,
+    productId: 0x1666, serial: 'SER123', name: 'Test disk', pnpClass: 'USBSTOR' };
+  const handle = () => exports.testing.handleDevice('test-device', device, { computerName: 'PC' });
+  return { state, service: exports, device, handle };
+}
+
+test('USB runtime: first blocked sighting prompts once and remains idempotent', async () => {
+  const { state, handle } = usbHarness();
+  await handle();
+  await handle();
+  assert.equal(state.actions.length, 1);
+  assert.match(state.actions[0], /Disable-PnpDevice/);
+  assert.equal(state.events.length, 1);
+  assert.equal(state.reports[0].state, 'APPLIED');
+});
+
+test('USB runtime: failed enforcement is reported and retried on the next snapshot', async () => {
+  const { state, handle } = usbHarness();
+  state.failPnp = true;
+  await handle();
+  assert.equal(state.reports[0].state, 'ENFORCEMENT_FAILED');
+  state.failPnp = false;
+  await handle();
+  await handle();
+  assert.equal(state.actions.length, 2);
+  assert.equal(state.reports[1].state, 'APPLIED');
+});
+
+test('USB runtime: approval enables, revoke disables, removing policy also disables', async () => {
+  const { state, service, device, handle } = usbHarness();
+  await handle();
+  const usbId = usb.deriveUsbId(device.vendorId, device.productId, device.serial);
+  state.policies = [{ usbId, allow: true }];
+  await service.syncUsbPolicies();
+  await handle();
+  assert.match(state.actions.at(-1), /Enable-PnpDevice/);
+  state.policies = [{ usbId, allow: false }];
+  await service.syncUsbPolicies();
+  await handle();
+  assert.match(state.actions.at(-1), /Disable-PnpDevice/);
+  state.policies = [{ usbId, allow: true }];
+  await service.syncUsbPolicies();
+  await handle();
+  state.policies = [];
+  await service.syncUsbPolicies();
+  await handle();
+  assert.match(state.actions.at(-1), /Disable-PnpDevice/);
+  assert.equal(state.actions.length, 5);
+});
+
+test('USB runtime: offline defaults to block; verified cached approval survives malformed sync', async () => {
+  const { state, service, device, handle } = usbHarness();
+  state.offline = true;
+  await handle();
+  assert.match(state.actions.at(-1), /Disable-PnpDevice/);
+  state.offline = false;
+  const usbId = usb.deriveUsbId(device.vendorId, device.productId, device.serial);
+  state.policies = [{ usbId, allow: true }];
+  await service.syncUsbPolicies();
+  await handle();
+  state.policies = [{ usbId, allow: 'false' }];
+  await service.syncUsbPolicies();
+  state.offline = true;
+  await service.syncUsbPolicies();
+  await handle();
+  assert.equal(state.actions.length, 2);
+  assert.equal(state.config.usbPolicies[0].allow, true);
+});
+
+test('USB runtime: serial-less device stays blocked even when server approves', async () => {
+  const { state, device, handle } = usbHarness();
+  device.serial = null;
+  state.allowed = true;
+  await handle();
+  assert.match(state.actions.at(-1), /Disable-PnpDevice/);
+});
+
+test('USB runtime: non-storage device never invokes PnP', async () => {
+  const { state, device, handle } = usbHarness();
+  device.pnpClass = 'Keyboard';
+  await handle();
+  assert.equal(state.actions.length, 0);
+});
+
+test('USB runtime: two serial-less units sharing a usbId must both be disabled', async () => {
+  const { state, service, device } = usbHarness();
+  device.serial = null;
+  const other = { ...device, instanceId: device.instanceId + '-other-port' };
+  await Promise.all([device, other].map((d) =>
+    service.testing.handleDevice('test-device', d, { computerName: 'PC' })));
+  assert.equal(state.actions.length, 2);
+  assert.ok(state.actions.every((command) => command.includes('Disable-PnpDevice')));
+  assert.ok(state.actions.some((command) => command.includes(other.instanceId)));
+});
+
+test('USB runtime: unplug/replug clears decisions and prompts again', async () => {
+  const { state, service, handle } = usbHarness();
+  await handle();
+  service.testing.onSnapshot('{"devices":[]}', 'test-device', { computerName: 'PC' });
+  await handle();
+  assert.equal(state.actions.length, 2);
+  assert.equal(state.events.length, 2);
+});
+
 test('USB: parse VID/PID from a USB enumerator id', () => {
   assert.deepEqual(usb.parseVidPid('USB\\VID_0951&PID_1666\\0019E06B1234'), { vid: 0x0951, pid: 0x1666 });
   assert.deepEqual(usb.parseVidPid(undefined), { vid: null, pid: null });

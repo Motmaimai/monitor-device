@@ -179,8 +179,9 @@ while ($true) {
 let proc: ChildProcessWithoutNullStreams | null = null;
 let stopped = true;
 const known = new Set<string>(); // usbIds prompted/checked this connection (dedupe)
-const inFlight = new Set<string>(); // usbIds currently being processed (single-flight)
-const lastDecision = new Map<string, 'allow' | 'block'>(); // last decision we actually enforced
+const prompted = new Set<string>();
+const inFlight = new Set<string>(); // PnP instances currently being processed
+const lastDecision = new Map<string, 'allow' | 'block'>(); // successful decision per PnP instance
 
 export interface UnauthorizedUsb {
   usbId: string;
@@ -268,7 +269,7 @@ function identify(raw: {
 function cachedPolicies(): UsbPolicy[] {
   const cfg = readConfig();
   const list = cfg && Array.isArray((cfg as any).usbPolicies) ? (cfg as any).usbPolicies : [];
-  return list.filter((p: any) => p && typeof p.usbId === 'string').map((p: any) => ({ usbId: p.usbId, allow: !!p.allow }));
+  return list.filter((p: any) => p && typeof p.usbId === 'string').map((p: any) => ({ usbId: p.usbId, allow: p.allow === true }));
 }
 
 async function reportEnforcement(device: string, usbId: string, state: 'APPLIED' | 'ENFORCEMENT_FAILED', error?: string): Promise<void> {
@@ -285,11 +286,16 @@ export async function syncUsbPolicies(): Promise<UsbPolicy[]> {
   if (!cfg?.device) return cachedPolicies();
   try {
     const res = await apiGet(`api-public/usb-while-list/policies/${cfg.device}`);
-    const list = Array.isArray(res?.data?.result?.policies) ? res.data.result.policies : [];
-    const policies: UsbPolicy[] = list.map((p: any) => ({ usbId: p.usbId, allow: !!p.allow }));
+    const list = res?.data?.result?.policies;
+    if (res?.data?.success !== true || !Array.isArray(list) ||
+        list.some((p: any) => !p || typeof p.usbId !== 'string' || typeof p.allow !== 'boolean')) {
+      throw new Error('Invalid USB policy response');
+    }
+    const policies: UsbPolicy[] = list.map((p: any) => ({ usbId: p.usbId, allow: p.allow === true }));
     writeConfig({ usbPolicies: policies } as any);
     // Authoritative refresh: an approve or revoke on the server lands here within the
     // sync interval and the next snapshot pass re-enforces it (enable / disable).
+    serverDecision.clear();
     for (const p of policies) serverDecision.set(p.usbId, p.allow ? 'allow' : 'block');
     return policies;
   } catch (err) {
@@ -303,9 +309,9 @@ export async function syncUsbPolicies(): Promise<UsbPolicy[]> {
  * Enforce the decision for one device: disable the instance when blocked, enable
  * when explicitly allowed. Reports the honest outcome. Mass-storage only.
  */
-async function enforce(device: string, d: UsbDevice, decision: 'allow' | 'block'): Promise<void> {
-  if (process.platform !== 'win32') return;
-  if (!isEnforceableStorage(d)) return; // never touch non-storage classes
+async function enforce(device: string, d: UsbDevice, decision: 'allow' | 'block'): Promise<boolean> {
+  if (process.platform !== 'win32') return false;
+  if (!isEnforceableStorage(d)) return false; // never touch non-storage classes
   const usbId = deriveUsbId(d.vendorId, d.productId, d.serial);
 
   const action = decision === 'block' ? 'Disable' : 'Enable';
@@ -317,12 +323,13 @@ async function enforce(device: string, d: UsbDevice, decision: 'allow' | 'block'
     await reportEnforcement(device, usbId, 'ENFORCEMENT_FAILED', `${action}-PnpDevice: ${res.error}`);
     log.error('usb.enforce_failed', { usbId, decision, error: res.error });
   }
+  return res.ok;
 }
 
 /** Prompt the user once per connection for a blocked device. */
 function promptOnce(usbId: string, d: UsbDevice, handlers: Handlers): void {
-  if (known.has(usbId)) return;
-  known.add(usbId);
+  if (prompted.has(usbId)) return;
+  prompted.add(usbId);
   publish({
     type: 'usb-unauthorized',
     usbId,
@@ -334,10 +341,10 @@ function promptOnce(usbId: string, d: UsbDevice, handlers: Handlers): void {
 }
 
 /** Apply a decision only when it differs from what we last enforced (idempotent). */
-async function applyDecision(device: string, d: UsbDevice, usbId: string, decision: 'allow' | 'block'): Promise<void> {
-  if (lastDecision.get(usbId) === decision) return;
-  await enforce(device, d, decision);
-  lastDecision.set(usbId, decision);
+async function applyDecision(device: string, d: UsbDevice, decision: 'allow' | 'block'): Promise<void> {
+  if (lastDecision.get(d.instanceId) === decision) return;
+  if (await enforce(device, d, decision)) lastDecision.set(d.instanceId, decision);
+  else lastDecision.delete(d.instanceId);
 }
 
 /**
@@ -348,18 +355,16 @@ async function applyDecision(device: string, d: UsbDevice, usbId: string, decisi
  */
 async function handleDevice(device: string, d: UsbDevice, handlers: Handlers): Promise<void> {
   const usbId = deriveUsbId(d.vendorId, d.productId, d.serial);
-  if (inFlight.has(usbId)) return;
-  inFlight.add(usbId);
+  if (inFlight.has(d.instanceId)) return;
+  inFlight.add(d.instanceId);
   try {
     const firstSight = !known.has(usbId);
 
-    // Fail-closed only when the device cannot be identified at all (no VID/PID) or this
-    // machine is not registered yet: block, but do not register on the server. A device
-    // WITH VID/PID but no serial is still registered below (usbId = vid_pid_UNKNOWN) so the
-    // user can request it and an admin can approve it — it just stays blocked until then
-    // (default-deny), and all no-serial units of the same model share one approval.
+    // Without VID/PID or a registered machine, block without registering on the server.
+    // Serial-less devices with VID/PID are registered below for visibility, but the
+    // strict identity gate keeps them blocked even if an administrator approves them.
     if (d.vendorId == null || d.productId == null || !device) {
-      await applyDecision(device, d, usbId, 'block');
+      await applyDecision(device, d, 'block');
       markUnauthorized(usbId, d, handlers, true);
       promptOnce(usbId, d, handlers);
       return;
@@ -405,11 +410,11 @@ async function handleDevice(device: string, d: UsbDevice, handlers: Handlers): P
       allowed = false;
     }
 
-    await applyDecision(device, d, usbId, allowed ? 'allow' : 'block');
+    await applyDecision(device, d, allowed ? 'allow' : 'block');
     markUnauthorized(usbId, d, handlers, !allowed);
     if (!allowed) promptOnce(usbId, d, handlers);
   } finally {
-    inFlight.delete(usbId);
+    inFlight.delete(d.instanceId);
   }
 }
 
@@ -438,12 +443,14 @@ function onSnapshot(json: string, device: string, handlers: Handlers): void {
   const raws = Array.isArray(parsed.devices) ? parsed.devices : parsed.devices ? [parsed.devices] : [];
 
   const present = new Set<string>();
+  const presentInstances = new Set<string>();
   const devices: UsbDevice[] = [];
   for (const raw of raws) {
     if (!raw?.instanceId) continue;
     const d = identify(raw);
     if (!isEnforceableStorage(d)) continue;
     present.add(deriveUsbId(d.vendorId, d.productId, d.serial));
+    presentInstances.add(d.instanceId);
     devices.push(d);
   }
 
@@ -456,8 +463,13 @@ function onSnapshot(json: string, device: string, handlers: Handlers): void {
   for (const usbId of Array.from(known)) {
     if (!present.has(usbId)) {
       known.delete(usbId);
-      lastDecision.delete(usbId);
     }
+  }
+  for (const usbId of Array.from(prompted)) {
+    if (!present.has(usbId)) prompted.delete(usbId);
+  }
+  for (const instanceId of Array.from(lastDecision.keys())) {
+    if (!presentInstances.has(instanceId)) lastDecision.delete(instanceId);
   }
   for (const usbId of Array.from(currentUnauthorized.keys())) {
     if (!present.has(usbId)) currentUnauthorized.delete(usbId);
@@ -521,6 +533,7 @@ export function stopUsbService(): void {
   }
   proc = null;
   known.clear();
+  prompted.clear();
   inFlight.clear();
   lastDecision.clear();
   currentUnauthorized.clear();

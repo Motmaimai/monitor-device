@@ -15,7 +15,7 @@ const policies = async (req, res) => {
     }
 
     const rows = await UsbWhitelist.find({ device, removed: false })
-      .select('usbId vendorId productId serialNumber status identityConfidence')
+      .select('usbId vendorId productId serialNumber status identityConfidence isCheck')
       .lean();
 
     // STRICT: allow only an approved device whose physical identity is VERIFIED (genuine serial).
@@ -27,7 +27,7 @@ const policies = async (req, res) => {
       productId: r.productId,
       serialNumber: r.serialNumber || '',
       identityConfidence: r.identityConfidence || (r.serialNumber ? 'VERIFIED' : 'AMBIGUOUS'),
-      allow: r.status === 'approved' && (r.identityConfidence || (r.serialNumber ? 'VERIFIED' : 'AMBIGUOUS')) === 'VERIFIED',
+      allow: r.isCheck === true && r.status === 'approved' && (r.identityConfidence || (r.serialNumber ? 'VERIFIED' : 'AMBIGUOUS')) === 'VERIFIED',
     }));
 
     return res.status(200).json({
