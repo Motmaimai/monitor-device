@@ -1,89 +1,26 @@
-const { loadSoftwareChecks, normalizeAppName, matchSoftware } = require('@/utils/softwareHelper');
+const { loadSoftwareChecks, evaluateSoftware } = require('@/utils/softwareHelper');
 const mongoose = require('mongoose');
 const Device = mongoose.model('Device');
-const SoftwareCheck = mongoose.model('SoftwareCheck');
-const ObjectID = require('mongodb').ObjectId;
 
-/* ========================
- * API báo cáo
- * ======================== */
 const summarySoftwareViolation = async (req, res) => {
   try {
-    /**
-     * 1. Lấy danh sách phần mềm từ thiết bị
-     */
-    const pipeline = [
-      {
-        $match: {
-          removed: false,
-        },
-      },
-      { $unwind: '$program' },
-      {
-        $project: {
-          deviceId: '$_id',
-          rawName: { $ifNull: ['$program.DisplayName', '$program.appName'] },
-        },
-      },
-    ];
-
-    const rawApps = await Device.aggregate(pipeline).exec();
-
-    /**
-     * 2. Load software check
-     */
-    const softwareChecks = await loadSoftwareChecks();
-
-    /**
-     * 3. Gom nhóm app vi phạm
-     */
-    const violationMap = new Map();
-
-    for (const item of rawApps) {
-      const canonicalName = normalizeAppName(item.rawName);
-      if (!canonicalName) continue;
-
-      const matched = matchSoftware(canonicalName, softwareChecks);
-      if (!matched) continue; // ❌ không vi phạm
-
-      if (!violationMap.has(canonicalName)) {
-        violationMap.set(canonicalName, {
-          appName: canonicalName,
-          identify: matched.identify,
-          levelViolation: matched.levelViolation,
-          devices: new Set(),
-        });
+    const checks = await loadSoftwareChecks();
+    const groups = new Map();
+    const cursor = Device.find({ removed: false }).select('program licensedSoftware').lean().cursor();
+    for await (const device of cursor) {
+      const { violations } = evaluateSoftware(device.program, checks, device.licensedSoftware);
+      for (const v of violations.filter((v) => !v.isLicensed)) {
+        const groupKey = JSON.stringify([v.softwareCheckId || v.identify, v.appName]);
+        if (!groups.has(groupKey)) groups.set(groupKey, { appName: v.appName, identify: v.identify,
+          levelViolation: v.levelViolation, softwareCheckId: v.softwareCheckId, match: v.match, devices: new Set() });
+        groups.get(groupKey).devices.add(String(device._id));
       }
-
-      violationMap.get(canonicalName).devices.add(String(item.deviceId));
     }
-
-    /**
-     * 4. Chuẩn hoá dữ liệu trả về
-     */
-    const result = Array.from(violationMap.values()).map((v) => ({
-      appName: v.appName,
-      identify: v.identify,
-      levelViolation: v.levelViolation,
-      deviceCount: v.devices.size,
-    }));
-
-    /**
-     * 5. Sort theo mức độ / số lượng
-     */
-    result.sort((a, b) => b.deviceCount - a.deviceCount);
-
-    return res.status(200).json({
-      success: true,
-      result,
-    });
+    const result = [...groups.values()].map(({ devices, ...v }) => ({ ...v, deviceCount: devices.size }))
+      .sort((a, b) => b.deviceCount - a.deviceCount);
+    return res.status(200).json({ success: true, result });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-      error,
-    });
+    return res.status(500).json({ success: false, message: error.message });
   }
 };
-
 module.exports = summarySoftwareViolation;

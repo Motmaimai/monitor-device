@@ -8,3 +8,6 @@ notes.md
 .env.local
 
 *.pdf
+/private/audit-outbox/
+/private/audit-backups/
+/private/backups/

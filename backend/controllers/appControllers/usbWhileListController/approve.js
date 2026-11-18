@@ -53,7 +53,7 @@ const approve = async (req, res) => {
       });
     }
 
-    await logUsbAudit({ admin, action: 'approve', usb: updated, reason });
+    await logUsbAudit({ req, admin, action: 'approve', usb: updated, reason });
 
     return res.status(200).json({
       success: true,

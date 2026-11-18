@@ -1,26 +1,13 @@
-import { useProfileContext } from '@/context/profileContext';
+﻿import { useProfileContext } from '@/context/profileContext';
 import AdminInfo from './AdminInfo';
 import UpdateAdmin from './UpdateAdmin';
 import PasswordModal from './PasswordModal';
-
-const Visibility = ({ isOpen, children }) => {
-  const show = isOpen ? { display: 'block', opacity: 1 } : { display: 'none', opacity: 0 };
-  return <div style={show}>{children}</div>;
-};
-
-export default function Profile({ config }) {
+export default function Profile({ passwordOnly = false }) {
   const { state } = useProfileContext();
-  const { update, read, passwordModal } = state;
-
   return (
-    <div>
-      <Visibility isOpen={read.isOpen}>
-        <AdminInfo config={config} />
-      </Visibility>
-      <Visibility isOpen={update.isOpen}>
-        <UpdateAdmin config={config} />
-      </Visibility>
-      <PasswordModal config={config} isOpen={passwordModal.isOpen} />
-    </div>
+    <>
+      {!passwordOnly && (state.update.isOpen ? <UpdateAdmin /> : <AdminInfo />)}
+      <PasswordModal />
+    </>
   );
 }

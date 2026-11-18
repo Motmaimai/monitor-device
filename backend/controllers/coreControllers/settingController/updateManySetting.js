@@ -1,9 +1,12 @@
+const { validateSettingEntries } = require('../../../utils/backupSchedule');
 const mongoose = require('mongoose');
 const Model = mongoose.model('Setting');
 const cronJob = require('@/cron');
 
 const updateManySetting = async (req, res) => {
   try {
+    if (!Array.isArray(req.body?.settings)) return res.status(400).json({ success: false, message: 'Settings must be an array' });
+    validateSettingEntries(req, req.body.settings);
     // req/body = [{settingKey:"",settingValue}]
     let settingsHasError = false;
     const updateDataArray = [];
@@ -41,6 +44,17 @@ const updateManySetting = async (req, res) => {
     }
     const result = await Model.bulkWrite(updateDataArray);
 
+    req.auditContext = {
+      action: 'setting.bulk-update',
+      resource: { type: 'Setting' },
+      summary: 'Updated system settings',
+      metadata: {
+        settingKeys: settings.map((s) => s.settingKey),
+        matchedCount: result?.matchedCount ?? result?.nMatched,
+        modifiedCount: result?.modifiedCount,
+        evidence: 'Values omitted; counts describe partial writes if subsequent scheduling fails',
+      },
+    };
     for (const setting of settings) {
       const { settingKey } = setting;
       if (settingKey === 'tracking_device') {
@@ -54,7 +68,7 @@ const updateManySetting = async (req, res) => {
       }
     }
 
-    if (!result || result.nMatched < 1) {
+    if (!result || (result.matchedCount ?? result.nMatched ?? 0) < 1) {
       return res.status(404).json({
         success: false,
         result: null,
@@ -68,6 +82,7 @@ const updateManySetting = async (req, res) => {
       });
     }
   } catch (error) {
+    if (error.status) return res.status(error.status).json({ success: false, message: error.message });
     // If error is thrown by Mongoose due to required validations
     if (error.name == 'ValidationError') {
       return res.status(400).json({

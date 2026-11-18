@@ -1,21 +1,11 @@
+const { loadSoftwareChecks, evaluateSoftware, newUnlicensedViolations, isProgramInventory } = require('./utils/softwareHelper');
 const cron = require('node-cron');
 const axios = require('axios');
 const mongoose = require('mongoose');
-const fs = require('fs');
 
-const {
-  backupAuditLogLastMonthLogs,
-  backupDeviceHistoryLastMonthLogs,
-} = require('./services/backupLogServices');
-
-const {
-  deleteDeviceHistoryLastMonthLogs,
-  deleteAuditLogLastMonthLogs,
-} = require('./services/logCleanup');
 
 const Device = mongoose.model('Device');
 const DeviceHistory = mongoose.model('DeviceHistory');
-const SoftwareCheck = mongoose.model('SoftwareCheck');
 const Setting = mongoose.model('Setting');
 
 const { ONLINE_WINDOW_MS } = require('./utils/deviceStatus');
@@ -41,7 +31,7 @@ class CronManager {
   stopJob(jobKey) {
     if (this.jobs[jobKey]) {
       this.jobs[jobKey].stop();
-      this.jobs[jobKey].destroy();
+      this.jobs[jobKey].destroy?.();
       delete this.jobs[jobKey];
     }
   }
@@ -70,48 +60,43 @@ class CronManager {
     });
   }
 
-  async startDeviceHistoryLogBackupJob() {
-    const cronTime = await this.getCronTime('backup_device_history', '0 0 1 * *');
+  async startDeviceHistoryLogBackupJob() { return this.startBackupJobs(); }
+  async startAuditLogBackupJob() { return this.startBackupJobs(); }
 
-    this.startJob('backup_device_history', cronTime, async () => {
-      console.log('[CRON] Start backup device history');
-
-      try {
-        const { filePath, count } = await backupDeviceHistoryLastMonthLogs();
-
-        if (count > 0 && fs.existsSync(filePath)) {
-          await deleteDeviceHistoryLastMonthLogs();
-        } else {
-          console.warn('[CRON] No device history logs to backup');
-        }
-      } catch (error) {
-        console.error('[CRON] Backup device history FAILED', error);
-      }
-
-      console.log('[CRON] End backup device history');
-    });
+  async runMonthlyBackup(kind, config) {
+    const { occurrence } = require('./utils/backupSchedule');
+    const now = new Date();
+    if (now < occurrence(config[kind], config.timezone, now, false)) return;
+    const local = new Date(now.getTime() + (config.timezone === 'UTC' ? 0 : 7 * 3600000));
+    const scheduledPeriod = local.toISOString().slice(0, 7);
+    try {
+      await require('./services/backupManager').service().start(kind, { timezone: config.timezone, scheduledPeriod });
+    } catch (error) {
+      // A busy worker will be retried by hourly reconciliation; no overlapping purges.
+      console.error('[BACKUP] Scheduled job deferred or failed', kind, error.status || error.code || error.message);
+    }
   }
 
-  async startAuditLogBackupJob() {
-    const cronTime = await this.getCronTime('backup_audit_log', '0 0 1 * *');
-
-    this.startJob('backup_audit_log', cronTime, async () => {
-      console.log('[CRON] Start backup audit log');
-
-      try {
-        const { filePath, count } = await backupAuditLogLastMonthLogs();
-
-        if (count > 0 && fs.existsSync(filePath)) {
-          await deleteAuditLogLastMonthLogs();
-        } else {
-          console.warn('[CRON] No audit logs to backup');
-        }
-      } catch (error) {
-        console.error('[CRON] Backup audit log FAILED', error);
+  async startBackupJobs() {
+    const previous = this.backupConfiguration || Promise.resolve();
+    const configuration = previous.catch(() => {}).then(async () => {
+      const config = await require('./services/backupSchedules').readSchedules();
+      for (const kind of ['DeviceHistory', 'AuditLog']) {
+        const key = kind === 'DeviceHistory' ? 'backup_device_history' : 'backup_audit_log';
+        this.stopJob(key);
+        this.jobs[key] = cron.schedule(config[kind].cron, () => this.runMonthlyBackup(kind, config), { scheduled: true, timezone: config.timezone });
       }
-
-      console.log('[CRON] End backup audit log');
+      this.stopJob('backup_reconcile');
+      this.jobs.backup_reconcile = cron.schedule('15 * * * *', async () => {
+        for (const kind of ['DeviceHistory', 'AuditLog']) await this.runMonthlyBackup(kind, config);
+      }, { scheduled: true, timezone: config.timezone });
+      await require('./services/backupManager').service().init();
+      await require('./services/backupManager').service().recover();
+      // Recover a missed monthly run after a restart without archiving the current month.
+      for (const kind of ['DeviceHistory', 'AuditLog']) await this.runMonthlyBackup(kind, config);
     });
+    this.backupConfiguration = configuration;
+    try { return await configuration; } finally { if (this.backupConfiguration === configuration) this.backupConfiguration = null; }
   }
 
   async startCheckDeviceOnlineJob() {
@@ -138,8 +123,10 @@ class CronManager {
    * ======================= */
 
   async trackingDevice() {
+    // Also refresh saved inventory for offline agents and unchanged snapshots.
+    require('./services/softwareReevaluation').scheduleSoftwareReevaluation();
     const [softwareChecks, devices] = await Promise.all([
-      SoftwareCheck.find({ removed: false, isCheck: true }),
+      loadSoftwareChecks(),
       Device.find({ removed: false }),
     ]);
 
@@ -158,10 +145,11 @@ class CronManager {
       });
 
       const trackingResult = response.data.result || {};
-      const programs = trackingResult.program || [];
+      const programs = trackingResult.program;
 
       // Quét phần mềm vi phạm trực tiếp trong bộ nhớ
-      const violationResult = this.getViolationApps(network.ip4, programs, softwareChecks);
+      if (!isProgramInventory(programs)) throw new Error('Agent returned invalid software inventory');
+      const violationResult = this.getViolationApps(network.ip4, programs, softwareChecks, device.licensedSoftware, device.infringingSoftware);
 
       const updateData = {
         ...trackingResult,
@@ -169,8 +157,10 @@ class CronManager {
         softwareInfringement: violationResult.softwareInfringement,
         infringingSoftware: violationResult.infringingSoftware,
       };
+      delete updateData.licensedSoftware;
 
-      await Device.findByIdAndUpdate(device._id, updateData);
+      const updated = await Device.findOneAndUpdate({ _id: device._id, removed: false, updated: device.updated }, updateData);
+      if (!updated) return; // A concurrent inventory/license change wins; next scan reconciles.
       await DeviceHistory.create({
         ...updateData,
         device: device._id,
@@ -186,68 +176,12 @@ class CronManager {
    * VIOLATION LOGIC
    * ======================= */
 
-  includeApp = (rule, app) => {
-    if (rule && app) if (rule.includes(app) || app.includes(rule)) return true;
-    return false;
-  };
-
-  normalizeName = (name = '') => {
-    return name
-      .toLowerCase()
-      .replace(/\(.*?\)/g, '') // bỏ (x64), (32bit)
-      .replace(/[^\w\s]/g, ' ') // bỏ ký tự đặc biệt
-      .replace(/\s+/g, ' ')
-      .trim();
-  };
-
-  getViolationApps(ip4, programs, softwareChecks) {
-    const installedApps = programs.map((p) => ({
-      raw: p.DisplayName || p.appName || p.appIdentifier || '',
-      name: this.normalizeName(p.DisplayName || p.appName || p.appIdentifier || ''),
-    }));
-
-    const rules = softwareChecks.map((s) => ({
-      identify: s.identify,
-      levelViolation: s.levelViolation,
-      note: s.note,
-      name: this.normalizeName(s.identify),
-      keywords: (s.keywords || []).map((k) => this.normalizeName(k.tag)),
-    }));
-
-    const detected = [];
-
-    for (const app of installedApps) {
-      for (const rule of rules) {
-        const isMatched =
-          this.includeApp(rule.name, app.name) ||
-          rule.keywords.some((k) => this.includeApp(k, app.name));
-
-        if (isMatched) {
-          const isExisted = detected.some((d) => d.identify === rule.identify);
-          if (!isExisted) {
-            detected.push({
-              identify: rule.identify,
-              levelViolation: rule.levelViolation,
-              note: rule.note,
-              detectedName: app.raw,
-            });
-          }
-          break;
-        }
-      }
+  getViolationApps(ip4, programs, softwareChecks, licenses = [], previous = []) {
+    const { violations, hasUnlicensed } = evaluateSoftware(programs, softwareChecks, licenses);
+    for (const v of newUnlicensedViolations(violations, previous)) {
+      if (ip4) this.notifyViolation(ip4, v.detectedName);
     }
-
-    // Gửi hook cảnh báo nếu phát hiện vi phạm
-    if (detected.length > 0 && ip4) {
-      detected.forEach((v) => {
-        this.notifyViolation(ip4, v.identify);
-      });
-    }
-
-    return {
-      softwareInfringement: detected.length > 0,
-      infringingSoftware: detected,
-    };
+    return { softwareInfringement: hasUnlicensed, infringingSoftware: violations };
   }
 
   async checkDeviceOnlineStatus() {

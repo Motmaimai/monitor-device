@@ -22,7 +22,7 @@ function approverName(admin) {
 const licenseSoftware = async (req, res) => {
   try {
     const { deviceId } = req.params;
-    const { identify, appName, note } = req.body || {};
+    const { identify, appName, note, softwareCheckId } = req.body || {};
 
     if (!deviceId || !ObjectID.isValid(deviceId)) {
       return res.status(400).json({ success: false, message: 'Invalid or missing deviceId' });
@@ -36,21 +36,32 @@ const licenseSoftware = async (req, res) => {
       return res.status(404).json({ success: false, message: `Device not found: ${deviceId}` });
     }
 
+    const previousLicenses = JSON.parse(JSON.stringify(device.licensedSoftware || []));
     const key = String(identify).trim();
+    if (softwareCheckId && !ObjectID.isValid(softwareCheckId)) {
+      return res.status(400).json({ success: false, message: 'Invalid software rule id' });
+    }
+    const check = await mongoose.model('SoftwareCheck').findOne({ removed: false,
+      ...(softwareCheckId ? { _id: softwareCheckId } : { identify: key }) }).select('_id identify').lean();
+    if (!check) return res.status(404).json({ success: false, message: 'Software rule not found' });
     const approvedBy = approverName(req.admin);
     device.licensedSoftware = device.licensedSoftware || [];
 
     const existing = device.licensedSoftware.find(
-      (e) => e.identify && e.identify.toLowerCase() === key.toLowerCase()
+      (e) => e.softwareCheckId ? String(e.softwareCheckId) === String(check._id)
+        : e.identify && e.identify.toLowerCase() === key.toLowerCase()
     );
     if (existing) {
+      existing.softwareCheckId = check._id;
+      existing.identify = check.identify;
       if (note !== undefined) existing.note = note;
       if (appName) existing.appName = appName;
       existing.approvedBy = approvedBy;
       existing.approvedAt = new Date();
     } else {
       device.licensedSoftware.push({
-        identify: key,
+        identify: check.identify,
+        softwareCheckId: check._id,
         appName: appName || '',
         note: note || '',
         approvedBy,
@@ -61,7 +72,11 @@ const licenseSoftware = async (req, res) => {
     // Tính lại vi phạm & cập nhật cờ softwareInfringement cho đúng số liệu dashboard.
     const { violations, hasUnlicensed } = await getAnnotatedViolations(device);
     device.softwareInfringement = hasUnlicensed;
+    device.infringingSoftware = violations;
     await device.save();
+    req.auditContext = { action: 'device.license-software', resource: { type: 'Device', id: String(deviceId), label: device.osInfo?.hostname }, summary: 'Approved software license exception',
+      changes: [{ field: 'licensedSoftware', before: previousLicenses, after: JSON.parse(JSON.stringify(device.licensedSoftware || [])) }], metadata: { identify: key, softwareCheckId: softwareCheckId || null, evidence: 'Saved document state; concurrent device updates are not transactionally serialized' } };
+
 
     return res.status(200).json({
       success: true,

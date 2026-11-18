@@ -9,7 +9,7 @@ export default function DeviceHistory() {
     PANEL_TITLE: translate('device'),
     DATATABLE_TITLE: translate('device_list'),
     ADD_NEW_ENTITY: translate('add_new_device'),
-    ENTITY_NAME: translate('device'),
+    ENTITY_NAME: translate('device_history'),
     CREATE_ENTITY: translate('save'),
     UPDATE_ENTITY: translate('update'),
   };

@@ -1,5 +1,12 @@
 import { useCallback, useEffect } from 'react';
-import { EyeOutlined, EditOutlined, DeleteOutlined, EllipsisOutlined } from '@ant-design/icons';
+import {
+  EyeOutlined,
+  EditOutlined,
+  DeleteOutlined,
+  EllipsisOutlined,
+  ReloadOutlined,
+  PlusOutlined,
+} from '@ant-design/icons';
 import { Descriptions, Dropdown, Table, Button } from 'antd';
 import { PageHeader } from '@ant-design/pro-layout';
 
@@ -8,7 +15,6 @@ import { crud } from '@/redux/crud/actions';
 import { selectListItems } from '@/redux/crud/selectors';
 import useLanguage from '@/locale/useLanguage';
 
-import { generate as uniqueId } from 'shortid';
 import useResponsiveTable from '@/hooks/useResponsiveTable';
 import { useCrudContext } from '@/context/crud';
 import { useSearchParams } from 'react-router-dom';
@@ -24,7 +30,7 @@ function AddNewItem({ config }) {
   };
   if (ADD_NEW_ENTITY) {
     return (
-      <Button onClick={handelClick} type="primary">
+      <Button onClick={handelClick} type="primary" icon={<PlusOutlined />}>
         {ADD_NEW_ENTITY}
       </Button>
     );
@@ -137,29 +143,31 @@ export default function DataTable({ config, extra = [], searchTable }) {
 
   const dispatch = useDispatch();
 
-  const handelDataTableLoad = useCallback((pagination) => {
-    const options = { page: pagination.current || 1, items: pagination.pageSize || 10 };
-    setSearchParams({ ...Object.fromEntries(searchParams.entries()), ...options });
-  }, []);
-
-  const dispatcher = () => {
-    dispatch(crud.list({ entity }));
-  };
-
+  const handelDataTableLoad = useCallback(
+    (pagination) => {
+      setSearchParams({
+        ...Object.fromEntries(searchParams.entries()),
+        page: pagination.current || 1,
+        items: pagination.pageSize || 20,
+      });
+    },
+    [searchParams, setSearchParams]
+  );
+  const dispatcher = () =>
+    dispatch(
+      crud.list({
+        entity,
+        options: { page: 1, items: 20, ...Object.fromEntries(searchParams.entries()) },
+      })
+    );
   useEffect(() => {
-    const params = Object.fromEntries(searchParams.entries());
-    if (params) {
-      dispatch(crud.list({ entity, options: params }));
-    }
-  }, [searchParams]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    dispatcher();
-    return () => {
-      controller.abort();
-    };
-  }, []);
+    dispatch(
+      crud.list({
+        entity,
+        options: { page: 1, items: 20, ...Object.fromEntries(searchParams.entries()) },
+      })
+    );
+  }, [entity, searchParams, dispatch]);
 
   const { expandedRowData, tableColumns, tableHeader } = useResponsiveTable(
     dataTableColumns,
@@ -174,10 +182,10 @@ export default function DataTable({ config, extra = [], searchTable }) {
           title={DATATABLE_TITLE}
           ghost={false}
           extra={[
-            <Button onClick={handelDataTableLoad} key={`${uniqueId()}`}>
+            <Button onClick={dispatcher} key="refresh" icon={<ReloadOutlined />}>
               {translate('refresh')}
             </Button>,
-            <AddNewItem key={`${uniqueId()}`} config={config} />,
+            <AddNewItem key="add" config={config} />,
           ]}
           style={{
             padding: '20px 0px',
@@ -187,11 +195,10 @@ export default function DataTable({ config, extra = [], searchTable }) {
         </PageHeader>
       </div>
       <Table
-        key={`${uniqueId()}`}
         columns={tableColumns}
         rowKey={(item) => item._id}
         dataSource={dataSource}
-        pagination={pagination}
+        pagination={{ ...pagination, pageSize: Number(pagination.pageSize || 20) }}
         loading={listIsLoading}
         onChange={handelDataTableLoad}
         expandable={

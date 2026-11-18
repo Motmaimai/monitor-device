@@ -1,38 +1,28 @@
-import { Button, Form, message, Upload } from 'antd';
-
-import { UploadOutlined } from '@ant-design/icons';
-
+﻿import { useSelector } from 'react-redux';
+import { FileImageOutlined } from '@ant-design/icons';
+import { Avatar } from 'antd';
+import { selectAppSettings } from '@/redux/settings/selectors';
+import { BASE_URL } from '@/config/serverApiConfig';
+import SettingsImageUpload from '@/components/SettingsWorkspace/ImageUpload';
+import useLanguage from '@/locale/useLanguage';
 export default function AppSettingForm() {
-  const beforeUpload = (file) => {
-    const isJpgOrPng =
-      file.type === 'image/jpeg' || file.type === 'image/png' || file.type === 'image/svg+xml';
-    if (!isJpgOrPng) {
-      message.error('You can only upload JPG/PNG or SVG file!');
-    }
-    const isLt2M = file.size / 1024 / 1024 < 5;
-    if (!isLt2M) {
-      message.error('Image must smaller than 5MB!');
-    }
-    return false;
-  };
+  const t = useLanguage(),
+    settings = useSelector(selectAppSettings);
   return (
     <>
-      <Form.Item
-        name="file"
-        label="Logo File"
-        valuePropName="fileList"
-        getValueFromEvent={(e) => e.fileList}
-      >
-        <Upload
-          action={null}
-          beforeUpload={() => false}
-          listType="picture"
-          accept="image/png, image/jpeg ,image/svg+xml"
-          maxCount={1}
-        >
-          <Button icon={<UploadOutlined />}>Click to Upload</Button>
-        </Upload>
-      </Form.Item>
+      <div className="settings-current-logo">
+        <Avatar
+          shape="square"
+          size={80}
+          src={settings?.company_logo ? BASE_URL + settings.company_logo : undefined}
+          icon={<FileImageOutlined />}
+        />
+        <div>
+          <strong>{t('workspace_current_logo')}</strong>
+          <span className="settings-muted">{t('workspace_logo_hint')}</span>
+        </div>
+      </div>
+      <SettingsImageUpload maxMB={5} svg required />
     </>
   );
 }

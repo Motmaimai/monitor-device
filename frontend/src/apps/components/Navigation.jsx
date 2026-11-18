@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 
 import {
   SettingOutlined,
+  DatabaseOutlined,
   DashboardOutlined,
   TeamOutlined,
   MenuOutlined,
@@ -19,6 +20,7 @@ import {
   ProductOutlined,
   SnippetsOutlined,
   HddOutlined,
+  EnvironmentOutlined,
 } from '@ant-design/icons';
 import { useSelector } from 'react-redux';
 import { selectAuth } from '@/redux/auth/selectors';
@@ -60,9 +62,9 @@ function Sidebar({ collapsible }) {
   const { state: stateApp, appContextAction } = useAppContext();
   const { isNavMenuClose } = stateApp;
   const { navMenu } = appContextAction;
-  const [showLogoApp, setLogoApp] = useState(isNavMenuClose);
+  const [, setLogoApp] = useState(isNavMenuClose);
   const [currentPath, setCurrentPath] = useState(location.pathname);
-  const [companyLogo, setCompanyLogo] = useState(logoIcon);
+  const [companyLogo] = useState(logoIcon);
 
   const translate = useLanguage();
   const navigate = useNavigate();
@@ -73,6 +75,7 @@ function Sidebar({ collapsible }) {
       icon: <ApartmentOutlined />,
       label: <Link to={'/device'}>{translate('device')}</Link>,
     },
+    { key: 'factory-map', icon: <EnvironmentOutlined />, label: <Link to="/factory-map">{translate('factory_map')}</Link> },
     {
       key: 'software-device',
       icon: <WindowsOutlined />,
@@ -101,6 +104,7 @@ function Sidebar({ collapsible }) {
       icon: <ApartmentOutlined />,
       label: <Link to={'/device'}>{translate('device')}</Link>,
     },
+    { key: 'factory-map', icon: <EnvironmentOutlined />, label: <Link to="/factory-map">{translate('factory_map')}</Link> },
     {
       key: 'software-device',
       icon: <WindowsOutlined />,
@@ -153,6 +157,7 @@ function Sidebar({ collapsible }) {
         },
       ],
     },
+    { key: 'backups', icon: <DatabaseOutlined />, label: <Link to='/backups'>{translate('backup_nav')}</Link> },
     {
       key: 'audit-log',
       icon: <SnippetsOutlined />,
@@ -193,7 +198,7 @@ function Sidebar({ collapsible }) {
         <img src={companyLogo} alt="Logo" style={{ maxWidth: '100%', maxHeight: '100%' }} />
       </div>
       <Menu
-        items={current.role === 'tracker' ? trackerItems : adminItems}
+        items={current.role === 'tracker' ? trackerItems : adminItems.filter(item => !['audit-log', 'backups'].includes(item.key) || ['admin', 'staffAdmin'].includes(current.role))}
         selectedKeys={[menuKeyForPath(currentPath)]}
         mode="inline"
         theme={'light'}

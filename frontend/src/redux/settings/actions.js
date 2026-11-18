@@ -65,37 +65,44 @@ export const settingsAction = {
       dispatch({
         type: actionTypes.REQUEST_LOADING,
       });
-      let data = await request.patch({
-        entity: entity + '/updateManySetting',
-        jsonData,
-      });
-
-      if (data.success === true) {
-        dispatch({
-          type: actionTypes.REQUEST_LOADING,
+      try {
+        let data = await request.patch({
+          entity: entity + '/updateManySetting',
+          jsonData,
         });
 
-        let data = await request.listAll({ entity });
-
         if (data.success === true) {
-          const payload = dispatchSettingsData(data.result);
-          window.localStorage.setItem(
-            'settings',
-            JSON.stringify(dispatchSettingsData(data.result))
-          );
           dispatch({
-            type: actionTypes.REQUEST_SUCCESS,
-            payload,
+            type: actionTypes.REQUEST_LOADING,
           });
+
+          let data = await request.listAll({ entity });
+
+          if (data.success === true) {
+            const payload = dispatchSettingsData(data.result);
+            window.localStorage.setItem(
+              'settings',
+              JSON.stringify(dispatchSettingsData(data.result))
+            );
+            dispatch({
+              type: actionTypes.REQUEST_SUCCESS,
+              payload,
+            });
+            return data;
+          } else {
+            dispatch({
+              type: actionTypes.REQUEST_FAILED,
+            });
+          }
         } else {
           dispatch({
             type: actionTypes.REQUEST_FAILED,
           });
         }
-      } else {
-        dispatch({
-          type: actionTypes.REQUEST_FAILED,
-        });
+        return { success: false };
+      } catch {
+        dispatch({ type: actionTypes.REQUEST_FAILED });
+        return { success: false };
       }
     },
   list:
@@ -126,38 +133,45 @@ export const settingsAction = {
         type: actionTypes.REQUEST_LOADING,
       });
 
-      let data = await request.upload({
-        entity: entity,
-        id: settingKey,
-        jsonData,
-      });
-
-      if (data.success === true) {
-        dispatch({
-          type: actionTypes.REQUEST_LOADING,
+      try {
+        let data = await request.upload({
+          entity: entity,
+          id: settingKey,
+          jsonData,
         });
 
-        let data = await request.listAll({ entity });
-
         if (data.success === true) {
-          const payload = dispatchSettingsData(data.result);
-          window.localStorage.setItem(
-            'settings',
-            JSON.stringify(dispatchSettingsData(data.result))
-          );
           dispatch({
-            type: actionTypes.REQUEST_SUCCESS,
-            payload,
+            type: actionTypes.REQUEST_LOADING,
           });
+
+          let data = await request.listAll({ entity });
+
+          if (data.success === true) {
+            const payload = dispatchSettingsData(data.result);
+            window.localStorage.setItem(
+              'settings',
+              JSON.stringify(dispatchSettingsData(data.result))
+            );
+            dispatch({
+              type: actionTypes.REQUEST_SUCCESS,
+              payload,
+            });
+            return data;
+          } else {
+            dispatch({
+              type: actionTypes.REQUEST_FAILED,
+            });
+          }
         } else {
           dispatch({
             type: actionTypes.REQUEST_FAILED,
           });
         }
-      } else {
-        dispatch({
-          type: actionTypes.REQUEST_FAILED,
-        });
+        return { success: false };
+      } catch {
+        dispatch({ type: actionTypes.REQUEST_FAILED });
+        return { success: false };
       }
     },
 };

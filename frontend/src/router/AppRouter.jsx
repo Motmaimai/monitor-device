@@ -33,12 +33,15 @@ const UsbWhileList = lazy(() => import('@/pages/UsbWhileList'));
 const ServiceDevice = lazy(() => import('@/pages/ServiceDevice'));
 const ToolVersion = lazy(() => import('@/pages/ToolVersion'));
 const Factory = lazy(() => import('@/pages/Factory'));
+const FactoryMap = lazy(() => import('@/pages/FactoryMap'));
 const Part = lazy(() => import('@/pages/Part'));
 const Tracking = lazy(() => import('@/pages/Tracking'));
 
 const AuditLog = lazy(() => import('@/pages/AuditLog'));
+const BackupPage = lazy(() => import('@/pages/Backup'));
 
 const trackerRouter = [
+  { path: '/factory-map', element: <FactoryMap /> },
   {
     path: '/login',
     element: <PublicRoute />,
@@ -82,6 +85,7 @@ const trackerRouter = [
 ];
 
 const adminRouter = [
+  { path: '/factory-map', element: <FactoryMap /> },
   {
     path: '/login',
     element: <PublicRoute />,
@@ -187,6 +191,7 @@ const adminRouter = [
     element: <ToolVersion />,
   },
   // AUDIT LOG
+  { path: '/backups', element: <BackupPage /> },
   {
     path: '/audit-log',
     element: <AuditLog />,

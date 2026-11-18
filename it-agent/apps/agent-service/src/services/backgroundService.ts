@@ -126,7 +126,7 @@ const inventoryJob = job('inventory', async () => {
       lastInventoryAt: Date.now(),
     });
 
-    if (res.data.isViolated === true) {
+    if ((res.data.hasNewViolations ?? res.data.isViolated) === true) {
       notifyUser('[Warning] Server báo cáo thiết bị chứa phần mềm vi phạm');
     }
   }

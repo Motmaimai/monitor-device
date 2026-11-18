@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect } from 'react';
 import { Button } from 'antd';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { PageHeader } from '@/components/Monitor';
@@ -22,15 +22,12 @@ export default function HistoryItem({ config, HistoryView }) {
     navigate(-1); // quay lại 1 trang
   };
 
-  useLayoutEffect(() => {
-    dispatch(monitor.read({ entity: config.entity, id }));
-  }, [id]);
-
-  const { result: currentResult, isSuccess, isLoading = true } = useSelector(selectReadItem);
-
   useEffect(() => {
     dispatch(monitor.resetState());
-  }, []);
+    dispatch(monitor.read({ entity, id }));
+  }, [id, entity, dispatch]);
+
+  const { result: currentResult, isSuccess, isLoading = true } = useSelector(selectReadItem);
 
   return (
     <>
@@ -45,7 +42,7 @@ export default function HistoryItem({ config, HistoryView }) {
       />
       <Loading isLoading={isLoading}>
         {isSuccess ? (
-          <HistoryView config={config} selectedItem={currentResult} />
+          <HistoryView key={currentResult._id} config={config} selectedItem={currentResult} />
         ) : (
           <NotFound entity={entity} />
         )}

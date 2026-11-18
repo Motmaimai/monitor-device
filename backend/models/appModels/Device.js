@@ -34,6 +34,8 @@ const deviceSchema = new mongoose.Schema({
     type: Boolean,
     default: false, // false no violation : true violation
   },
+  // Cached explanatory results; the shared evaluator remains authoritative.
+  infringingSoftware: { type: [mongoose.Schema.Types.Mixed], default: [] },
   primaryMac: {
     type: String,
     index: true,
@@ -212,6 +214,7 @@ const deviceSchema = new mongoose.Schema({
   // nên không còn tính là vi phạm. So khớp với SoftwareCheck theo `identify`.
   licensedSoftware: [
     {
+      softwareCheckId: { type: mongoose.Schema.ObjectId, ref: 'SoftwareCheck' },
       identify: {
         type: String,
         trim: true,

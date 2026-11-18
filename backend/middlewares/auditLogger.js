@@ -1,68 +1,45 @@
-const { sanitizeObject } = require('@/helpers');
-
-const getClientIp = (req) => {
-  let ip =
-    req.headers['x-forwarded-for']?.split(',')[0] ||
-    req.headers['x-real-ip'] ||
-    req.socket.remoteAddress;
-
-  // Normalize IPv6-mapped IPv4
-  if (ip && ip.startsWith('::ffff:')) {
-    ip = ip.replace('::ffff:', '');
-  }
-
-  return ip;
-};
-
+﻿const { randomUUID } = require('node:crypto');
+const { eventFor } = require('../utils/auditEvent');
 module.exports = function auditLogger(options = {}) {
   return (req, res, next) => {
-    const startTime = Date.now();
-
-    // Hook sau khi response trả về
-    res.on('finish', () => {
-      const durationMs = Date.now() - startTime;
-
-      const logData = {
-        timestamp: new Date().toISOString(),
-
-        // User info (gắn từ auth middleware trước đó)
-        user: req.admin
-          ? {
-              id: req.admin.id,
-              name: req.admin.name,
-              username: req.admin.username,
-              role: req.admin.role,
-            }
-          : null,
-
-        request: {
-          method: req.method,
-          path: req.originalUrl,
-          ip: getClientIp(req),
-          userAgent: req.headers['user-agent'],
-
-          params: sanitizeObject(req.params),
-          query: sanitizeObject(req.query),
-          body: sanitizeObject(req.body),
-        },
-
-        response: {
-          statusCode: res.statusCode,
-          durationMs,
-        },
-      };
-
-      // 1️⃣ Log ra console (dev)
-      if (options.console !== false) {
-        // console.log('[AUDIT]', JSON.stringify(logData));
+    const start = Date.now();
+    req.auditRequestId = randomUUID();
+    res.setHeader('X-Request-Id', req.auditRequestId);
+    let body,
+      recorded = false;
+    const json = res.json;
+    res.json = function (data) {
+      body = { success: data?.success };
+      if (/\/login$/.test(String(req.path || req.url).split('?')[0]) && data?.success) {
+        const actor = data.result || {};
+        body.result = {
+          _id: actor._id,
+          username: actor.username,
+          name: actor.name,
+          role: actor.role,
+        };
       }
-
-      // 2️⃣ Gửi sang DB / queue / file
-      if (options.onLog) {
-        options.onLog(logData);
-      }
+      return json.call(this, data);
+    };
+    const record = (aborted) => {
+      if (recorded) return;
+      recorded = true;
+      const event = eventFor(req, res, start, body, aborted);
+      if (event && options.onLog)
+        Promise.resolve()
+          .then(() => options.onLog(event))
+          .catch((error) => {
+            console.error(
+              '[AUDIT] Event persistence failed',
+              event.eventId,
+              error.code || error.message
+            );
+          });
+    };
+    res.once('finish', () => record(false));
+    res.once('close', () => {
+      if (!res.writableFinished) record(true);
     });
-
     next();
   };
 };

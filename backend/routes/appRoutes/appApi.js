@@ -3,6 +3,8 @@ const express = require('express');
 const { catchErrors } = require('@/handlers/errorHandlers');
 
 const router = express.Router();
+router.use('/factory-map', require('./factoryMapApi'));
+router.use('/backup', require('./backupApi'));
 
 const { hasPermission } = require('@/middlewares/permission');
 const { singleStorageUpload, setFilePathToBody } = require('@/middlewares/uploadMiddleware');
@@ -15,6 +17,9 @@ const factoryController = require('@/controllers/appControllers/factoryControlle
 const partController = require('@/controllers/appControllers/partController');
 const auditLogController = require('@/controllers/appControllers/auditLogController');
 const usbWhileListController = require('@/controllers/appControllers/usbWhileListController');
+
+// Preview validates and evaluates a sample without saving a rule or touching agents.
+router.route('/software-check/preview').post(hasPermission('read'), catchErrors(softwareCheckController.preview));
 
 // //_________________________________ API for device _____________________
 router.route('/device/create').post(hasPermission('create'), catchErrors(deviceController.create));
@@ -284,7 +289,10 @@ router.route('/part/list').get(hasPermission('read'), catchErrors(partController
 router.route('/part/filter').get(hasPermission('read'), catchErrors(partController.filter));
 router.route('/part/listAll').get(hasPermission('read'), catchErrors(partController.listAll));
 // //_________________________________ API for audit log _____________________
-router.route('/audit-log/list').get(hasPermission('read'), catchErrors(auditLogController.list));
+router.route('/audit-log/list').get(hasPermission('read'), auditLogController.guard, catchErrors(auditLogController.list));
+router.get('/audit-log/health', hasPermission('read'), auditLogController.guard, catchErrors(auditLogController.health));
+router.get('/audit-log/read/:id', hasPermission('read'), auditLogController.guard, catchErrors(auditLogController.read));
+router.post('/audit-log/export', hasPermission('download'), auditLogController.guard, catchErrors(auditLogController.exportCsv));
 // //_________________________________ API for usb while list _____________________
 router.route('/usb-while-list/create').post(hasPermission('create'), catchErrors(usbWhileListController.create));
 router.route('/usb-while-list/read/:id').get(hasPermission('read'), catchErrors(usbWhileListController.read));

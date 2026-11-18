@@ -1,79 +1,84 @@
-import { useProfileContext } from '@/context/profileContext';
-import useOnFetch from '@/hooks/useOnFetch';
-import { request } from '@/request';
-import { Form, Input, Modal } from 'antd';
-import { useEffect } from 'react';
-import useLanguage from '@/locale/useLanguage';
+﻿import { useEffect, useState } from 'react';
+import { Alert, Form, Input, Modal } from 'antd';
 import { useSelector } from 'react-redux';
+import { useProfileContext } from '@/context/profileContext';
+import { request } from '@/request';
 import { selectCurrentAdmin } from '@/redux/auth/selectors';
-
-const PasswordModal = ({ config }) => {
-  const translate = useLanguage();
-  const currentAdmin = useSelector(selectCurrentAdmin);
+import useLanguage from '@/locale/useLanguage';
+export default function PasswordModal() {
+  const t = useLanguage(),
+    user = useSelector(selectCurrentAdmin);
   const { state, profileContextAction } = useProfileContext();
-  const { modal } = profileContextAction;
-  const { passwordModal } = state;
-  const modalTitle = translate('Update Password');
-
-  const [passForm] = Form.useForm();
-
-  const { onFetch, result, isLoading, isSuccess } = useOnFetch();
-
+  const [form] = Form.useForm(),
+    [saving, setSaving] = useState(false),
+    [error, setError] = useState(false);
+  const open = state.passwordModal.isOpen;
   useEffect(() => {
-    if (isSuccess) {
-      passForm.resetFields();
+    if (!open) {
+      form.resetFields();
+      setError(false);
     }
-  }, [isSuccess]);
-
-  const handelSubmit = (fieldsValue) => {
-    const entity = 'admin/password-update/' + currentAdmin._id;
-    const updateFn = () => {
-      return request.patch({ entity, jsonData: fieldsValue });
-    };
-    onFetch(updateFn);
+  }, [open, form]);
+  const submit = async ({ password }) => {
+    setSaving(true);
+    setError(false);
+    try {
+      const result = await request.patch({
+        entity: 'admin/password-update/' + user._id,
+        jsonData: { password },
+      });
+      if (result?.success) {
+        form.resetFields();
+        profileContextAction.modal.close();
+      } else setError(true);
+    } catch {
+      setError(true);
+    } finally {
+      setSaving(false);
+    }
   };
   return (
     <Modal
-      title={modalTitle}
-      open={passwordModal.isOpen}
-      onCancel={modal.close}
-      okText="Update"
-      onOk={() => {
-        passForm.submit();
-        modal.close();
+      className="profile-password-modal"
+      title={t('Update Password')}
+      open={open}
+      onCancel={() => {
+        if (!saving) profileContextAction.modal.close();
       }}
+      onOk={() => form.submit()}
+      confirmLoading={saving}
+      okText={t('update')}
+      cancelText={t('cancel')}
+      maskClosable={!saving}
+      closable={!saving}
+      forceRender
     >
-      <Form form={passForm} layout="vertical" onFinish={handelSubmit}>
+      <Alert
+        showIcon
+        type={error ? 'error' : 'info'}
+        message={t(error ? 'workspace_save_error' : 'workspace_password_hint')}
+      />
+      <Form form={form} layout="vertical" onFinish={submit} disabled={saving} preserve={false}>
         <Form.Item
-          label={translate('New Password')}
+          label={t('New Password')}
           name="password"
-          rules={[
-            {
-              required: true,
-              min: 8,
-            },
-          ]}
+          rules={[{ required: true, min: 8 }]}
           hasFeedback
         >
-          <Input.Password />
+          <Input.Password autoComplete="new-password" />
         </Form.Item>
         <Form.Item
-          label={translate('Confirm Password')}
+          label={t('Confirm Password')}
           name="repassword"
+          dependencies={['password']}
           hasFeedback
           rules={[
-            {
-              required: true,
-            },
+            { required: true },
             ({ getFieldValue }) => ({
-              validator(_, value) {
-                if (!value || getFieldValue('password') === value) {
-                  return Promise.resolve();
-                }
-                return Promise.reject(
-                  new Error('The two passwords that you entered do not match!')
-                );
-              },
+              validator: (_, value) =>
+                !value || getFieldValue('password') === value
+                  ? Promise.resolve()
+                  : Promise.reject(new Error(t('workspace_password_mismatch'))),
             }),
           ]}
         >
@@ -82,6 +87,4 @@ const PasswordModal = ({ config }) => {
       </Form>
     </Modal>
   );
-};
-
-export default PasswordModal;
+}

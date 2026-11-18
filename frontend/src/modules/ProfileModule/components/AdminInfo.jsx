@@ -1,97 +1,71 @@
-import { useProfileContext } from '@/context/profileContext';
-import { generate as uniqueId } from 'shortid';
-import { EditOutlined, LockOutlined, LogoutOutlined } from '@ant-design/icons';
-import { Avatar, Button, Col, Descriptions, Divider, Row } from 'antd';
-import { PageHeader } from '@ant-design/pro-layout';
+﻿import { useProfileContext } from '@/context/profileContext';
+import { EditOutlined, LockOutlined, UserOutlined } from '@ant-design/icons';
+import { Avatar, Button, Space, Tag } from 'antd';
 import { useSelector } from 'react-redux';
-
-import { useNavigate } from 'react-router-dom';
-
 import { selectCurrentAdmin } from '@/redux/auth/selectors';
-
 import useLanguage from '@/locale/useLanguage';
 import { BASE_URL } from '@/config/serverApiConfig';
-
-import { checkImage } from '@/request';
-
-const AdminInfo = ({ config }) => {
-  const translate = useLanguage();
-  const navigate = useNavigate();
+export default function AdminInfo() {
+  const t = useLanguage(),
+    user = useSelector(selectCurrentAdmin);
   const { profileContextAction } = useProfileContext();
-  const { modal, updatePanel } = profileContextAction;
-  const { ENTITY_NAME } = config;
-  const currentAdmin = useSelector(selectCurrentAdmin);
-
-  const srcImgProfile = checkImage(BASE_URL + currentAdmin?.photo)
-    ? BASE_URL + currentAdmin?.photo
-    : undefined;
-
+  const fullname =
+    [user?.name, user?.surname].filter(Boolean).join(' ') || user?.username || t('user');
   return (
-    <>
-      <PageHeader
-        onBack={() => window.history.back()}
-        title={ENTITY_NAME}
-        ghost={false}
-        extra={[
-          <Button
-            key={`${uniqueId()}`}
-            onClick={() => {
-              updatePanel.open();
-            }}
-            type="primary"
-            icon={<EditOutlined />}
-          >
-            {translate('Edit')}
-          </Button>,
-          <Button
-            key={`${uniqueId()}`}
-            icon={<LockOutlined />}
-            onClick={() => {
-              modal.open();
-            }}
-          >
-            {translate('Update Password')}
-          </Button>,
-        ]}
-        style={{
-          padding: '20px 0px',
-        }}
-      ></PageHeader>
-      <Row align="middle">
-        <Col xs={{ span: 24 }} sm={{ span: 7 }} md={{ span: 5 }}>
-          <Avatar
-            className="last left pad5"
-            src={srcImgProfile}
-            size={96}
-            style={{ color: '#f56a00', backgroundColor: '#fde3cf', fontSize: '48px' }}
-            alt={`${currentAdmin?.name}`}
-          >
-            {currentAdmin?.name.charAt(0).toUpperCase()}
-          </Avatar>
-        </Col>
-        <Col xs={{ span: 24 }} sm={{ span: 18 }}>
-          <Descriptions column={1} size="middle">
-            <Descriptions.Item label={translate('first name')}>
-              {currentAdmin?.name}
-            </Descriptions.Item>
-            <Descriptions.Item label={translate('last name')}>
-              {currentAdmin?.surname}
-            </Descriptions.Item>
-            <Descriptions.Item label={translate('email')}>{currentAdmin?.email}</Descriptions.Item>
-            <Descriptions.Item label={translate('role')}>{currentAdmin?.role}</Descriptions.Item>
-          </Descriptions>
-        </Col>
-      </Row>
-      <Divider />
-      <Button
-        key={`${uniqueId()}`}
-        icon={<LogoutOutlined />}
-        className="right"
-        onClick={() => navigate('/logout')}
-      >
-        {translate('Logout')}
-      </Button>
-    </>
+    <section className="settings-panel">
+      <div className="settings-panel-heading">
+        <div>
+          <h2>{t('workspace_personal_information')}</h2>
+          <p>{t('workspace_account_description')}</p>
+        </div>
+        <Button
+          type="primary"
+          icon={<EditOutlined />}
+          onClick={() => profileContextAction.updatePanel.open()}
+        >
+          {t('edit')}
+        </Button>
+      </div>
+      <div className="profile-identity">
+        <Avatar
+          size={88}
+          src={user?.photo ? BASE_URL + user.photo : undefined}
+          icon={!fullname ? <UserOutlined /> : undefined}
+          style={{ background: 'var(--md-info-soft)', color: 'var(--md-primary)', fontSize: 30 }}
+        >
+          {fullname.slice(0, 1).toUpperCase()}
+        </Avatar>
+        <div>
+          <h2>{fullname}</h2>
+          <p>{user?.email || '-'}</p>
+          <Tag color="blue">{user?.role || '-'}</Tag>
+        </div>
+      </div>
+      <div className="settings-panel-body">
+        <div className="profile-fields">
+          {[
+            ['first_name', user?.name],
+            ['last_name', user?.surname],
+            ['email', user?.email],
+            ['username', user?.username],
+          ].map(([label, value]) => (
+            <div className="profile-field" key={label}>
+              <span>{t(label)}</span>
+              <strong>{value || '-'}</strong>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="settings-form-footer">
+        <span className="settings-form-hint">
+          <LockOutlined /> {t('workspace_role_managed')}
+        </span>
+        <Space>
+          <Button icon={<LockOutlined />} onClick={() => profileContextAction.modal.open()}>
+            {t('Update Password')}
+          </Button>
+        </Space>
+      </div>
+    </section>
   );
-};
-export default AdminInfo;
+}

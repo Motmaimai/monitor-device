@@ -14,7 +14,7 @@ export default function AppSettings() {
     ENTITY_NAME: translate('settings'),
     CREATE_ENTITY: translate('save'),
     UPDATE_ENTITY: translate('update'),
-    SETTINGS_TITLE: translate('General Settings'),
+    SETTINGS_TITLE: translate('Company Logo'),
   };
 
   const configPage = {

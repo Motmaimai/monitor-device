@@ -1,0 +1,11 @@
+﻿const express = require('express');
+const controller = require('../../controllers/appControllers/backupController');
+const router = express.Router();
+router.use(controller.guard);
+router.get('/list', controller.list);
+router.get('/schedules', controller.schedules);
+router.patch('/schedules', controller.saveSchedules);
+router.post('/run', controller.run);
+router.post('/restore/:id', controller.restore);
+router.post('/import/:id', controller.importLegacy);
+module.exports = router;
