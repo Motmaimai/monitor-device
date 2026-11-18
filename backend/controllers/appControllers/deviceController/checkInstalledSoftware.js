@@ -1,68 +1,22 @@
 const mongoose = require('mongoose');
 const Device = mongoose.model('Device');
-const SoftwareCheck = mongoose.model('SoftwareCheck');
+const { loadSoftwareChecks, evaluateSoftware } = require('@/utils/softwareHelper');
 
 const checkInstalledSoftware = async (req, res) => {
   try {
-    // 1. Lấy danh sách phần mềm cần kiểm tra
-    const listCheck = await SoftwareCheck.find({ removed: false, isCheck: true });
-    const identifyList = listCheck.map((item) => item.identify);
-    // 2. Truy vấn danh sách device có chứa phần mềm trong identifyList
-    const devices = await Device.aggregate([
-      { $match: { removed: false } },
-
-      // Nổ mảng program
-      { $unwind: '$program' },
-
-      // Kiểm tra appName hoặc DisplayName nằm trong identifyList
-      {
-        $match: {
-          $or: [
-            { 'program.appName': { $in: identifyList } },
-            { 'program.DisplayName': { $in: identifyList } },
-          ],
-        },
-      },
-      // Lấy ip4 & mac của card default
-      {
-        $addFields: {
-          defaultNetwork: {
-            $first: {
-              $filter: {
-                input: '$networkInterfaces',
-                as: 'net',
-                cond: { $eq: ['$$net.default', true] },
-              },
-            },
-          },
-        },
-      },
-      // Gom theo thiết bị
-      {
-        $group: {
-          _id: '$_id',
-          info: { $first: '$info' },
-          ip4: { $first: '$defaultNetwork.ip4' },
-          mac: { $first: '$defaultNetwork.mac' },
-          programs: { $push: '$program' },
-        },
-      },
-    ]);
-
-    return res.status(200).json({
-      success: true,
-      result: devices,
-      message: 'Successfully found all documents : ' + req.params.id,
-    });
+    const checks = await loadSoftwareChecks();
+    const result = [];
+    const cursor = Device.find({ removed: false }).select('program licensedSoftware info networkInterfaces').lean().cursor();
+    for await (const device of cursor) {
+      const programs = (Array.isArray(device.program) ? device.program : []).filter((program) =>
+        evaluateSoftware([program], checks, device.licensedSoftware).hasUnlicensed);
+      if (!programs.length) continue;
+      const network = device.networkInterfaces?.find((n) => n.default);
+      result.push({ _id: device._id, info: device.info, ip4: network?.ip4, mac: network?.mac, programs });
+    }
+    return res.status(200).json({ success: true, result, message: 'Software policy evaluated successfully' });
   } catch (error) {
-    // Server Error
-    return res.status(500).json({
-      success: false,
-      result: null,
-      message: error.message,
-      error: error,
-    });
+    return res.status(500).json({ success: false, message: error.message });
   }
 };
-
 module.exports = checkInstalledSoftware;

@@ -1,151 +1,114 @@
-import { useState, useEffect } from 'react';
-import { useSelector } from 'react-redux';
-import { Link } from 'react-router-dom';
-import { Avatar, Badge, Dropdown, Layout, Switch } from 'antd';
-
-import { SettingOutlined, LogoutOutlined, AppstoreOutlined } from '@ant-design/icons';
-
-import { checkImage } from '@/request';
-
+﻿import { useSelector } from 'react-redux';
+import { Link, useNavigate } from 'react-router-dom';
+import { Avatar, Dropdown, Layout, Switch, Tag, Tooltip } from 'antd';
+import {
+  SettingOutlined,
+  LogoutOutlined,
+  AppstoreOutlined,
+  UserOutlined,
+  SafetyOutlined,
+} from '@ant-design/icons';
 import { selectCurrentAdmin } from '@/redux/auth/selectors';
-
-import { useNavigate } from 'react-router-dom';
-
 import { BASE_URL } from '@/config/serverApiConfig';
-
 import useLanguage from '@/locale/useLanguage';
 import SelectLanguage from '@/components/SelectLanguage';
 import { useAppContext } from '@/context/appContext';
-
+import '@/components/SettingsWorkspace/style.css';
 export default function HeaderContent() {
-  const currentAdmin = useSelector(selectCurrentAdmin);
-  const { appContextAction, state: stateApp } = useAppContext();
-  const { theme } = appContextAction;
-  const { theme: themeState } = stateApp;
-  const { Header } = Layout;
-
-  const translate = useLanguage();
-
-  const [hasPhotoprofile, setHasPhotoprofile] = useState(false);
-
-  const handleSwitchTheme = (checked) => {
-    if (checked) {
-      theme.light();
-    } else {
-      theme.dark();
-    }
-  };
-
-  useEffect(() => {
-    async function fetchData() {
-      const result = await checkImage(BASE_URL + currentAdmin?.photo);
-      setHasPhotoprofile(result);
-    }
-    fetchData();
-    return () => {
-      return false;
-    };
-  }, []);
-
-  const srcImgProfile = hasPhotoprofile ? BASE_URL + currentAdmin?.photo : null;
-
-  const ProfileDropdown = () => {
-    const navigate = useNavigate();
-    return (
-      <div className="profileDropdown" onClick={() => navigate('/profile')}>
-        <Avatar
-          size="large"
-          className="last"
-          src={srcImgProfile}
-          style={{ color: '#f56a00', backgroundColor: !hasPhotoprofile ? '#fde3cf' : '#f9fafc' }}
-        >
-          {currentAdmin?.name.charAt(0).toUpperCase()}
-        </Avatar>
-        <div className="profileDropdownInfo">
-          <p>
-            {currentAdmin?.name} {currentAdmin?.surname}
-          </p>
-          <p>{currentAdmin?.email}</p>
-        </div>
-      </div>
-    );
-  };
-
-  const DropdownMenu = ({ text }) => {
-    return <span style={{}}>{text}</span>;
-  };
-
+  const user = useSelector(selectCurrentAdmin),
+    navigate = useNavigate();
+  const { appContextAction, state } = useAppContext(),
+    t = useLanguage();
+  const photo = user?.photo ? BASE_URL + user.photo : undefined;
+  const fullname =
+    [user?.name, user?.surname].filter(Boolean).join(' ') || user?.username || t('user');
+  const avatar = (
+    <Avatar
+      src={photo}
+      size={36}
+      style={{ background: 'var(--md-info-soft)', color: 'var(--md-primary)' }}
+    >
+      {fullname.slice(0, 1).toUpperCase()}
+    </Avatar>
+  );
   const items = [
     {
-      label: <ProfileDropdown className="headerDropDownMenu" />,
-      key: 'ProfileDropdown',
-    },
-    {
-      type: 'divider',
-    },
-    {
-      icon: <SettingOutlined />,
-      key: 'settingProfile',
+      key: 'identity',
+      disabled: true,
       label: (
-        <Link to={'/profile'}>
-          <DropdownMenu text={translate('profile_settings')} />
-        </Link>
+        <div className="settings-account-summary">
+          {avatar}
+          <div>
+            <strong>{fullname}</strong>
+            <small>{user?.email}</small>
+            <Tag>{user?.role}</Tag>
+          </div>
+        </div>
       ),
     },
+    { type: 'divider' },
     {
+      key: 'profile',
+      icon: <UserOutlined />,
+      label: <Link to="/profile">{t('profile_settings')}</Link>,
+    },
+    {
+      key: 'security',
+      icon: <SafetyOutlined />,
+      label: <Link to="/profile?tab=security">{t('workspace_security')}</Link>,
+    },
+    {
+      key: 'settings',
       icon: <SettingOutlined />,
-      key: 'settingApp',
-      label: <Link to={'/settings'}>{translate('app_settings')}</Link>,
+      label: <Link to="/settings">{t('app_settings')}</Link>,
     },
-
+    { type: 'divider' },
     {
-      type: 'divider',
-    },
-
-    {
-      icon: <LogoutOutlined />,
       key: 'logout',
-      label: <Link to={'/logout'}>{translate('logout')}</Link>,
+      danger: true,
+      icon: <LogoutOutlined />,
+      label: <Link to="/logout">{t('logout')}</Link>,
     },
   ];
   return (
-    <Header className="header-menu">
+    <Layout.Header className="header-menu">
       <div className="header-left">
         <Switch
-          checkedChildren={translate('light')}
-          unCheckedChildren={translate('dark')}
-          defaultChecked={themeState === 'LIGHT'}
-          onChange={handleSwitchTheme}
+          checkedChildren={t('light')}
+          unCheckedChildren={t('dark')}
+          checked={state.theme === 'LIGHT'}
+          onChange={(light) =>
+            light ? appContextAction.theme.light() : appContextAction.theme.dark()
+          }
         />
       </div>
-
       <div className="header-right">
         <SelectLanguage />
-        <Avatar icon={<AppstoreOutlined />} onClick={() => {}} size="large" />
+        <Tooltip title={t('app_settings')}>
+          <button
+            className="settings-avatar-trigger"
+            type="button"
+            aria-label={t('app_settings')}
+            onClick={() => navigate('/settings')}
+          >
+            <Avatar icon={<AppstoreOutlined />} size={36} />
+          </button>
+        </Tooltip>
         <Dropdown
-          menu={{
-            items,
-          }}
+          menu={{ items }}
           trigger={['click']}
           placement="bottomRight"
-          stye={{ width: '280px' }}
+          overlayClassName="settings-account-dropdown"
         >
-          <Badge dot>
-            <Avatar
-              className="last"
-              src={srcImgProfile}
-              style={{
-                color: '#f56a00',
-                backgroundColor: !hasPhotoprofile ? '#fde3cf' : '#f9fafc',
-                float: 'right',
-              }}
-              size="large"
-            >
-              {currentAdmin?.name.charAt(0).toUpperCase()}
-            </Avatar>
-          </Badge>
+          <button
+            className="settings-avatar-trigger"
+            type="button"
+            aria-label={t('profile_settings')}
+          >
+            {avatar}
+          </button>
         </Dropdown>
       </div>
-    </Header>
+    </Layout.Header>
   );
 }

@@ -23,8 +23,7 @@ const erpApiRouter = require('./routes/appRoutes/appApi');
 const publicApiRouter = require('./routes/appRoutes/publicApi');
 const auditLogger = require('./middlewares/auditLogger');
 
-const mongoose = require('mongoose');
-const AuditLog = mongoose.model('AuditLog');
+const auditStore = require('./services/auditStore');
 
 // create our Express app
 const app = express();
@@ -35,16 +34,8 @@ const corsOptions = {
 };
 app.use(cors(corsOptions));
 
-app.use(
-  auditLogger({
-    console: true,
-    onLog: async (log) => {
-      // Ví dụ: lưu DB
-      await AuditLog.create(log);
-      // hoặc push Kafka / RabbitMQ
-    },
-  })
-);
+app.use(auditLogger({ onLog: auditStore.write }));
+auditStore.health();
 
 // Takes the raw requests and turns them into usable properties on req.body
 app.use(

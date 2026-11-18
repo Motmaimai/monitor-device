@@ -71,7 +71,7 @@ export default function ViolationModal() {
     try {
       const res = await request.post({
         entity: `/device/license-software/${deviceId}`,
-        jsonData: { identify: record.identify, appName: record.appName, note: note || '' },
+        jsonData: { identify: record.identify, softwareCheckId: record.softwareCheckId, appName: record.appName, note: note || '' },
       });
       if (res?.success) {
         applyResult(res.result);
@@ -91,7 +91,7 @@ export default function ViolationModal() {
     try {
       const res = await request.post({
         entity: `/device/unlicense-software/${deviceId}`,
-        jsonData: { identify: record.identify },
+        jsonData: { identify: record.identify, softwareCheckId: record.softwareCheckId },
       });
       if (res?.success) {
         applyResult(res.result);
@@ -121,6 +121,23 @@ export default function ViolationModal() {
       dataIndex: 'identify',
       key: 'identify',
       render: (v) => <Text type="secondary">{v}</Text>,
+    },
+    {
+      title: 'Bằng chứng nhận diện',
+      key: 'match',
+      render: (_, record) => record.match ? (
+        <Tooltip title={<div>
+          <div>{record.match.evidence?.rawName}</div>
+          <div>{record.match.evidence?.publisher}</div>
+          <div>{record.match.evidence?.identifier}</div>
+          <div>{record.match.evidence?.version}</div>
+          <div>Độ tin cậy theo quy tắc; không phải xác suất hoặc chứng nhận bản quyền.</div>
+        </div>}>
+          <Tag color={record.match.confidence === 'HIGH' ? 'blue' : 'gold'}>
+            {(record.match.matchedBy || []).join(' + ')}
+          </Tag>
+        </Tooltip>
+      ) : '—',
     },
     {
       title: translate('level_violation'),

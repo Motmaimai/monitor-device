@@ -1,5 +1,3 @@
-import React from 'react';
-
 import useLanguage from '@/locale/useLanguage';
 import CrudModule from '@/modules/CrudModule/CrudModule';
 import SoftwareCheckForm from '@/forms/SoftwareCheckForm';
@@ -60,6 +58,16 @@ export default function SoftwareCheck() {
         });
         return text;
       },
+    },
+    {
+      title: 'Điều kiện nhận diện',
+      key: 'evidenceRules',
+      render: (_, record) => <div>
+        {['publishers', 'identifiers', 'productUrls'].map((field) => record[field]?.length ? (
+          <div key={field}>{field}: {record[field].map((v) => v.tag).join(', ')}</div>
+        ) : null)}
+        {(record.versionMin || record.versionMax) && <div>Version: {record.versionMin || '*'} – {record.versionMax || '*'}</div>}
+      </div>,
     },
     {
       title: translate('note'),

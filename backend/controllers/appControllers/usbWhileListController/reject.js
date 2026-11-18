@@ -41,7 +41,7 @@ const reject = async (req, res) => {
       });
     }
 
-    await logUsbAudit({ admin, action: 'reject', usb: updated, reason });
+    await logUsbAudit({ req, admin, action: 'reject', usb: updated, reason });
 
     return res.status(200).json({ success: true, result: updated, message: 'USB access request rejected.' });
   } catch (error) {

@@ -1,7 +1,6 @@
 const {
   loadSoftwareChecks,
-  computeDeviceViolations,
-  annotateViolations,
+  evaluateSoftware,
 } = require('@/utils/softwareHelper');
 
 /**
@@ -15,10 +14,7 @@ const {
  */
 async function getAnnotatedViolations(device) {
   const softwareChecks = await loadSoftwareChecks();
-  const raw = computeDeviceViolations(device.program, softwareChecks);
-  const violations = annotateViolations(raw, device.licensedSoftware || []);
-  const hasUnlicensed = violations.some((v) => !v.isLicensed);
-  return { violations, hasUnlicensed };
+  return evaluateSoftware(device.program, softwareChecks, device.licensedSoftware);
 }
 
 module.exports = { getAnnotatedViolations };

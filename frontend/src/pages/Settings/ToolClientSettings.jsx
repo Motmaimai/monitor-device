@@ -14,7 +14,7 @@ export default function ToolClientSettings() {
     ENTITY_NAME: translate('settings'),
     CREATE_ENTITY: translate('save'),
     UPDATE_ENTITY: translate('update'),
-    SETTINGS_TITLE: translate('Money Format Settings'),
+    SETTINGS_TITLE: translate('Client Settings'),
   };
 
   const configPage = {

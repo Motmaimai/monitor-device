@@ -43,8 +43,9 @@ const softwareDevice = async (req, res) => {
           factory: '$factoryInfo.name',
           part: '$partInfo.name',
           partId: '$partInfo._id',
-          appPublisher: '$program.Publisher',
-          appVersion: '$program.appVersion',
+          appPublisher: { $ifNull: ['$program.Publisher', '$program.appPublisher'] },
+          appVersion: { $ifNull: ['$program.DisplayVersion', '$program.appVersion'] },
+          program: '$program',
           rawName: { $ifNull: ['$program.DisplayName', '$program.appName'] },
           appIdentifier: '$program.appIdentifier',
         },
@@ -54,7 +55,9 @@ const softwareDevice = async (req, res) => {
     const rawPrograms = await Model.aggregate(pipeline).exec();
 
     // Bước 2: lọc các ứng dụng mặc định của windows
-    const features = rawPrograms.filter((app) => {
+    const softwareChecks = await loadSoftwareChecks();
+    const features = rawPrograms.map((app) => ({ ...app, matched: matchSoftware(app.program, softwareChecks) })).filter((app) => {
+      if (app.matched) return true;
       const name = app.rawName?.toLowerCase() || '';
       const publisher = app.appPublisher?.toLowerCase() || '';
 
@@ -72,7 +75,7 @@ const softwareDevice = async (req, res) => {
       const canonicalName = normalizeAppName(rawName);
       const hash_key = crypto
         .createHash('sha256')
-        .update(canonicalName + rawName)
+        .update(JSON.stringify([canonicalName, item.appPublisher, item.appVersion, item.appIdentifier, item.matched?._id]))
         .digest('hex');
       if (!hash_key) continue;
 
@@ -80,6 +83,7 @@ const softwareDevice = async (req, res) => {
         uniqueApps.set(hash_key, {
           name: canonicalName,
           rawName: item.rawName,
+          matched: item.matched,
           publisher: item.appPublisher,
           version: item.appVersion,
           identifiers: new Set(),
@@ -103,11 +107,9 @@ const softwareDevice = async (req, res) => {
       }
     }
 
-    const softwareChecks = await loadSoftwareChecks();
-
     // Chuyển Set → Array, Map → Array
     const result = Array.from(uniqueApps.values()).map((app) => {
-      const matched = matchSoftware(app.name, softwareChecks);
+      const matched = app.matched;
 
       return {
         name: app.name,
@@ -122,6 +124,7 @@ const softwareDevice = async (req, res) => {
               softwareCheckId: matched._id,
               identify: matched.identify,
               levelViolation: matched.levelViolation,
+              match: matched.match,
             }
           : null,
       };

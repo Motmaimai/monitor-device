@@ -44,7 +44,7 @@ const reportEnforcement = async (req, res) => {
 
     // Only failures are audited, to avoid flooding the log with routine APPLIED reports.
     if (state === 'ENFORCEMENT_FAILED') {
-      await logUsbAudit({ action: 'enforcement_failed', usb: updated, reason: error });
+      await logUsbAudit({ req, action: 'enforcement_failed', usb: updated, reason: error });
     }
 
     return res.status(200).json({ success: true, result: { usbId, state } });

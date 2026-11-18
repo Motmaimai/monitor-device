@@ -37,6 +37,13 @@ const updatePassword = async (req, res) => {
         message: 'No document found by this id: ' + req.params.id,
       });
     }
+    req.auditContext = {
+      action: 'admin.password-change',
+      category: 'security',
+      resource: { type: 'Admin', id: String(result._id), label: result.username },
+      summary: 'Changed account password',
+      metadata: { credentialMaterial: 'omitted' },
+    };
     return res.status(200).json({
       success: true,
       result: {

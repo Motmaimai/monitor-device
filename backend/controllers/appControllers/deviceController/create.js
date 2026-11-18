@@ -3,7 +3,6 @@ const axios = require('axios');
 const ObjectID = require('mongodb').ObjectId;
 
 const Device = mongoose.model('Device');
-const SoftwareCheck = mongoose.model('SoftwareCheck');
 const DeviceHistory = mongoose.model('DeviceHistory');
 const { classifyIdentity, buildDeviceQuery } = require('./deviceIdentity');
 
@@ -29,69 +28,13 @@ const notifyViolation = (ip4, software) => {
 
 /* -------------------- Violation Check -------------------- */
 
-const normalizeName = (name = '') => {
-  return name
-    .toLowerCase()
-    .replace(/\(.*?\)/g, '') 
-    .replace(/[^\w\s]/g, ' ') 
-    .replace(/\s+/g, ' ')
-    .trim();
-};
-
-const includeApp = (rule, app) => {
-  if (rule && app) if (rule.includes(app) || app.includes(rule)) return true;
-  return false;
-};
-
-const getViolationApps = async (ip4, programs, softwareChecks) => {
-  const installedApps = programs.map((p) => ({
-    raw: p.DisplayName || p.appName || p.appIdentifier || '',
-    name: normalizeName(p.DisplayName || p.appName || p.appIdentifier || ''),
-  }));
-
-  const rules = softwareChecks.map((s) => ({
-    identify: s.identify,
-    levelViolation: s.levelViolation,
-    note: s.note,
-    name: normalizeName(s.identify),
-    keywords: (s.keywords || []).map((k) => normalizeName(k.tag)),
-  }));
-
-  const detected = [];
-
-  for (const app of installedApps) {
-    for (const rule of rules) {
-      const isMatched =
-        includeApp(rule.name, app.name) ||
-        rule.keywords.some((k) => includeApp(k, app.name));
-
-      if (isMatched) {
-        // Tránh push trùng lặp một phần mềm bị phát hiện nhiều lần
-        const isExisted = detected.some((d) => d.identify === rule.identify);
-        if (!isExisted) {
-          detected.push({
-            identify: rule.identify,
-            levelViolation: rule.levelViolation,
-            note: rule.note,
-            detectedName: app.raw,
-          });
-        }
-        break;
-      }
-    }
+const { loadSoftwareChecks, evaluateSoftware, newUnlicensedViolations, isProgramInventory } = require('@/utils/softwareHelper');
+const getViolationApps = async (ip4, programs, softwareChecks, licenses = [], previous = []) => {
+  const { violations, hasUnlicensed } = evaluateSoftware(programs, softwareChecks, licenses);
+  for (const v of newUnlicensedViolations(violations, previous)) {
+    if (ip4) notifyViolation(ip4, v.detectedName);
   }
-
-  // Gửi hook cảnh báo tới các IP vi phạm nếu phát hiện phần mềm cấm
-  if (detected.length > 0 && ip4) {
-    detected.forEach((v) => {
-      notifyViolation(ip4, v.identify);
-    });
-  }
-
-  return {
-    softwareInfringement: detected.length > 0,
-    infringingSoftware: detected, // Lưu trực tiếp mảng này vào Device luôn cho tiện
-  };
+  return { softwareInfringement: hasUnlicensed, infringingSoftware: violations };
 };
 
 /* -------------------- Save Device + History -------------------- */
@@ -171,12 +114,13 @@ const createReviewRecord = async (body) => {
 
 const createW10 = async (req, res) => {
   try {
-    const softwareChecks = await SoftwareCheck.find({
-      removed: false,
-      isCheck: true,
-    });
+    const softwareChecks = await loadSoftwareChecks();
 
     const body = { ...req.body, isOnline: true };
+    delete body.licensedSoftware;
+    if (body.program !== undefined && !isProgramInventory(body.program)) {
+      return res.status(400).json({ success: false, message: 'program must be an array' });
+    }
 
     const deviceId = body.info?.device;
     delete body.info?.device;
@@ -203,7 +147,8 @@ const createW10 = async (req, res) => {
       identity,
     });
 
-    const violationResult = await getViolationApps(ip4, program, softwareChecks);
+    const existingDevice = deviceQuery ? await Device.findOne(deviceQuery).select('licensedSoftware infringingSoftware').lean() : null;
+    const violationResult = await getViolationApps(ip4, program, softwareChecks, existingDevice?.licensedSoftware || [], existingDevice?.infringingSoftware || []);
 
     body.softwareInfringement = violationResult.softwareInfringement;
     body.infringingSoftware = violationResult.infringingSoftware;

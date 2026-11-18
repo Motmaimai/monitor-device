@@ -1,31 +1,24 @@
-import useLanguage from '@/locale/useLanguage';
+﻿import useLanguage from '@/locale/useLanguage';
 import { Form, Input } from 'antd';
-
 export default function ClientToolSettingForm() {
-  const translate = useLanguage();
+  const t = useLanguage();
   return (
     <>
       <Form.Item
-        label={translate('client-password')}
+        label={t('client-password')}
         name="client_password"
-        rules={[
-          {
-            required: true,
-          },
-        ]}
+        rules={[{ required: true }]}
+        extra={t('workspace_client_password_hint')}
       >
-        <Input autoComplete="off" />
+        <Input.Password autoComplete="new-password" />
       </Form.Item>
       <Form.Item
-        label={translate('password-device')}
+        label={t('password-device')}
         name="password_device"
-        rules={[
-          {
-            required: true,
-          },
-        ]}
+        rules={[{ required: true }]}
+        extra={t('workspace_device_password_hint')}
       >
-        <Input autoComplete="off" />
+        <Input.Password autoComplete="new-password" />
       </Form.Item>
     </>
   );

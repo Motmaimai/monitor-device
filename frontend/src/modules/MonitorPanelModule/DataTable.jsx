@@ -6,9 +6,6 @@ import {
   RedoOutlined,
   EllipsisOutlined,
   FileExcelOutlined,
-  SettingOutlined,
-  ArrowDownOutlined,
-  ScheduleOutlined,
   CloseCircleOutlined,
   DashboardOutlined,
   HistoryOutlined,
@@ -118,13 +115,6 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
     navigate(`/${entity}/history/${record._id}`);
   };
 
-  // block-* / unblock-* policy toggles; reload so the menu shows the new state.
-  const handlePolicy = (action, record) => {
-    request.post({ entity: `${entity}/${action}/${record._id}` }).then((result) => {
-      if (result?.success) load();
-    });
-  };
-
   const handleSoftwareViolations = (record) => {
     request.get({ entity: `/device/software-violations/${record._id}` }).then((result) => {
       if (result?.success) {
@@ -139,30 +129,20 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
     });
   };
 
-  const getRowActions = (record) => [
+  const handlePolicy = (action, record) => {
+    request.post({ entity: `${entity}/${action}/${record._id}` }).then((result) => {
+      if (result?.success) load();
+    });
+  };
+
+  const getRowActions = () => [
     { label: translate('monitor'), key: 'monitor', icon: <DashboardOutlined /> },
     { label: translate('history'), key: 'history', icon: <HistoryOutlined /> },
     { label: translate('edit'), key: 'edit', icon: <EditOutlined /> },
     { label: translate('software_violations'), key: 'software-violations', icon: <CloseCircleOutlined /> },
-    ...extra.filter((item) => !['history', 'monitor', 'edit'].includes(item.key)),
-    { type: 'divider' },
-    {
-      label: record.options?.blockInstall ? translate('unblock-install') : translate('block-install'),
-      key: record.options?.blockInstall ? 'unblock-install' : 'block-install',
-      icon: <ArrowDownOutlined />,
-    },
-    {
-      label: record.options?.blockSetting ? translate('unblock-setting') : translate('block-setting'),
-      key: record.options?.blockSetting ? 'unblock-setting' : 'block-setting',
-      icon: <SettingOutlined />,
-    },
-    {
-      label: record.options?.blockTaskManager
-        ? translate('unblock-task-manager')
-        : translate('block-task-manager'),
-      key: record.options?.blockTaskManager ? 'unblock-task-manager' : 'block-task-manager',
-      icon: <ScheduleOutlined />,
-    },
+    ...extra.filter((item) => !['history', 'monitor', 'edit',
+      'block-install', 'unblock-install', 'block-setting', 'unblock-setting',
+      'block-task-manager', 'unblock-task-manager'].includes(item.key)),
   ];
 
   const onRowAction = (key, record) => {
@@ -180,7 +160,11 @@ export default function DataTable({ config, extra = [], headerAction = [], searc
         handleSoftwareViolations(record);
         break;
       default:
-        if (/^(un)?block-/.test(key)) handlePolicy(key, record);
+        if (/^(un)?block-/.test(key) && ![
+          'block-install', 'unblock-install', 'block-setting', 'unblock-setting',
+          'block-task-manager', 'unblock-task-manager',
+        ].includes(key)) handlePolicy(key, record);
+        break;
     }
   };
 

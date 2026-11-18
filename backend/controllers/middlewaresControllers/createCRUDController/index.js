@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { listCatalog } = require('../../../utils/catalogQuery');
 
 const create = require('./create');
 const read = require('./read');
@@ -34,7 +35,7 @@ const createCRUDController = (modelName) => {
     return removeList(Model, req, res);
   };
   crudMethods.list = async (req, res) => {
-    return paginatedList(Model, req, res);
+    return ['Part', 'Factory', 'ToolVersion', 'SoftwareCheck'].includes(modelName) ? listCatalog(Model, req, res) : paginatedList(Model, req, res);
   };
   crudMethods.listAll = async (req, res) => {
     return listAll(Model, req, res);

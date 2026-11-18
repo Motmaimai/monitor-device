@@ -1,3 +1,4 @@
+const { snapshot, changes } = require('../../../utils/auditEvent');
 const mongoose = require('mongoose');
 const Admin = mongoose.model('Admin');
 
@@ -40,6 +41,13 @@ const create = async (req, res) => {
         message: "document couldn't save correctly",
       });
     }
+    req.auditContext = {
+      action: 'admin.create',
+      category: 'security',
+      resource: { type: 'Admin', id: String(result._id), label: result.username },
+      summary: 'Created administrator account',
+      changes: changes(null, snapshot('Admin', result)),
+    };
     return res.status(200).send({
       success: true,
       result: {

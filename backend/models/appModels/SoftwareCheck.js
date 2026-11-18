@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { normalizeUrl, compareVersions } = require('../../utils/softwareMatcher');
 mongoose.Promise = global.Promise;
 
 const softwareCheckSchema = new mongoose.Schema({
@@ -25,6 +26,19 @@ const softwareCheckSchema = new mongoose.Schema({
     type: String,
     required: false,
   },
+  // OR within one field, AND across configured fields. Legacy rules remain valid.
+  publishers: [{ tag: { type: String, trim: true, maxlength: 256 } }],
+  identifiers: [{ tag: { type: String, trim: true, maxlength: 512 } }],
+  productUrls: [{ tag: { type: String, trim: true, maxlength: 2048,
+    validate: { validator: (v) => !v || Boolean(normalizeUrl(v)), message: 'Invalid HTTP(S) product URL' } } }],
+  versionMin: { type: String, trim: true, default: '', validate: {
+    validator: (v) => !v || compareVersions(v, v) === 0,
+    message: 'Invalid numeric version',
+  } },
+  versionMax: { type: String, trim: true, default: '', validate: {
+    validator: (v) => !v || compareVersions(v, v) === 0,
+    message: 'Invalid numeric version',
+  } },
   keywords: [
     {
       tag: {

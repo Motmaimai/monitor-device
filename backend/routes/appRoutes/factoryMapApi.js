@@ -1,0 +1,11 @@
+const express = require('express');
+const { hasPermission } = require('../../middlewares/permission');
+const controller = require('../../controllers/appControllers/factoryMapController');
+const router = express.Router();
+router.get('/catalog', hasPermission('read'), controller.catalog);
+router.get('/reference', hasPermission('read'), controller.reference);
+router.get('/list', hasPermission('read'), controller.list);
+router.post('/create', hasPermission('create'), controller.create);
+router.get('/read/:id', hasPermission('read'), controller.read);
+router.patch('/save/:id', hasPermission('update'), controller.save);
+module.exports = router;

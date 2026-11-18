@@ -47,7 +47,7 @@ const revoke = async (req, res) => {
       });
     }
 
-    await logUsbAudit({ admin, action: 'revoke', usb: updated, reason });
+    await logUsbAudit({ req, admin, action: 'revoke', usb: updated, reason });
 
     return res.status(200).json({
       success: true,

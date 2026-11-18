@@ -1,9 +1,4 @@
-// import { generate as uniqueId } from 'shortid';
-// import { SyncOutlined } from '@ant-design/icons';
-import { Divider } from 'antd';
-import { PageHeader } from '@ant-design/pro-layout';
-import UpdateSettingForm from './UpdateSettingForm';
-
+﻿import UpdateSettingForm from './UpdateSettingForm';
 export default function UpdateSettingModule({
   config,
   children,
@@ -11,21 +6,12 @@ export default function UpdateSettingModule({
   uploadSettingKey = null,
 }) {
   return (
-    <>
-      <PageHeader
-        title={config.SETTINGS_TITLE}
-        ghost={false}
-        // extra={[
-        //   <Button key={`${uniqueId()}`} type="primary" disabled icon={<SyncOutlined />}>
-        //     Update
-        //   </Button>,
-        // ]}
-        style={{
-          padding: '20px 0px',
-        }}
-      ></PageHeader>
-
-      <Divider></Divider>
+    <section className="settings-panel">
+      <div className="settings-panel-heading">
+        <div>
+          <h2>{config.SETTINGS_TITLE}</h2>
+        </div>
+      </div>
       <UpdateSettingForm
         config={config}
         withUpload={withUpload}
@@ -33,6 +19,6 @@ export default function UpdateSettingModule({
       >
         {children}
       </UpdateSettingForm>
-    </>
+    </section>
   );
 }

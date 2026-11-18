@@ -1,40 +1,66 @@
-import { SettingOutlined, FileImageOutlined, MergeCellsOutlined } from '@ant-design/icons';
-
-import TabsContent from '@/components/TabsContent/TabsContent';
-
-import CompanyLogoSettings from './CompanyLogoSettings';
+﻿import {
+  SettingOutlined,
+  FileImageOutlined,
+  DesktopOutlined,
+  CalendarOutlined,
+  UserOutlined,
+} from '@ant-design/icons';
+import { Link, useSearchParams } from 'react-router-dom';
+import SettingsWorkspace from '@/components/SettingsWorkspace';
 import GeneralSettings from './GeneralSettings';
-
-import useLanguage from '@/locale/useLanguage';
+import CompanyLogoSettings from './CompanyLogoSettings';
 import ToolClientSettings from './ToolClientSettings';
 import CronSettings from './CronSetting';
-
+import useLanguage from '@/locale/useLanguage';
 export default function Settings() {
-  const translate = useLanguage();
-  const content = [
+  const t = useLanguage();
+  const [params, setParams] = useSearchParams();
+  const sections = [
     {
-      label: translate('General Settings'),
+      key: 'general',
+      label: t('General Settings'),
+      description: t('workspace_general_description'),
       icon: <SettingOutlined />,
-      children: <GeneralSettings />,
+      content: <GeneralSettings />,
     },
     {
-      label: translate('Company Logo'),
+      key: 'branding',
+      label: t('Company Logo'),
+      description: t('workspace_logo_description'),
       icon: <FileImageOutlined />,
-      children: <CompanyLogoSettings />,
+      content: <CompanyLogoSettings />,
     },
     {
-      label: translate('Client Settings'),
-      icon: <MergeCellsOutlined />,
-      children: <ToolClientSettings />,
+      key: 'client',
+      label: t('Client Settings'),
+      description: t('workspace_client_description'),
+      icon: <DesktopOutlined />,
+      content: <ToolClientSettings />,
     },
     {
-      label: translate('Cron Settings'),
-      icon: <MergeCellsOutlined />,
-      children: <CronSettings />,
+      key: 'backup',
+      label: t('workspace_backup_label'),
+      description: t('workspace_backup_description'),
+      icon: <CalendarOutlined />,
+      content: <CronSettings />,
     },
   ];
-
-  const pageTitle = translate('Settings');
-
-  return <TabsContent content={content} pageTitle={pageTitle} />;
+  const active = sections.find((section) => section.key === params.get('tab')) || sections[0];
+  return (
+    <SettingsWorkspace
+      title={t('app_settings')}
+      subtitle={t('workspace_settings_subtitle')}
+      icon={<SettingOutlined />}
+      sections={sections}
+      active={active.key}
+      onChange={(tab) => setParams({ tab })}
+      footer={
+        <Link to="/profile">
+          <UserOutlined /> {t('profile_settings')}
+        </Link>
+      }
+    >
+      <div key={active.key}>{active.content}</div>
+    </SettingsWorkspace>
+  );
 }

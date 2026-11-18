@@ -60,24 +60,21 @@ export const logout = () => async (dispatch) => {
 
 export const updateProfile =
   ({ entity, id, jsonData }) =>
-  async (dispatch) => {
-    dispatch({
-      type: actionTypes.REQUEST_LOADING,
-      payload: null,
-    });
-
-    let data = await request.updateAndUpload({ entity, id, jsonData });
-
-    if (data.success === true) {
-      window.localStorage.setItem('auth', JSON.stringify(data.result));
-      dispatch({
-        type: actionTypes.REQUEST_SUCCESS,
-        payload: data.result,
-      });
-    } else {
-      dispatch({
-        type: actionTypes.REQUEST_FAILED,
-        payload: null,
-      });
+  async (dispatch, getState) => {
+    dispatch({ type: actionTypes.REQUEST_LOADING, payload: null });
+    try {
+      const data = await request.updateAndUpload({ entity, id, jsonData });
+      if (data?.success === true) {
+        const current = { ...getState().auth.current, ...data.result };
+        const auth = { current, isLoggedIn: true, isLoading: false, isSuccess: true };
+        window.localStorage.setItem('auth', JSON.stringify(auth));
+        dispatch({ type: actionTypes.REQUEST_SUCCESS, payload: current });
+        return data;
+      }
+      dispatch({ type: actionTypes.REQUEST_FAILED, payload: null });
+      return data || { success: false };
+    } catch (error) {
+      dispatch({ type: actionTypes.REQUEST_FAILED, payload: null });
+      throw error;
     }
   };

@@ -34,6 +34,7 @@ const start = async (req, res) => {
   try {
     const response = await axios.post(`${base}/hook/cmd/start`, { cmd, cwd, timeout }, { timeout: 10_000 });
     const commandId = response.data?.result?.commandId;
+    req.auditContext = { action: 'device.command-start', category: 'security', resource: { type: 'Device', id: String(device._id), label: device.osInfo?.hostname }, summary: 'Agent accepted a remote command', metadata: { commandId, evidence: 'Agent start acknowledgement only; command text and output omitted' } };
     return res.status(200).json({
       success: true,
       result: { commandId, deviceId: String(device._id), state: 'running' },
