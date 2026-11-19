@@ -28,6 +28,7 @@ exports.generatePdf = async (
         model: result,
         moment: moment,
         utils,
+        ...(modelName.toLowerCase() === 'device' ? { report: require('../../../utils/deviceReport').buildDeviceReport(result) } : {}),
       });
 
       await pdf

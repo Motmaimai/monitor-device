@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Progress } from 'antd'
 import { DownloadOutlined, ExportOutlined, ReloadOutlined } from '@ant-design/icons'
 import type { UpdateStatus } from '@shared/ipc'
@@ -6,13 +6,25 @@ import { sysapi, updater } from '../../lib/api'
 
 export default function UpdateBanner(): React.JSX.Element | null {
   const [status, setStatus] = useState<UpdateStatus | null>(null)
+  const initialStatus = useRef<Promise<UpdateStatus> | null>(null)
+  const receivedEvent = useRef(false)
 
   useEffect(() => {
-    updater
-      .getStatus()
-      .then(setStatus)
+    let active = true
+    initialStatus.current ??= updater.getStatus()
+    initialStatus.current
+      .then((value) => {
+        if (active && !receivedEvent.current) setStatus(value)
+      })
       .catch(() => {})
-    return updater.onStatus(setStatus)
+    const off = updater.onStatus((value) => {
+      receivedEvent.current = true
+      if (active) setStatus(value)
+    })
+    return () => {
+      active = false
+      off()
+    }
   }, [])
 
   if (!status) return null
@@ -26,8 +38,8 @@ export default function UpdateBanner(): React.JSX.Element | null {
         type="error"
         showIcon
         closable
-        message="Update check failed"
-        description={status.error ?? 'Unknown error while checking for updates.'}
+        message="Không kiểm tra được bản cập nhật"
+        description={status.error ?? 'Có lỗi khi kiểm tra bản cập nhật.'}
       />
     )
   }
@@ -43,8 +55,8 @@ export default function UpdateBanner(): React.JSX.Element | null {
         showIcon
         closable
         icon={<DownloadOutlined />}
-        message={`Update ${label} is available`}
-        description="Automatic install is not supported on this platform. Download the new version from the releases page."
+        message={`Có bản cập nhật ${label}`}
+        description="Nền tảng này chưa hỗ trợ cài đặt tự động. Tải phiên bản mới từ trang phát hành."
         action={
           <Button
             size="small"
@@ -54,7 +66,7 @@ export default function UpdateBanner(): React.JSX.Element | null {
               sysapi.openExternal(status.releaseUrl).catch(() => {})
             }}
           >
-            Open Releases
+            Mở trang phát hành
           </Button>
         }
       />
@@ -68,7 +80,7 @@ export default function UpdateBanner(): React.JSX.Element | null {
         type="info"
         showIcon
         icon={<DownloadOutlined />}
-        message={`Downloading update ${label}`}
+        message={`Đang tải bản cập nhật ${label}`}
         description={<Progress percent={status.percent} size="small" status="active" />}
       />
     )
@@ -80,8 +92,8 @@ export default function UpdateBanner(): React.JSX.Element | null {
         className="update-banner"
         type="success"
         showIcon
-        message={`Update ${label} is ready to install`}
-        description="Restart ITTracking Tool to apply the latest version."
+        message={`Bản cập nhật ${label} đã sẵn sàng`}
+        description="Khởi động lại IT Tracking Tool để áp dụng phiên bản mới."
         action={
           <Button
             size="small"
@@ -89,7 +101,7 @@ export default function UpdateBanner(): React.JSX.Element | null {
             icon={<ReloadOutlined />}
             onClick={() => updater.installNow()}
           >
-            Restart & Install
+            Khởi động lại và cài đặt
           </Button>
         }
       />

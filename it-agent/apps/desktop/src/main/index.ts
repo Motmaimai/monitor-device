@@ -47,8 +47,8 @@ import path from 'path';
 const APP_ID = 'com.electron.syspeek'
 const SPLASH_FALLBACK_MS = 15000
 // Compact monitoring window, parked at the bottom-right of the work area.
-const WIN_W = 340
-const WIN_H = 600
+const WIN_W = 400
+const WIN_H = 660
 const WIN_MARGIN = 12
 // Upper bound for text the renderer may put on the clipboard ("Copy info").
 const CLIPBOARD_MAX = 64 * 1024
@@ -293,8 +293,8 @@ function createMainWindow(): void {
     height: bounds.height,
     x: bounds.x,
     y: bounds.y,
-    minWidth: 300,
-    minHeight: 420,
+    minWidth: Math.min(320, bounds.width),
+    minHeight: Math.min(420, bounds.height),
     // Small portrait tool window: movable and minimizable, but never maximized or
     // fullscreen (so it cannot take over the screen).
     maximizable: false,
@@ -302,7 +302,7 @@ function createMainWindow(): void {
     show: false,
     backgroundColor: '#0b1220',
     autoHideMenuBar: true,
-    title: `ITTracking Tool ${app.getVersion()}`,
+    title: `IT Tracking Tool ${app.getVersion()}`,
     icon: iconAsset,
     webPreferences: {
       preload: resolvePreload(),

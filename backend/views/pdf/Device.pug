@@ -1,243 +1,91 @@
 doctype html
-html
+html(lang="vi")
   head
     meta(charset="utf-8")
-    title model Asset Report
+    title= 'Hồ sơ thiết bị - ' + report.hostname
     style.
-      body {
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 12px;
-        color: #1f1f1f;
-      }
-
-      /* ===== HEADER ===== */
-      .header {
-        border-bottom: 3px solid #1890ff;
-        padding-bottom: 10px;
-        margin-bottom: 20px;
-      }
-      .header-table {
-        width: 100%;
-        border-collapse: collapse;
-      }
-      .header-left {
-        font-size: 18px;
-        font-weight: bold;
-        color: #1890ff;
-      }
-      .header-right {
-        text-align: right;
-        font-size: 11px;
-        color: #555;
-      }
-
-      /* ===== SECTION ===== */
-      .section {
-        margin-bottom: 24px;
-      }
-      .section-title {
-        font-size: 14px;
-        font-weight: bold;
-        color: #1890ff;
-        border-left: 4px solid #1890ff;
-        padding-left: 8px;
-        margin-bottom: 8px;
-      }
-
-      /* ===== TABLE ===== */
-      table {
-        width: 100%;
-        border-collapse: collapse;
-      }
-      th, td {
-        border: 1px solid #e0e0e0;
-        padding: 6px 8px;
-        vertical-align: top;
-      }
-      th {
-        background: #fafafa;
-        width: 30%;
-        font-weight: normal;
-        color: #555;
-      }
-
-      /* ===== BADGE ===== */
-      .badge {
-        padding: 2px 8px;
-        border-radius: 10px;
-        font-size: 11px;
-        color: #fff;
-        display: inline-block;
-      }
-      .online { background: #52c41a; }
-      .offline { background: #ff4d4f; }
-
-      /* ===== LIST TABLE ===== */
-      .list th {
-        background: #f0f5ff;
-        color: #1f1f1f;
-        font-weight: bold;
-      }
-
-      /* ===== FOOTER ===== */
-      .footer {
-        margin-top: 40px;
-        font-size: 10px;
-        color: #888;
-        text-align: center;
-        border-top: 1px solid #e0e0e0;
-        padding-top: 8px;
-      }
-
-      .page-break {
-        page-break-before: always;
-      }
-
+      * { box-sizing: border-box; }
+      body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10px; line-height: 1.5; color: #243349; margin: 0; }
+      .masthead { border-top: 5px solid #173553; border-bottom: 1px solid #cbd5e1; padding: 14px 0; margin-bottom: 18px; }
+      .eyebrow { color: #52677e; font-size: 9px; letter-spacing: 2px; font-weight: bold; }
+      h1 { font-size: 25px; line-height: 1.2; margin: 7px 0; color: #173553; }
+      .meta { color: #64748b; font-size: 9px; }
+      .hero { padding: 15px; background: #eef4f8; border-left: 4px solid #167d9a; margin-bottom: 16px; }
+      .hostname { font-size: 19px; font-weight: bold; color: #173553; word-wrap: break-word; }
+      .badge { display: inline-block; font-size: 9px; padding: 2px 7px; background: #e2e8f0; color: #475569; margin-top: 7px; }
+      .online { background: #e2f3eb; color: #176243; }
+      .warning { background: #fff0df; color: #965317; margin-left: 6px; }
+      .metrics { table-layout: fixed; margin-bottom: 18px; }
+      .metrics td { background: #f8fafc; padding: 10px; border: 1px solid #dce4ec; }
+      .metric-value { font-size: 17px; font-weight: bold; color: #173553; }
+      .section { margin: 0 0 16px; page-break-inside: avoid; }
+      h2 { font-size: 12px; color: #173553; border-bottom: 2px solid #b8cbd9; padding-bottom: 6px; margin: 18px 0 7px; page-break-after: avoid; }
+      table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+      thead { display: table-header-group; }
+      tr { page-break-inside: avoid; }
+      th, td { padding: 6px 7px; vertical-align: top; text-align: left; border-bottom: 1px solid #e2e8f0; word-wrap: break-word; overflow-wrap: anywhere; }
+      th { background: #eaf0f5; color: #334d65; font-weight: bold; font-size: 9px; }
+      tbody tr:nth-child(even) td { background: #f8fafc; }
+      .fields th { width: 32%; background: #f3f6f9; }
+      .fields td { width: 68%; }
+      .empty { padding: 8px; color: #718096; border: 1px solid #e2e8f0; font-style: italic; }
+      .note { padding: 10px 12px; border: 1px solid #dce4ec; color: #52677e; font-size: 9px; margin: 14px 0; }
+      .count { float: right; font-size: 9px; font-weight: normal; color: #64748b; }
+      .software th:first-child { width: 6%; }
+      .software th:nth-child(2) { width: 40%; }
+      .software th:nth-child(3) { width: 14%; }
+      .software th:nth-child(4) { width: 24%; }
+      .software th:nth-child(5) { width: 16%; }
   body
-    // ===== HEADER =====
-    .header
-      table.header-table
-        tr
-          td.header-left
-            | ITTracking TOOL
-            br
-            span(style="font-size:12px;color:#555") Device Asset Report
-          td.header-right
-            | Generated at:
-            br
-            | #{new Date().toLocaleString()}
-            br
-            | DEVICE ID: #{model._id}
-
-    // ===== GENERAL =====
-    .section
-      .section-title General Information
-      table
-        tr
-          th Hostname
-          td #{model.osInfo ? model.osInfo.hostname : ''}
-        tr
-          th IP Address
-          td #{utils.getDefaultIp4(model.networkInterfaces)}
-        tr
-          th MAC Address
-          td #{model.primaryMac || ''}
-        tr
-          th Status
-          td
-            span.badge(class=model.isOnline ? 'online' : 'offline')
-              | #{model.isOnline ? 'ONLINE' : 'OFFLINE'}
-        tr
-          th Operating System
-          td #{model.osInfo ? model.osInfo.distro : ''}
-
-    // ===== USER / ASSIGNMENT =====
-    .section
-      .section-title User & Assignment Information
-      table
-        tr
-          th User Name
-          td #{model.info ? model.info.username : ''}
-        tr
-          th Department
-          td #{model.info && model.info.part ? model.info.part.name || model.info.part : ''}
-        tr
-          th Factory / Location
-          td #{model.info && model.info.factory ? model.info.factory.name || model.info.factory : ''}
-        tr
-          th Agent Version
-          td #{model.info ? model.info.version : ''}
-        tr
-          th Management Server
-          td #{model.info ? model.info.server : ''}
-
-    // ===== HARDWARE =====
-    .section
-      .section-title Hardware Information
-      table
-        tr
-          th Manufacturer
-          td #{model.system ? model.system.manufacturer : ''}
-        tr
-          th Model
-          td #{model.system ? model.system.model : ''}
-        tr
-          th Serial Number
-          td #{model.system ? model.system.serial : ''}
-
-    // ===== CPU / MEMORY =====
-    .section
-      .section-title CPU & Memory
-      table
-        tr
-          th CPU
-          td #{model.cpu ? model.cpu.brand : ''}
-        tr
-          th Cores / Threads
-          td #{model.cpu ? model.cpu.physicalCores + ' / ' + model.cpu.cores : ''}
-        tr
-          th Total RAM
-          td #{utils.bytesToGB(model.mem ? model.mem.total : 0)}
-        tr
-          th Used RAM
-          td #{utils.bytesToGB(model.mem ? model.mem.used : 0)}
-
-    // ===== DISK =====
-    .section
-      .section-title Disk Information
-      table.list
-        tr
-          th #
-          th Name
-          th Type
-          th Size
-        if model.diskLayout && model.diskLayout.length
-          each disk, index in model.diskLayout
-            tr
-              td #{index + 1}
-              td #{disk.name}
-              td #{disk.type}
-              td #{utils.bytesToGB(disk.size)}
-        else
-          tr
-            td(colspan="4") No disk information
-
-    .page-break
-
-    // ===== SOFTWARE =====
-    .section
-      .section-title Installed Software
-      table.list
-        tr
-          th #
-          th Name
-          th Version
-          th Publisher
-        if model.program && model.program.length
-          each app, index in model.program.slice(0, 30)
-            tr
-              td #{index + 1}
-              td #{app.DisplayName || ''}
-              td #{app.DisplayVersion || ''}
-              td #{app.Publisher || ''}
-        else
-          tr
-            td(colspan="4") No software information
-
-    // ===== LICENSE =====
-    .section
-      .section-title License & Compliance
-      table
-        tr
-          th Windows Edition
-          td #{model.windowsKey ? model.windowsKey.name : ''}
-        tr
-          th License Channel
-          td #{model.windowsKey ? model.windowsKey.productkeychannel : ''}
-        tr
-          th License Status
-          td #{model.windowsKey ? model.windowsKey.licensestatus : ''}
-
-    // ===== FOOTER =====
-    .footer
-      | ITTracking TOOL – Internal IT Asset Report
+    .masthead
+      .eyebrow IT TRACKING / DEVICE INVENTORY
+      h1 HỒ SƠ THIẾT BỊ
+      .meta= 'Xuất lúc ' + report.generatedAt + ' (UTC+7)'
+    .hero
+      .hostname= report.hostname
+      .meta= 'DEVICE ID: ' + report.id
+      span.badge(class=report.online ? 'online' : '')= report.online ? 'ONLINE' : 'OFFLINE'
+      if report.violationCount
+        span.badge.warning= report.violationCount + ' phần mềm cần xác minh'
+    table.metrics
+      tr
+        td
+          .meta BỘ NHỚ RAM
+          .metric-value= report.ram
+        td
+          .meta PHẦN MỀM ĐÃ CÀI
+          .metric-value= report.softwareCount
+        td
+          .meta CẦN XÁC MINH
+          .metric-value= report.violationCount
+    .note
+      | Bản ghi cập nhật: #{report.inventoryAt} (UTC+7). Báo cáo sử dụng inventory đã lưu; thời gian cập nhật bản ghi có thể thay đổi bởi heartbeat hoặc thao tác quản trị. Mức sử dụng tài nguyên phản ánh lần thu thập, không phải phép đo trực tiếp lúc xuất PDF. Kết quả blacklist cần đối chiếu giấy phép. Product key và thông tin xác thực không được đưa vào báo cáo.
+    each section, index in report.sections
+      if section.entries
+        .section
+          h2= (index + 1 < 10 ? '0' : '') + (index + 1) + ' / ' + section.title
+          table.fields
+            tbody
+              each entry in section.entries
+                tr
+                  th= entry[0]
+                  td= entry[1]
+      else
+        each batch, batchIndex in section.batches
+          .section
+            h2
+              = (index + 1 < 10 ? '0' : '') + (index + 1) + ' / ' + section.title + (batchIndex ? ' (tiếp theo)' : '')
+              span.count= section.rows.length + ' mục' + (section.batches.length > 1 ? ' | Phần ' + (batchIndex + 1) + '/' + section.batches.length : '')
+            if batch.length
+              table(class=section.title === 'Phần mềm đã cài đặt' ? 'software' : '')
+                thead
+                  tr
+                    each header in section.headers
+                      th= header
+                tbody
+                  each row in batch
+                    tr
+                      each cell in row
+                        td= cell
+            else
+              .empty Không có dữ liệu trong inventory đã lưu.

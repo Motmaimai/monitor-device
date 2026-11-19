@@ -294,5 +294,24 @@ deviceSchema.index({ 'uuid.hardware': 1 }, { name: 'idx_device_uuid_hardware' })
 deviceSchema.index({ 'uuid.os': 1 }, { name: 'idx_device_uuid_os' });
 deviceSchema.index({ primaryMac: 1 }, { name: 'idx_device_primary_mac' });
 
+const softwareMailFields = ['program', 'licensedSoftware', 'infringingSoftware', 'softwareInfringement', 'removed'];
+deviceSchema.pre('save', function (next) {
+  this.$locals.softwareMailChanged = this.isNew || softwareMailFields.some(field => this.isModified(field));
+  next();
+});
+deviceSchema.post('save', function (document) {
+  if (document.$locals.softwareMailChanged) require('../../services/softwareAlertEmail').enqueue(document._id);
+});
+for (const operation of ['findOneAndUpdate', 'updateOne']) {
+  deviceSchema.post(operation, function (result) {
+    if (!result || result.matchedCount === 0) return;
+    const update = this.getUpdate() || {};
+    const fields = [...Object.keys(update), ...Object.keys(update.$set || {}), ...Object.keys(update.$unset || {})];
+    if (fields.some(field => softwareMailFields.some(name => field === name || field.startsWith(name + '.')))) {
+      const id = this.getFilter()._id || result?._id;
+      if (id && (typeof id !== 'object' || typeof id.toHexString === 'function')) require('../../services/softwareAlertEmail').enqueue(id);
+    }
+  });
+}
 deviceSchema.plugin(require('mongoose-autopopulate'));
 module.exports = mongoose.model('Device', deviceSchema);

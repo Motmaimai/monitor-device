@@ -29,10 +29,15 @@ export default tseslint.config(
   {
     // Release tooling. Plain Node ES modules run with `node`, never bundled and
     // never part of the packaged app.
-    files: ['scripts/**/*.mjs'],
+    files: ['scripts/**/*.mjs', 'scripts/**/*.cjs'],
     languageOptions: {
       globals: { ...globals.node }
     }
+  },
+  {
+    // Electron sandboxed preloads require CommonJS; this fixture never ships.
+    files: ['scripts/agent-panel-fixture.cjs'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' }
   },
   {
     rules: {

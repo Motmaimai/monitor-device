@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ConfigProvider, App as AntApp, theme } from 'antd'
 import type { AppSettings } from '@shared/ipc'
 import { sysapi } from './lib/api'
 import AgentPanel from './Components/AgentPanel/AgentPanel'
 import UpdateBanner from './Components/Updates/UpdateBanner'
-import UsbPrompt from './Components/Usb/UsbPrompt'
+import UsbPrompt from './Components/USB/UsbPrompt'
 
 /**
  * Compact portrait shell. No live telemetry, no polling: AgentPanel loads its data
@@ -12,17 +12,20 @@ import UsbPrompt from './Components/Usb/UsbPrompt'
  */
 export default function App(): React.JSX.Element {
   const [settings, setSettings] = useState<AppSettings | null>(null)
+  const initialSettings = useRef<Promise<AppSettings> | null>(null)
 
   // One-shot settings read for the theme, plus react to changes made elsewhere.
   useEffect(() => {
     let mounted = true
-    sysapi
-      .getSettings()
+    initialSettings.current ??= sysapi.getSettings()
+    initialSettings.current
       .then((s) => {
         if (mounted) setSettings(s)
       })
       .catch(() => {})
-    const off = sysapi.onSettingsChange((s) => setSettings(s))
+    const off = sysapi.onSettingsChange((s) => {
+      if (mounted) setSettings(s)
+    })
     return () => {
       mounted = false
       off()
@@ -42,9 +45,17 @@ export default function App(): React.JSX.Element {
         borderRadius: 6,
         // Compact monitoring window: smaller base text and controls.
         fontSize: 12,
-        controlHeight: 28,
+        controlHeight: 30,
+        colorBgBase: isDark ? '#0b1220' : '#f1f5f9',
+        colorBgContainer: isDark ? '#111827' : '#ffffff',
+        colorBorder: isDark ? '#273449' : '#cbd5e1',
+        colorText: isDark ? '#f8fafc' : '#0f172a',
+        colorTextSecondary: isDark ? '#94a3b8' : '#475569',
+        colorSuccess: '#22c55e',
+        colorWarning: '#f59e0b',
+        colorError: '#ef4444',
         controlHeightSM: 24,
-        fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+        fontFamily: "'Segoe UI', sans-serif"
       }
     }),
     [isDark, settings?.accentColor]
