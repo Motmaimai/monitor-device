@@ -1,589 +1,548 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Card, Form, Select, Input, Button, Tag, Typography, Space, Tooltip, message } from 'antd'
+import { Alert, App, Button, Dropdown, Form, Input, Select, Tag, Tooltip } from 'antd'
 import {
-  ReloadOutlined,
   CloudUploadOutlined,
   CloudDownloadOutlined,
   SyncOutlined,
-  CheckCircleFilled,
-  CloseCircleFilled,
-  ExclamationCircleFilled,
-  IdcardOutlined,
+  CopyOutlined,
+  MoreOutlined,
+  ReloadOutlined,
   SafetyCertificateOutlined,
-  CopyOutlined
+  CheckCircleFilled,
+  ExclamationCircleFilled,
+  CloseCircleFilled
 } from '@ant-design/icons'
-import type { StaticInfo, AgentOverview, AgentOption, UpdateStatus } from '@shared/ipc'
-import { sysapi, agent, updater } from '../../lib/api'
+import type { StaticInfo, AgentOverview, AgentOption, AgentRegistration } from '@shared/ipc'
+import { agent, sysapi, updater } from '../../lib/api'
+import { readHardware, readMeta, readOptions, readOverview } from './panel-data'
+import { operationGate } from './panel-requests'
+import {
+  defaultNic,
+  windowsLabel,
+  connectionOf,
+  fmtTime,
+  buildCheckup,
+  LEVEL_MARK
+} from './panel-model'
+import type { CheckupResult } from './panel-model'
 import './agent-panel.css'
 
-const { Text } = Typography
-
-/* ------------------------------- data helpers ------------------------------ */
-
-function defaultNic(si: StaticInfo | null): { ip4?: string; mac?: string } {
-  const nics = si?.networkInterfaces ?? []
-  const nic =
-    nics.find((n) => n.default && n.ip4) || nics.find((n) => n.ip4 && !n.internal) || nics[0]
-  return { ip4: nic?.ip4, mac: nic?.mac }
-}
-
-function windowsLabel(si: StaticInfo | null): string {
-  const os = si?.osInfo
-  if (!os) return '—'
-  const parts = [os.distro, os.release && os.release !== os.distro ? os.release : '', os.arch]
-    .map((p) => (p || '').toString().trim())
-    .filter(Boolean)
-  const build = os.build ? ` (build ${os.build})` : ''
-  return (parts.join(' ') || '—') + build
-}
-
-interface Conn {
-  ok: boolean
-  color: string
+type Operation = 'refresh' | 'save' | 'sync' | 'recover' | 'check'
+type OptionSets = { factories: AgentOption[]; parts: AgentOption[] }
+type Feedback = { type: 'success' | 'error' | 'warning' | 'info'; text: string }
+function Field({
+  label,
+  value,
+  copy = false,
+  mono = false
+}: {
   label: string
-  detail?: string
-}
-function connectionOf(ov: AgentOverview | null): Conn {
-  if (!ov) return { ok: false, color: 'default', label: 'Đang kiểm tra…' }
-  if (ov.api.ok) {
-    const connected = ov.eventsConnected
-    return {
-      ok: true,
-      color: connected ? 'green' : 'gold',
-      label: connected ? 'Đã kết nối' : 'Agent sẵn sàng',
-      detail: ov.api.data.backend?.server || undefined
+  value?: string | null
+  copy?: boolean
+  mono?: boolean
+}): React.JSX.Element {
+  const { message } = App.useApp()
+  const copyValue = async (): Promise<void> => {
+    if (!value) return
+    try {
+      if (!(await sysapi.copyText(value))) throw Error('Clipboard unavailable')
+      void message.success(`Đã sao chép ${label.toLowerCase()}.`)
+    } catch {
+      void message.error('Không sao chép được thông tin. Vui lòng thử lại.')
     }
   }
-  if (ov.service === 'not_installed') return { ok: false, color: 'red', label: 'Chưa cài agent' }
-  if (ov.service === 'stopped') return { ok: false, color: 'red', label: 'Agent đang dừng' }
-  return { ok: false, color: 'red', label: 'Mất kết nối', detail: ov.api.error.message }
-}
-
-function fmtTime(iso?: string | null): string | null {
-  if (!iso) return null
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('vi-VN')
-}
-
-type CheckLevel = 'ok' | 'warn' | 'fail'
-interface CheckItem {
-  label: string
-  level: CheckLevel
-  detail: string
-}
-interface CheckupResult {
-  at: string
-  items: CheckItem[]
-}
-
-const SERVICE_LABEL: Record<string, string> = {
-  running: 'Đang chạy',
-  stopped: 'Đang dừng',
-  start_pending: 'Đang khởi động',
-  stop_pending: 'Đang dừng lại',
-  paused: 'Tạm dừng',
-  not_installed: 'Chưa cài đặt',
-  unsupported: 'Không hỗ trợ',
-  unknown: 'Không xác định'
-}
-
-function updateCheck(st: UpdateStatus | null): CheckItem {
-  const label = 'Cập nhật'
-  if (!st) return { label, level: 'warn', detail: 'Không lấy được trạng thái' }
-  switch (st.state) {
-    case 'not-available':
-      return { label, level: 'ok', detail: 'Đang dùng bản mới nhất' }
-    case 'available':
-    case 'downloading':
-      return { label, level: 'warn', detail: `Có bản mới v${st.version ?? '?'} (đang tải)` }
-    case 'downloaded':
-      return { label, level: 'warn', detail: `Bản v${st.version ?? '?'} sẵn sàng cài đặt` }
-    case 'error':
-      return { label, level: 'fail', detail: st.error || 'Lỗi kiểm tra cập nhật' }
-    default:
-      return { label, level: 'warn', detail: st.state === 'checking' ? 'Đang kiểm tra…' : 'Chưa kiểm tra' }
-  }
-}
-
-/** Builds the checkup list from data already loaded; no extra requests. */
-function buildCheckup(ov: AgentOverview, upd: UpdateStatus | null): CheckupResult {
-  const items: CheckItem[] = []
-  items.push({
-    label: 'Dịch vụ agent',
-    level: ov.service === 'running' || ov.service === 'unsupported' ? 'ok' : 'fail',
-    detail: SERVICE_LABEL[ov.service] ?? ov.service
-  })
-  if (ov.api.ok) {
-    const d = ov.api.data
-    items.push({ label: 'Agent API', level: 'ok', detail: `Phản hồi (v${d.agentVersion})` })
-    items.push({
-      label: 'Kênh sự kiện',
-      level: ov.eventsConnected ? 'ok' : 'warn',
-      detail: ov.eventsConnected ? 'Đã kết nối' : 'Chưa kết nối'
-    })
-    items.push({
-      label: 'Đăng ký máy',
-      level: d.device.registered ? 'ok' : 'warn',
-      detail: d.device.registered ? 'Đã đăng ký' : 'Chưa đăng ký'
-    })
-    const b = d.backend
-    const errNewer =
-      !!b.lastErrorAt && (!b.lastSuccessAt || new Date(b.lastErrorAt) > new Date(b.lastSuccessAt))
-    items.push({
-      label: 'Máy chủ',
-      level: !b.server ? 'fail' : errNewer ? 'fail' : b.lastSuccessAt ? 'ok' : 'warn',
-      detail: errNewer
-        ? b.lastError || 'Lỗi kết nối'
-        : b.lastSuccessAt
-          ? `OK lúc ${fmtTime(b.lastSuccessAt)}`
-          : b.server
-            ? 'Chưa liên lạc thành công'
-            : 'Chưa cấu hình'
-    })
-  } else {
-    items.push({ label: 'Agent API', level: 'fail', detail: ov.api.error.message })
-  }
-  items.push(updateCheck(upd))
-  return { at: new Date().toISOString(), items }
-}
-
-const LEVEL_MARK: Record<CheckLevel, string> = { ok: 'OK', warn: 'CẢNH BÁO', fail: 'LỖI' }
-
-/* ------------------------------ presentational ----------------------------- */
-
-function Field({ label, value, mono }: { label: string; value?: string | null; mono?: boolean }): React.JSX.Element {
   return (
     <div className="ap-field">
       <span className="ap-field__label">{label}</span>
-      <span className={`ap-field__value${mono ? ' ap-field__value--mono' : ''}`} title={value || undefined}>
-        {value || '—'}
-      </span>
+      <Tooltip title={value || undefined} trigger={['hover', 'focus']}>
+        <span
+          tabIndex={value ? 0 : undefined}
+          className={`ap-field__value${mono ? ' ap-field__value--mono' : ''}`}
+          title={value || undefined}
+        >
+          {value || '—'}
+        </span>
+      </Tooltip>
+      {copy && (
+        <Tooltip title={`Sao chép ${label.toLowerCase()}`}>
+          <Button
+            size="small"
+            type="text"
+            icon={<CopyOutlined />}
+            disabled={!value}
+            aria-label={`Sao chép ${label.toLowerCase()}`}
+            onClick={() => void copyValue()}
+          />
+        </Tooltip>
+      )}
     </div>
   )
 }
-
-function LevelIcon({ level }: { level: CheckLevel }): React.JSX.Element {
-  if (level === 'ok') return <CheckCircleFilled className="ap-check__icon ap-check__icon--ok" />
-  if (level === 'warn') return <ExclamationCircleFilled className="ap-check__icon ap-check__icon--warn" />
-  return <CloseCircleFilled className="ap-check__icon ap-check__icon--fail" />
-}
-
-/* --------------------------------- panel ----------------------------------- */
-
 export default function AgentPanel(): React.JSX.Element {
-  const [form] = Form.useForm()
+  const [form] = Form.useForm<AgentRegistration>()
   const [staticInfo, setStaticInfo] = useState<StaticInfo | null>(null)
   const [overview, setOverview] = useState<AgentOverview | null>(null)
-  const [factories, setFactories] = useState<AgentOption[]>([])
-  const [parts, setParts] = useState<AgentOption[]>([])
-
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [syncing, setSyncing] = useState(false)
-  const [recovering, setRecovering] = useState(false)
-  const [checking, setChecking] = useState(false)
+  const [factories, setFactories] = useState<AgentOption[]>([]),
+    [parts, setParts] = useState<AgentOption[]>([])
+  const [version, setVersion] = useState(''),
+    [loading, setLoading] = useState(true)
+  const [operation, setOperation] = useState<Operation | null>(null),
+    [feedback, setFeedback] = useState<Feedback | null>(null)
   const [checkup, setCheckup] = useState<CheckupResult | null>(null)
-  const [appVersion, setAppVersion] = useState<string | null>(null)
+  const mounted = useRef(false),
+    prefilled = useRef(false),
+    gate = useRef(operationGate())
+  const notified = useRef(false)
 
-  const prefilled = useRef(false)
-  const inFlight = useRef<Promise<void> | null>(null)
-
-  const prefillFromOverview = useCallback(
-    (ov: AgentOverview): void => {
-      if (prefilled.current || !ov.api.ok || form.isFieldsTouched()) return
-      prefilled.current = true
-      const reg = ov.api.data.registration
-      form.setFieldsValue({
-        username: reg.username ?? undefined,
-        factory: reg.factory ?? undefined,
-        part: reg.part ?? undefined
-      })
+  const applyOverview = useCallback(
+    (next: AgentOverview): void => {
+      if (!mounted.current) return
+      setOverview(next)
+      if (!prefilled.current && next.api.ok && !form.isFieldsTouched()) {
+        prefilled.current = true
+        const reg = next.api.data.registration
+        form.setFieldsValue({
+          username: reg.username ?? undefined,
+          factory: reg.factory ?? undefined,
+          part: reg.part ?? undefined
+        })
+      }
     },
     [form]
   )
-
-  const loadOptions = useCallback(async (): Promise<{ ok: boolean; message?: string }> => {
-    const [resFactory, resPart] = await Promise.all([agent.listFactories(), agent.listParts()])
-    if (!resFactory.ok) return { ok: false, message: resFactory.error.message }
-    if (!resPart.ok) return { ok: false, message: resPart.error.message }
-    setFactories(resFactory.data)
-    setParts(resPart.data)
-    // Clear a selected value only if it no longer exists after a sync.
-    if (!resFactory.data.some((f) => f._id === form.getFieldValue('factory'))) form.setFieldValue('factory', undefined)
-    if (!resPart.data.some((p) => p._id === form.getFieldValue('part'))) form.setFieldValue('part', undefined)
-    return { ok: true }
-  }, [form])
-
-  // One-shot load of everything the panel shows. Concurrent calls are de-duplicated,
-  // so Refresh + an agent event cannot fan out into several inventory reads.
-  const loadAll = useCallback(async (): Promise<void> => {
-    if (inFlight.current) return inFlight.current
-    const run = (async () => {
-      const [si, ov] = await Promise.all([sysapi.getStatic(), agent.getOverview()])
-      setStaticInfo(si)
-      setOverview(ov)
-      prefillFromOverview(ov)
-      const opts = await loadOptions()
-      if (!opts.ok) message.warning(`Không tải được danh sách nhà máy/bộ phận: ${opts.message}`)
-    })()
-    inFlight.current = run.finally(() => {
-      inFlight.current = null
-    })
-    return inFlight.current
-  }, [loadOptions, prefillFromOverview])
-
-  // Lightweight: only the agent status/connection (no inventory). Used for agent events.
   const refreshOverview = useCallback(async (): Promise<void> => {
-    const ov = await agent.getOverview()
-    setOverview(ov)
-    prefillFromOverview(ov)
-  }, [prefillFromOverview])
-
-  // Mount: load once. Event-driven: re-read the status when the agent connects/changes.
-  // No polling timers. All subscriptions are cleaned up on unmount.
-  useEffect(() => {
-    let mounted = true
-    sysapi
-      .getMeta()
-      .then((m) => {
-        if (mounted) setAppVersion(m.appVersion)
+    applyOverview(await readOverview())
+  }, [applyOverview])
+  const loadOptions = useCallback(async (): Promise<OptionSets> => {
+    const [factory, part] = await readOptions()
+    if (!factory.ok) throw Error(factory.error.message)
+    if (!part.ok) throw Error(part.error.message)
+    if (mounted.current) {
+      setFactories(factory.data)
+      setParts(part.data)
+    }
+    return { factories: factory.data, parts: part.data }
+  }, [])
+  const validateSelections = useCallback(
+    (options: OptionSets): void => {
+      if (!mounted.current) return
+      // Preserve the original stale-option rule, but only after the entire read
+      // succeeds. A failed sync must not erase either field in the user's draft.
+      for (const [field, list] of [
+        ['factory', options.factories],
+        ['part', options.parts]
+      ] as const) {
+        const value = form.getFieldValue(field)
+        if (value && !list.some((item) => item._id === value)) form.setFieldValue(field, undefined)
+      }
+    },
+    [form]
+  )
+  const loadAll = useCallback(async (): Promise<void> => {
+    const results = await Promise.allSettled([
+      readHardware().then((value) => {
+        if (mounted.current) setStaticInfo(value)
+      }),
+      refreshOverview(),
+      loadOptions(),
+      readMeta().then((value) => {
+        if (mounted.current) setVersion(value.appVersion)
       })
-      .catch(() => {})
-    loadAll().finally(() => {
-      if (mounted) setLoading(false)
-      sysapi.notifyLoaded()
-    })
+    ])
+    const failed = results.find((result) => result.status === 'rejected')
+    if (failed?.status === 'rejected') throw failed.reason
+    const options = results[2]
+    if (options.status === 'fulfilled' && options.value) validateSelections(options.value)
+  }, [refreshOverview, loadOptions, validateSelections])
+
+  useEffect(() => {
+    mounted.current = true
+    const report = (error: unknown): void => {
+      if (active && mounted.current)
+        setFeedback({
+          type: 'error',
+          text:
+            error instanceof Error ? error.message : 'Không tải được thông tin. Vui lòng làm mới.'
+        })
+    }
+    // Hidden-window events are collapsed into one status read on reveal. No UI timers.
+    let reading = false,
+      dirty = false,
+      active = true
+    const updateStatus = async (): Promise<void> => {
+      if (document.hidden) return
+      dirty = true
+      if (reading) return
+      reading = true
+      try {
+        while (dirty && active && mounted.current && !document.hidden) {
+          dirty = false
+          await refreshOverview()
+        }
+      } catch (error) {
+        report(error)
+      } finally {
+        reading = false
+      }
+    }
+    void loadAll()
+      .catch(report)
+      .finally(() => {
+        if (active && mounted.current) {
+          setLoading(false)
+          if (!notified.current) {
+            notified.current = true
+            sysapi.notifyLoaded()
+          }
+        }
+      })
     const off = agent.onChanged(() => {
-      void refreshOverview()
+      void updateStatus()
     })
+    const onVisibility = (): void => {
+      if (!document.hidden) {
+        void updateStatus()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
     return () => {
-      mounted = false
+      active = false
+      mounted.current = false
       off()
+      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [loadAll, refreshOverview])
 
-  const onRefresh = useCallback(async (): Promise<void> => {
-    setRefreshing(true)
+  const run = async (name: Operation, task: () => Promise<void>): Promise<void> => {
+    if (!gate.current.enter()) return
+    setOperation(name)
+    setFeedback(null)
     try {
-      await loadAll()
+      await task()
+    } catch (error) {
+      if (mounted.current)
+        setFeedback({
+          type: 'error',
+          text: error instanceof Error ? error.message : 'Thao tác thất bại. Vui lòng thử lại.'
+        })
     } finally {
-      setRefreshing(false)
+      gate.current.leave()
+      if (mounted.current) setOperation(null)
     }
-  }, [loadAll])
-
-  // Register (submit the user info to the server via the agent). Payload/validation unchanged.
-  const handleSubmit = useCallback(
-    async (values: { username: string; factory?: string; part?: string }): Promise<void> => {
-      if (submitting) return
-      setSubmitting(true)
-      try {
-        const result = await agent.register(values)
-        if (result.ok) {
-          message.success('Đã đẩy thông tin thiết bị lên hệ thống thành công!')
-          await refreshOverview()
-        } else if (result.error.code === 'UNREACHABLE' || result.error.code === 'TIMEOUT') {
-          message.error(`Không kết nối được agent: ${result.error.message}`)
-        } else {
-          message.error(result.error.message || 'Lưu thông tin thất bại.')
-        }
-      } finally {
-        setSubmitting(false)
-      }
-    },
-    [submitting, refreshOverview]
-  )
-
-  const handleSync = useCallback(async (): Promise<void> => {
-    setSyncing(true)
-    try {
-      await refreshOverview()
-      const result = await loadOptions()
-      if (result.ok) message.success('Đồng bộ cấu hình từ máy chủ thành công!')
-      else message.error(`Không đồng bộ được: ${result.message}`)
-    } finally {
-      setSyncing(false)
-    }
-  }, [loadOptions, refreshOverview])
-
-  const handleRecover = useCallback(async (): Promise<void> => {
-    setRecovering(true)
-    try {
+  }
+  const save = (values: AgentRegistration): Promise<void> =>
+    run('save', async () => {
+      const result = await agent.register(values)
+      if (!result.ok) throw Error(result.error.message || 'Lưu thông tin thất bại.')
+      // Registration succeeded even if the subsequent status read is unavailable.
+      await refreshOverview().catch(() => {})
+      if (mounted.current)
+        setFeedback({ type: 'success', text: 'Đã lưu và đẩy thông tin thiết bị lên hệ thống.' })
+    })
+  const sync = (): Promise<void> =>
+    run('sync', async () => {
+      const [, options] = await Promise.all([refreshOverview(), loadOptions()])
+      validateSelections(options)
+      if (mounted.current)
+        setFeedback({
+          type: 'success',
+          text: 'Đã đồng bộ danh sách nhà máy, bộ phận và trạng thái agent.'
+        })
+    })
+  const recover = (): Promise<void> =>
+    run('recover', async () => {
       const result = await agent.recover()
-      if (!result.ok) {
-        if (result.error.code === 'UNREACHABLE' || result.error.code === 'TIMEOUT')
-          message.error(`Không kết nối được agent: ${result.error.message}`)
-        else message.error(result.error.message || 'Khôi phục thông tin thất bại.')
+      if (!result.ok) throw Error(result.error.message || 'Khôi phục thông tin thất bại.')
+      if (!result.data.found) {
+        if (mounted.current)
+          setFeedback({
+            type: 'info',
+            text: `Chưa tìm thấy thông tin đăng ký cho máy này (MAC ${result.data.mac}).`
+          })
         return
       }
       const data = result.data
-      if (!data.found) {
-        message.info(`Không tìm thấy thông tin đã đăng ký cho máy này (MAC ${data.mac}).`)
-        return
-      }
-      await loadOptions()
+      await loadOptions().catch(() => {})
+      if (!mounted.current) return
       prefilled.current = true
       form.setFieldsValue({
         username: data.username || undefined,
         factory: data.factory ?? undefined,
         part: data.part ?? undefined
       })
-      await refreshOverview()
-      if (data.saved === false)
-        message.warning('Đã lấy thông tin từ máy chủ nhưng chưa ghi được vào cấu hình cục bộ.')
-      else message.success('Đã khôi phục thông tin đăng ký theo MAC. Kiểm tra lại rồi bấm Lưu.')
-    } finally {
-      setRecovering(false)
-    }
-  }, [form, loadOptions, refreshOverview])
-
-  // Checkup: re-read everything once, check for an app update, then summarize.
-  const handleCheckup = useCallback(async (): Promise<void> => {
-    if (checking) return
-    setChecking(true)
-    try {
-      await loadAll()
+      await refreshOverview().catch(() => {})
+      if (mounted.current)
+        setFeedback({
+          type: data.saved === false ? 'warning' : 'success',
+          text:
+            data.saved === false
+              ? 'Đã lấy thông tin từ máy chủ nhưng chưa ghi được cấu hình cục bộ.'
+              : 'Đã khôi phục thông tin đăng ký theo MAC. Kiểm tra lại rồi bấm Lưu.'
+        })
+    })
+  const check = (): Promise<void> =>
+    run('check', async () => {
       await updater.check().catch(() => {})
-      const [ov, upd] = await Promise.all([agent.getOverview(), updater.getStatus().catch(() => null)])
-      setOverview(ov)
-      const result = buildCheckup(ov, upd)
-      setCheckup(result)
-      const fails = result.items.filter((i) => i.level === 'fail').length
-      const warns = result.items.filter((i) => i.level === 'warn').length
-      if (fails) message.error(`Checkup: ${fails} lỗi, ${warns} cảnh báo`)
-      else if (warns) message.warning(`Checkup: ${warns} cảnh báo`)
-      else message.success('Checkup: mọi thứ hoạt động bình thường')
-    } finally {
-      setChecking(false)
-    }
-  }, [checking, loadAll])
+      const [next, update] = await Promise.all([
+        readOverview(),
+        updater.getStatus().catch(() => null)
+      ])
+      applyOverview(next)
+      if (mounted.current) setCheckup(buildCheckup(next, update))
+    })
 
-  /* --------------------------------- derived -------------------------------- */
-
-  const conn = connectionOf(overview)
-  const agentUsable = overview?.api.ok === true
-  const reg = overview?.api.ok ? overview.api.data.registration : null
-  const deviceId = overview?.api.ok ? overview.api.data.device.id : null
+  const conn = connectionOf(overview),
+    usable = overview?.api.ok === true
+  const data = overview?.api.ok ? overview.api.data : null
+  const reg = data?.registration,
+    backend = data?.backend
   const nic = useMemo(() => defaultNic(staticInfo), [staticInfo])
-  const factoryName = useMemo(
-    () => factories.find((f) => f._id === reg?.factory)?.name || reg?.factory || null,
-    [factories, reg]
-  )
-  const partName = useMemo(() => parts.find((p) => p._id === reg?.part)?.name || reg?.part || null, [parts, reg])
-
-  const agentVersion = overview?.api.ok ? overview.api.data.agentVersion : null
-  const backend = overview?.api.ok ? overview.api.data.backend : null
-
-  const fields: Array<{ label: string; value?: string | null; mono?: boolean }> = [
-    { label: 'Người dùng', value: reg?.username },
-    { label: 'Nhà máy', value: factoryName },
-    { label: 'Bộ phận', value: partName },
-    { label: 'Tên máy', value: staticInfo?.osInfo?.hostname },
-    { label: 'Device ID', value: deviceId, mono: true },
-    { label: 'CPU', value: staticInfo?.cpu?.brand },
-    { label: 'Windows', value: windowsLabel(staticInfo) },
-    { label: 'IPv4', value: nic.ip4, mono: true },
-    { label: 'MAC', value: nic.mac, mono: true },
-    { label: 'Agent', value: agentVersion ? `v${agentVersion}` : null, mono: true },
-    { label: 'Heartbeat', value: fmtTime(backend?.lastHeartbeatAt) }
+  const factoryName = factories.find((item) => item._id === reg?.factory)?.name || reg?.factory
+  const partName = parts.find((item) => item._id === reg?.part)?.name || reg?.part
+  const technical = [
+    { label: 'Device ID', value: data?.device.id },
+    { label: 'MAC', value: nic.mac },
+    { label: 'Máy chủ', value: backend?.server },
+    { label: 'Phiên bản agent', value: data?.agentVersion },
+    { label: 'UUID', value: staticInfo?.system?.uuid }
   ]
-
-  // Copy everything shown in the window as plain text for the administrator.
-  const handleCopy = async (): Promise<void> => {
-    const lines = [
-      `ITTracking Tool v${appVersion ?? '?'}`,
+  const copyAll = async (): Promise<void> => {
+    const text = [
+      `IT Tracking Tool v${version || '?'}`,
       `Thời điểm: ${new Date().toLocaleString('vi-VN')}`,
-      `Trạng thái: ${conn.label}${conn.detail ? ` (${conn.detail})` : ''}`,
-      '',
-      ...fields.map((f) => `${f.label}: ${f.value || '—'}`)
-    ]
-    if (backend?.lastError) lines.push(`Lỗi gần nhất: ${backend.lastError} (${fmtTime(backend.lastErrorAt) ?? '—'})`)
-    if (checkup) {
-      lines.push('', `Checkup (${fmtTime(checkup.at)}):`)
-      for (const i of checkup.items) lines.push(`- [${LEVEL_MARK[i.level]}] ${i.label}: ${i.detail}`)
-    }
-    const text = lines.join('\n')
+      `Trạng thái: ${conn.label}`,
+      `Tên máy: ${staticInfo?.osInfo?.hostname || '—'}`,
+      `Người sử dụng: ${reg?.username || '—'}`,
+      `Nhà máy: ${factoryName || '—'}`,
+      `Bộ phận: ${partName || '—'}`,
+      `Hệ điều hành: ${windowsLabel(staticInfo)}`,
+      `CPU: ${staticInfo?.cpu?.brand || '—'}`,
+      `IPv4: ${nic.ip4 || '—'}`,
+      `Heartbeat: ${fmtTime(backend?.lastHeartbeatAt) || '—'}`,
+      ...technical.map((item) => `${item.label}: ${item.value || '—'}`),
+      ...(backend?.lastError
+        ? [`Lỗi gần nhất: ${backend.lastError} (${fmtTime(backend.lastErrorAt) || '—'})`]
+        : []),
+      ...(checkup
+        ? checkup.items.map((item) => `[${LEVEL_MARK[item.level]}] ${item.label}: ${item.detail}`)
+        : [])
+    ].join('\n')
     try {
-      await sysapi.copyText(text)
-      message.success('Đã copy thông tin, dán gửi quản trị viên.')
+      if (!(await sysapi.copyText(text))) throw Error('Clipboard unavailable')
+      setFeedback({ type: 'success', text: 'Đã sao chép thông tin thiết bị.' })
     } catch {
-      try {
-        await navigator.clipboard.writeText(text)
-        message.success('Đã copy thông tin, dán gửi quản trị viên.')
-      } catch {
-        message.error('Không copy được thông tin.')
-      }
+      setFeedback({ type: 'error', text: 'Không sao chép được thông tin.' })
     }
   }
-
-  /* ---------------------------------- view ---------------------------------- */
-
+  const busy = loading || operation !== null
   return (
-    <div className="ap-root">
-      <div className="ap-topbar">
+    <main className="ap-root" aria-busy={busy}>
+      <header className="ap-topbar">
         <div className="ap-brand">
-          <img src="logo192.png" width={18} height={18} alt="" />
-          <span>ITTracking Tool</span>
-          {appVersion && <span className="ap-version">v{appVersion}</span>}
+          <img src="logo192.png" width={24} height={24} alt="" />
+          <div>
+            <h1>IT Tracking Tool</h1>
+            <span className="ap-version">
+              {version ? `Phiên bản ${version}` : loading ? 'Đang tải phiên bản…' : 'Phiên bản —'}
+            </span>
+          </div>
         </div>
-        <Space size={4}>
-          <Tooltip title="Kiểm tra agent, máy chủ và bản cập nhật">
-            <Button
-              size="small"
-              type="primary"
-              ghost
-              icon={<SafetyCertificateOutlined />}
-              loading={checking}
-              onClick={handleCheckup}
-            >
-              Checkup
-            </Button>
-          </Tooltip>
-          <Tooltip title="Copy toàn bộ thông tin để gửi quản trị viên">
-            <Button size="small" icon={<CopyOutlined />} onClick={handleCopy} aria-label="Copy info" />
-          </Tooltip>
-          <Tooltip title="Làm mới">
-            <Button
-              size="small"
-              icon={<ReloadOutlined spin={refreshing} />}
-              disabled={refreshing}
-              onClick={onRefresh}
-              aria-label="Làm mới"
-            />
-          </Tooltip>
-        </Space>
-      </div>
-
-      <Card className="ap-card" size="small" variant="borderless">
-        <div className="ap-conn">
-          <Tag
-            color={conn.color}
-            icon={conn.ok ? <CheckCircleFilled /> : <CloseCircleFilled />}
-            style={{ margin: 0 }}
-          >
-            {conn.label}
-          </Tag>
-          {conn.detail && (
-            <Text type="secondary" className="ap-conn__detail" title={conn.detail}>
-              {conn.detail}
-            </Text>
-          )}
-        </div>
-
-        <div className="ap-fields">
-          {fields.map((f) => (
-            <Field key={f.label} label={f.label} value={f.value} mono={f.mono} />
-          ))}
-        </div>
-      </Card>
-
-      {checkup && (
-        <Card
-          className="ap-card"
-          size="small"
-          variant="borderless"
-          title={<span>Checkup · {fmtTime(checkup.at)}</span>}
-          extra={
-            <Button type="text" size="small" onClick={() => setCheckup(null)}>
-              Ẩn
-            </Button>
-          }
+        <Dropdown
+          trigger={['click']}
+          menu={{
+            items: [
+              {
+                key: 'refresh',
+                label: 'Làm mới thông tin',
+                icon: <ReloadOutlined />,
+                disabled: busy
+              },
+              {
+                key: 'check',
+                label: 'Kiểm tra kết nối và cập nhật',
+                icon: <SafetyCertificateOutlined />,
+                disabled: busy
+              },
+              { key: 'copy', label: 'Sao chép thông tin', icon: <CopyOutlined /> }
+            ],
+            onClick: ({ key }) => {
+              if (key === 'refresh') void run('refresh', loadAll)
+              else if (key === 'check') void check()
+              else void copyAll()
+            }
+          }}
         >
-          <div className="ap-checks">
-            {checkup.items.map((i) => (
-              <div className="ap-check" key={i.label}>
-                <LevelIcon level={i.level} />
-                <span className="ap-check__label">{i.label}</span>
-                <span className="ap-check__detail" title={i.detail}>
-                  {i.detail}
-                </span>
-              </div>
+          <Button size="small" type="text" icon={<MoreOutlined />} aria-label="Thao tác thiết bị" />
+        </Dropdown>
+      </header>
+      <section className="ap-card" aria-labelledby="device-heading">
+        <div className="ap-device-heading">
+          <h2 id="device-heading">Thông tin thiết bị</h2>
+          <Tag color={conn.color}>{conn.label}</Tag>
+        </div>
+        <div className="ap-identity">
+          <Tooltip title={staticInfo?.osInfo?.hostname} trigger={['hover', 'focus']}>
+            <strong tabIndex={0} title={staticInfo?.osInfo?.hostname}>
+              {staticInfo?.osInfo?.hostname || 'Chưa xác định tên máy'}
+            </strong>
+          </Tooltip>
+          <Tooltip title={reg?.username || undefined} trigger={['hover', 'focus']}>
+            <span tabIndex={0} title={reg?.username || undefined}>
+              {reg?.username || 'Chưa đăng ký người sử dụng'}
+            </span>
+          </Tooltip>
+        </div>
+        <Field label="Nhà máy" value={factoryName} />
+        <Field label="Bộ phận" value={partName} />
+        <Field label="Hệ điều hành" value={windowsLabel(staticInfo)} />
+        <Field label="CPU" value={staticInfo?.cpu?.brand} />
+        <Field label="IPv4" value={nic.ip4} mono />
+        <Field label="Heartbeat cuối" value={fmtTime(backend?.lastHeartbeatAt)} />
+        {backend?.lastError &&
+          backend.lastErrorAt &&
+          (!backend.lastSuccessAt ||
+            Date.parse(backend.lastErrorAt) > Date.parse(backend.lastSuccessAt)) && (
+            <p className="ap-server-error" title={backend.lastError}>
+              Máy chủ: {backend.lastError}
+            </p>
+          )}
+        <details className="ap-technical">
+          <summary>Thông tin kỹ thuật</summary>
+          <div>
+            {technical.map((item) => (
+              <Field key={item.label} label={item.label} value={item.value} mono copy />
             ))}
           </div>
-        </Card>
+        </details>
+      </section>
+      {checkup && (
+        <section className="ap-card" aria-label="Kết quả kiểm tra">
+          <div className="ap-device-heading">
+            <h2>Kiểm tra · {fmtTime(checkup.at)}</h2>
+            <Button size="small" type="text" onClick={() => setCheckup(null)}>
+              Ẩn
+            </Button>
+          </div>
+          {checkup.items.map((item) => (
+            <div className="ap-check" key={item.label}>
+              {item.level === 'ok' ? (
+                <CheckCircleFilled className="ap-ok" />
+              ) : item.level === 'warn' ? (
+                <ExclamationCircleFilled className="ap-warn" />
+              ) : (
+                <CloseCircleFilled className="ap-fail" />
+              )}
+              <span>{item.label}</span>
+              <span title={item.detail} tabIndex={0}>
+                {item.detail}
+              </span>
+            </div>
+          ))}
+        </section>
       )}
-
-      <Card
-        className="ap-card"
-        size="small"
-        variant="borderless"
-        title={
-          <Space size={6}>
-            <IdcardOutlined style={{ color: '#5dd39e' }} />
-            <span>Đăng ký trạm làm việc</span>
-          </Space>
-        }
-      >
+      <section className="ap-card" aria-labelledby="registration-heading">
+        <h2 id="registration-heading">Đăng ký trạm làm việc</h2>
         <Form
           form={form}
           layout="vertical"
           size="small"
           className="ap-form"
-          onFinish={handleSubmit}
-          disabled={submitting || loading}
+          disabled={busy}
+          onFinish={save}
         >
-          <Form.Item label="Nhà máy (Factory)" name="factory">
-            <Select
-              placeholder="Chọn nhà máy"
-              loading={loading}
-              allowClear
-              showSearch
-              optionFilterProp="label"
-              notFoundContent={loading ? 'Đang tải…' : 'Không có dữ liệu'}
-              options={factories.map((f) => ({ value: f._id, label: f.name }))}
-            />
-          </Form.Item>
-          <Form.Item label="Bộ phận (Part)" name="part">
-            <Select
-              placeholder="Chọn bộ phận"
-              loading={loading}
-              allowClear
-              showSearch
-              optionFilterProp="label"
-              notFoundContent={loading ? 'Đang tải…' : 'Không có dữ liệu'}
-              options={parts.map((p) => ({ value: p._id, label: p.name }))}
-            />
-          </Form.Item>
+          <div className="ap-selectors">
+            <Form.Item name="factory" label="Nhà máy">
+              <Select
+                placeholder="Chọn nhà máy"
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                loading={loading || operation === 'sync'}
+                options={factories.map((item) => ({ value: item._id, label: item.name }))}
+                notFoundContent="Chưa có danh sách nhà máy"
+              />
+            </Form.Item>
+            <Form.Item name="part" label="Bộ phận">
+              <Select
+                placeholder="Chọn bộ phận"
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                loading={loading || operation === 'sync'}
+                options={parts.map((item) => ({ value: item._id, label: item.name }))}
+                notFoundContent="Chưa có danh sách bộ phận"
+              />
+            </Form.Item>
+          </div>
           <Form.Item
-            label="Người sử dụng (USER)"
             name="username"
+            label="Người sử dụng"
             rules={[
               { required: true, whitespace: true, message: 'Vui lòng nhập tên người dùng!' },
               { max: 100, message: 'Tối đa 100 ký tự' }
             ]}
           >
-            <Input placeholder="Nhập tên người sử dụng thiết bị" />
+            <Input placeholder="Nhập tên người sử dụng thiết bị" autoComplete="off" />
           </Form.Item>
           <Button
             type="primary"
             htmlType="submit"
             block
             icon={<CloudUploadOutlined />}
-            loading={submitting}
-            disabled={!agentUsable}
-            title={agentUsable ? undefined : 'Agent chưa sẵn sàng'}
+            loading={operation === 'save'}
+            disabled={busy || !usable}
           >
-            {submitting ? 'Đang gửi…' : 'Lưu & Đẩy thông tin'}
+            Lưu & Đẩy thông tin
           </Button>
         </Form>
-
         <div className="ap-actions">
-          <Button size="small" block icon={<SyncOutlined spin={syncing} />} loading={syncing} onClick={handleSync}>
+          <Button
+            icon={<SyncOutlined />}
+            loading={operation === 'sync'}
+            disabled={busy}
+            onClick={() => void sync()}
+          >
             Đồng bộ
           </Button>
-          <Button
-            size="small"
-            block
-            icon={<CloudDownloadOutlined />}
-            loading={recovering}
-            onClick={handleRecover}
-            disabled={!agentUsable}
-            title="Lấy lại thông tin đã đăng ký theo MAC (khi cài lại máy)"
-          >
-            Khôi phục
-          </Button>
+          <Tooltip title="Lấy lại thông tin đã đăng ký theo MAC; không xóa cấu hình">
+            <Button
+              icon={<CloudDownloadOutlined />}
+              loading={operation === 'recover'}
+              disabled={busy || !usable}
+              onClick={() => void recover()}
+            >
+              Khôi phục
+            </Button>
+          </Tooltip>
         </div>
-      </Card>
-    </div>
+        {!loading && !usable && (
+          <p className="ap-muted">
+            Agent chưa sẵn sàng. Có thể nhập trước thông tin rồi đồng bộ lại.
+          </p>
+        )}
+        {operation && (
+          <p className="ap-progress" role="status">
+            {
+              {
+                save: 'Đang lưu và đẩy thông tin…',
+                sync: 'Đang đồng bộ cấu hình…',
+                recover: 'Đang lấy lại thông tin đăng ký…',
+                check: 'Đang kiểm tra…',
+                refresh: 'Đang làm mới…'
+              }[operation]
+            }
+          </p>
+        )}
+        {feedback && (
+          <Alert
+            className="ap-feedback"
+            type={feedback.type}
+            showIcon
+            title={feedback.text}
+            role={feedback.type === 'error' ? 'alert' : 'status'}
+          />
+        )}
+      </section>
+    </main>
   )
 }

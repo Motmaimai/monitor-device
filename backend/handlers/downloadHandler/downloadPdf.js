@@ -16,6 +16,14 @@ module.exports = downloadPdf = async (req, res, { directory, id }) => {
       throw { name: 'ValidationError' };
     }
 
+    if (modelName === 'Device') {
+      const buffer = await require('../../services/devicePdf').generateDevicePdf(result);
+      res.set('Content-Type', 'application/pdf');
+      res.set('Content-Disposition', `attachment; filename="device-${result._id}.pdf"`);
+      res.set('Cache-Control', 'private, no-store');
+      return res.send(buffer);
+    }
+
     // Continue process if result is returned
     await custom.generatePdf(
       modelName,

@@ -8,35 +8,44 @@ import { getSensors } from './sensors'
 // it is gathered once and cached. Everything here runs in the Node main process,
 // which is what lets us keep the renderer sandboxed.
 let cachedStatic: StaticInfo | null = null
+let staticRequest: Promise<StaticInfo> | null = null
 
 export async function getStatic(force = false): Promise<StaticInfo> {
   if (cachedStatic && !force) return cachedStatic
-  const data = (await si.get({
-    cpu: '*',
-    cpuCache: '*',
-    mem: '*',
-    memLayout: '*',
-    graphics: 'controllers, displays',
-    battery: '*',
-    osInfo: '*',
-    uuid: '*',
-    versions: '*',
-    diskLayout: '*',
-    networkInterfaces: '*',
-    networkGatewayDefault: '*',
-    networkInterfaceDefault: '*',
-    system: '*',
-    bios: '*',
-    baseboard: '*',
-    chassis: '*',
-    audio: '*',
-    bluetoothDevices: '*',
-    printer: '*',
-    usb: '*',
-    wifiNetworks: '*'
-  })) as unknown as StaticInfo
-  cachedStatic = data
-  return data
+  if (staticRequest) return staticRequest
+  staticRequest = (async () => {
+    const data = (await si.get({
+      cpu: '*',
+      cpuCache: '*',
+      mem: '*',
+      memLayout: '*',
+      graphics: 'controllers, displays',
+      battery: '*',
+      osInfo: '*',
+      uuid: '*',
+      versions: '*',
+      diskLayout: '*',
+      networkInterfaces: '*',
+      networkGatewayDefault: '*',
+      networkInterfaceDefault: '*',
+      system: '*',
+      bios: '*',
+      baseboard: '*',
+      chassis: '*',
+      audio: '*',
+      bluetoothDevices: '*',
+      printer: '*',
+      usb: '*',
+      wifiNetworks: '*'
+    })) as unknown as StaticInfo
+    cachedStatic = data
+    return data
+  })()
+  try {
+    return await staticRequest
+  } finally {
+    staticRequest = null
+  }
 }
 
 // CPU brand and base clock do not change during a session, but getDynamic ran

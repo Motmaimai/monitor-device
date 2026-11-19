@@ -4,6 +4,7 @@
   DesktopOutlined,
   CalendarOutlined,
   UserOutlined,
+  MailOutlined,
 } from '@ant-design/icons';
 import { Link, useSearchParams } from 'react-router-dom';
 import SettingsWorkspace from '@/components/SettingsWorkspace';
@@ -11,10 +12,14 @@ import GeneralSettings from './GeneralSettings';
 import CompanyLogoSettings from './CompanyLogoSettings';
 import ToolClientSettings from './ToolClientSettings';
 import CronSettings from './CronSetting';
+import EmailSettings from './EmailSettings';
+import { useSelector } from 'react-redux';
+import { selectCurrentAdmin } from '@/redux/auth/selectors';
 import useLanguage from '@/locale/useLanguage';
 export default function Settings() {
   const t = useLanguage();
   const [params, setParams] = useSearchParams();
+  const admin = useSelector(selectCurrentAdmin);
   const sections = [
     {
       key: 'general',
@@ -45,6 +50,14 @@ export default function Settings() {
       content: <CronSettings />,
     },
   ];
+  if (['admin', 'staffAdmin'].includes(admin?.role))
+    sections.push({
+      key: 'email',
+      label: 'Email notifications',
+      description: 'SMTP & SoftwareCheck alerts',
+      icon: <MailOutlined />,
+      content: <EmailSettings />,
+    });
   const active = sections.find((section) => section.key === params.get('tab')) || sections[0];
   return (
     <SettingsWorkspace

@@ -1,345 +1,305 @@
 <div align="center">
 
-# IT Team Tracking Tool
+# Monitor Device
 
-**Centralized monitoring, inventory, policy and USB control for a Windows device fleet.**
+**Windows endpoint inventory, monitoring and IT administration for factory environments.**
 
-A full-stack platform to register, monitor and govern Windows workstations from a single
-web console — live hardware telemetry, software & license inventory, software‑violation
-tracking, role‑based administration, and a secure **USB Device Control & Approval**
-workflow enforced on the endpoint by a background Windows service.
+React web console · Node.js API · MongoDB · Electron desktop · Windows background service
+
+![React](https://img.shields.io/badge/React-18_web_%7C_19_desktop-149eca)
+![Node.js](https://img.shields.io/badge/Backend-Node.js-43853d)
+![MongoDB](https://img.shields.io/badge/Database-MongoDB-47a248)
+![Electron](https://img.shields.io/badge/Desktop-Electron-47848f)
 
 </div>
 
----
+Monitor Device helps IT teams identify workstations, inspect hardware/software inventories,
+review configuration changes, locate devices on factory maps and administer endpoint policies.
+The Windows service collects data and enforces supported policies; the desktop provides the
+interactive user interface. Remote desktop is an experimental WebRTC implementation.
 
-## Table of contents
+This documentation describes source present in the repository. **Implemented does not mean
+production-certified or verified on every Windows configuration.** Important authentication,
+authorization and remote-operation limitations are documented below.
+
+## Contents
 
 - [Overview](#overview)
-- [Architecture](#architecture)
-- [Components](#components)
 - [Key features](#key-features)
+- [Architecture](#architecture)
 - [Technology stack](#technology-stack)
 - [Repository structure](#repository-structure)
-- [Getting started](#getting-started)
-- [Configuration](#configuration)
-- [USB Device Control & Approval](#usb-device-control--approval)
-- [Security model](#security-model)
-- [Build & release](#build--release)
-- [Documentation](#documentation)
-- [License](#license)
-
----
+- [Installation and configuration](#installation-and-configuration)
+- [API documentation](#api-documentation)
+- [Database and data lifecycle](#database-and-data-lifecycle)
+- [Security architecture](#security-architecture)
+- [Screenshots and UI preview](#screenshots-and-ui-preview)
+- [Deployment and recovery](#deployment-and-recovery)
+- [Development and verification](#development-and-verification)
+- [Troubleshooting](#troubleshooting)
+- [Suggested improvements](#suggested-improvements)
+- [Documentation index](#documentation-index)
+- [License and maintainers](#license-and-maintainers)
 
 ## Overview
 
-The system lets an IT team **see and control** every managed Windows computer from one place:
+The intended operators are factory IT administrators and support teams managing Windows
+workstations assigned to a Factory and Part. Inventory includes processor, memory, disks,
+network, firmware, operating system, installed applications and collected licensing metadata.
+Dashboards and reports support fleet review; endpoint operations support investigation.
 
-- Each workstation runs a lightweight **agent** (a background Windows service plus an optional
-  desktop app) that reports hardware, installed software, Office/Windows licensing and online
-  status to the server, and **enforces policies** pushed back to it.
-- A central **backend API** stores devices, factories/parts (organisational units), software
-  blacklists, USB access decisions and audit logs, and exposes them to the admin console.
-- A React **admin console** gives operators dashboards, inventories, per‑device actions and the
-  USB approval workflow, all behind **role‑based access control**.
-
-The design principle throughout is **backend is the source of truth, the agent enforces, the UI
-only interacts** — clients can never grant themselves privileges.
-
----
-
-## Architecture
-
-```
-                         ┌─────────────────────────────┐
-                         │      Admin Console (SPA)     │
-                         │   React 18 + Ant Design 5    │
-                         └───────────────┬─────────────┘
-                                         │  HTTPS / JWT (token header)
-                                         ▼
-                         ┌─────────────────────────────┐
-                         │          Backend API         │
-                         │  Express 4 + Mongoose        │──────► MongoDB
-                         │  JWT auth · RBAC · cron       │
-                         └───────┬─────────────┬────────┘
-            api-public (agent)   │             │  LAN hooks (block / exec / lock)
-                                 ▼             ▼
-   ┌───────────────────────────────────┐   (backend → agent over the device's LAN IP)
-   │     Windows Device (endpoint)     │
-   │                                   │
-   │  ┌─────────────────────────────┐  │   loopback HTTP 127.0.0.1:54321 + SSE
-   │  │  agent-service (SYSTEM)      │◄─┼─────────────┐
-   │  │  Windows Service, Node/TS    │  │             │
-   │  │  • inventory / heartbeat     │  │     ┌───────┴───────────────┐
-   │  │  • policy enforcement        │  │     │  Desktop app (user)   │
-   │  │  • USB detection + enforce   │  │     │  Electron + React 19  │
-   │  └─────────────────────────────┘  │     │  tray · USB prompt    │
-   │                                   │     └───────────────────────┘
-   └───────────────────────────────────┘
-```
-
-- **Agent → server**: the service calls `api-public/*` to register, send inventory, heartbeat,
-  licensing, and to check/report USB devices.
-- **Server → agent**: the backend reaches the agent on the device's LAN IP for hooks
-  (lock screen, run command, policy toggles).
-- **Service ↔ desktop**: same machine only, over loopback HTTP with a Server‑Sent‑Events stream;
-  the sandboxed desktop renderer never talks to the OS or the backend directly.
-
----
-
-## Components
-
-| Component | Path | Runtime | Role |
-|---|---|---|---|
-| **Backend API** | `backend/` | Node.js + Express 4 + MongoDB | Business logic, auth, RBAC, data, audit, cron |
-| **Admin console** | `frontend/` | React 18 + Vite + Ant Design 5 | Dashboards, inventory, device actions, USB approval |
-| **Agent service** | `it-agent/apps/agent-service/` | Node (TypeScript) Windows Service | Inventory, heartbeat, **policy & USB enforcement** |
-| **Desktop app** | `it-agent/apps/desktop/` | Electron + React 19 | Tray app, system viewer, registration, USB prompt |
-| **Update server** | `electron-update-server/` | Node + Express | Hosts desktop auto‑update artifacts (generic provider) |
-| **Legacy clients** | `clientinfo/`, `clientinfo_w7/` | — | Older collector clients (Win7 and general) |
-
----
+The web frontend calls the backend, which stores management records in MongoDB. The service
+posts inventory/heartbeat data and exposes LAN hooks for backend-initiated actions. Electron
+communicates with the local service and supplies the user-session host for remote desktop.
+Factory and Part are currently separate references on a device; Part does **not** yet contain
+a Factory reference. Assignment is not a complete asset custody or lifecycle workflow.
 
 ## Key features
 
-### Fleet monitoring & inventory
-- Live metrics (CPU, RAM, disk I/O, network, temperature) and a full static hardware/software
-  inventory per device, gathered via `systeminformation`.
-- Online/offline status via periodic **heartbeat**; organisational grouping by **Factory / Part**.
-- Microsoft **Office / Windows licensing** inventory.
-- **Recover‑by‑MAC**: after a machine is reinstalled, the previous registration
-  (user / factory / part) is pulled back from the server by MAC address — no retyping.
+Status definitions: **Implemented** = concrete code/UI exists; **Partial** = important capability
+or deployment verification is missing; **Planned** = proposal only; **Deprecated** = legacy
+path retained for compatibility, not the preferred interface.
 
-### Software compliance
-- A central **software blacklist** (`SoftwareCheck`) with smart, whole‑word matching and
-  exclude rules.
-- Per‑device **software‑violation** reporting, with **per‑device license exceptions**: a
-  blacklisted app (e.g. WinRAR) can be marked licensed on one specific machine without affecting
-  others, so it stops being flagged.
+| Module                               | Description                                                                                        | Status                                                             |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Device management                    | Search, assignment, identity review, hardware/network/OS inventory and exports                     | Implemented                                                        |
+| Endpoint monitoring                  | Heartbeat, online/offline evaluation, latest resource readings and desktop local monitoring        | Implemented; not a continuous centralized metrics database         |
+| Snapshot history                     | Device snapshots, hardware/software change views and comparison endpoints                          | Implemented; snapshot writes are path-dependent                    |
+| SoftwareCheck                        | Multi-attribute blacklist matching, rule preview, re-evaluation and per-device approved exceptions | Implemented; matching is not proof of unlicensed use               |
+| Windows and Office                   | Collected product/license information and fleet inventory views                                    | Implemented; no purchased-license entitlement ledger               |
+| USB control                          | Storage-device discovery, request/approve/reject/revoke and enforcement feedback                   | Implemented; Windows privilege/hardware validation required        |
+| Factory map                          | Local floor-plan images, Part regions, zoom clustering and drag/drop positions                     | Implemented                                                        |
+| Audit log                            | Structured events, filtering, export and durable delivery spool                                    | Implemented; not immutable/WORM storage                            |
+| Backup and restore                   | Monthly DeviceHistory/AuditLog archival, verified purge and insert-only restore                    | Implemented; not full-system backup                                |
+| Email notifications                  | SMTP settings, SoftwareCheck incident outbox, retries, preview/test and delivery history           | Implemented; disabled until configured                             |
+| Remote commands                      | Synchronous command execution plus start/stream/cancel lifecycle                                   | Implemented; permission review required                            |
+| Remote desktop                       | Consent-based WebRTC capture, signaling and optional native input backend                          | Partial / experimental                                             |
+| Endpoint restrictions                | Backend/service policy hooks; some older menu actions removed                                      | Partial; availability varies by Windows privilege/context          |
+| Administration                       | Users, action-based roles, profile, settings and tool versions                                     | Implemented; complete Factory/Part data scoping remains incomplete |
+| Asset lifecycle / incident ownership | Purchase, handover, repair, license allocation and ticket ownership                                | Planned as suggested improvements, not implemented product claims  |
 
-### Endpoint policy
-- Per‑device block toggles enforced by the agent: Settings, Install, Task Manager, Network,
-  Bluetooth.
-- Remote actions: lock screen, run command, and a remote viewer (VNC) from the console.
+See the [feature evidence matrix](FEATURES.md) for source files, API families, pages and models.
 
-### USB Device Control & Approval
-A complete **default‑deny** USB mass‑storage control workflow — see the dedicated section
-[below](#usb-device-control--approval).
+## Architecture
 
-### Administration & security
-- **Role‑based access control** across six roles (admin, staffAdmin, staff, createOnly,
-  readOnly, tracker).
-- **Audit logging** of security‑relevant decisions (USB approve/reject/revoke, enforcement
-  failures, …).
-- JWT authentication; agents authenticate to a separate `api-public` surface and can never set
-  approval state.
+```mermaid
+flowchart LR
+  Web[React web console] -->|HTTP API and SSE| API[Express backend]
+  API --> DB[(MongoDB)]
+  Service[Windows agent service] -->|Inventory and heartbeat HTTP| API
+  API -->|LAN HTTP hooks| Service
+  Desktop[Electron user session] <-->|Loopback HTTP and SSE| Service
+  Web <-->|WebRTC screen and input| Desktop
+  API --> Archive[Private backup archives and audit spool]
+  API --> SMTP[SMTP delivery]
+```
 
----
+HTTPS is a deployment responsibility; the source also supports HTTP and contains environment-specific
+defaults. WebRTC media and data use their protocol encryption. That does not authenticate every HTTP
+surface or replace access controls. The older JPEG/WebSocket relay also remains in source.
+
+The [architecture guide](docs/ARCHITECTURE.md) includes device data flow, agent lifecycle, database
+relationships, alert delivery and remote command diagrams, with actual boundaries and limitations.
 
 ## Technology stack
 
-**Backend** — Node.js, Express 4, MongoDB + Mongoose (with `mongoose-autopopulate`), JWT
-(`jsonwebtoken`), Joi validation, `node-cron`, Helmet, CORS, Swagger UI, WebSocket (`ws`).
-Built on the open‑source **IDURAR** ERP/CRM foundation.
+Versions below are **package.json declarations**, not a single platform release or an installed-version audit.
 
-**Frontend** — React 18, Vite, Ant Design 5, Redux + `redux-thunk`, React Router 6, with
-`react-vnc` (remote viewer) and `react-use-websocket`.
+| Layer           | Declared technology                                                                     | Purpose                                     |
+| --------------- | --------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Web frontend    | React `^18.2.0`, Ant Design `^5.11.0`, Redux `^4.2.1`, Vite `^4.5.0`                    | Management console                          |
+| Backend         | Node engine `20.9.0`, Express `^4.18.1`, Mongoose `^8.0.1`                              | API and persistence                         |
+| Background jobs | node-cron `^3.0.3`, Nodemailer `^9.0.3`                                                 | Scheduled work and email                    |
+| Reports         | Pug `^3.0.2`, html-pdf `^3.0.1` / PhantomJS                                             | Device PDF and legacy document templates    |
+| Agent service   | TypeScript `^5.0.0`, Express `^5.2.1`, systeminformation `^5.33.13`, node-cron `^4.6.0` | Inventory, local API and policy enforcement |
+| Desktop         | Electron `^43.7.3`, React `^19.2.8`, Ant Design `^6.5.2`, TypeScript `^6.0.3`           | Interactive endpoint application            |
+| Packaging       | electron-builder `^26.15.3`, electron-vite `^5.0.0`, WinSW `2.11.0` fetch pin           | Desktop installer and Windows service       |
+| Database        | MongoDB; minimum server version not declared                                            | Operational records and snapshots           |
 
-**Agent service** — TypeScript compiled to Node, run as a Windows Service via **WinSW**; a
-loopback Express API, Server‑Sent Events, `node-cron`, and `systeminformation`. Agent
-**protocol v2**.
-
-**Desktop app** — Electron (via `electron-vite`), React 19, Ant Design, `electron-updater`
-(generic provider) and `electron-store`.
-
----
+Backend/frontend manifests retain upstream package version `3.0.0-beta.14`; desktop is `1.2.8`.
+The service package is `1.0.0`, while its reported agent version is `1.2.8` in `src/version.ts`.
+These values serve different components; no unified Monitor Device release version is established.
 
 ## Repository structure
 
-```
+```text
 monitor-device/
-├── backend/                     # Express + Mongoose API (source of truth)
-│   ├── controllers/             # app/core/middleware controllers
-│   ├── models/                  # Mongoose schemas (Device, UsbWhitelist, Admin, …)
-│   ├── routes/appRoutes/        # appApi.js (admin, JWT) · publicApi.js (agent)
-│   └── middlewares/             # auth (isValidAdminToken), permission (RBAC)
-├── frontend/                    # React + Vite admin console
-│   └── src/
-│       ├── pages/               # UsbWhileList (USB Control), Device, Dashboard, …
-│       ├── modules/             # DataTable, device monitor panels
-│       └── apps/components/     # navigation, layout
+├── backend/
+│   ├── controllers/           # Domain operations, CRUD adapters and report handlers
+│   ├── routes/                # Auth, admin API, agent API, downloads, maps and backup
+│   ├── models/                # Mongoose core and application schemas
+│   ├── services/              # Audit spool, backup, email and remote relay services
+│   ├── utils/                 # Search, matching, identity and report helpers
+│   ├── views/pdf/             # Pug document templates
+│   ├── scripts/               # Index, identity, migration and preview utilities
+│   ├── setup/                 # Bootstrap scripts; review before running
+│   ├── test/                  # Node test runner suites
+│   ├── cron.js
+│   └── server.js
+├── frontend/src/
+│   ├── pages/                 # Routed inventory, map, audit, backup and settings pages
+│   ├── modules/               # Domain UI and table/form workflows
+│   ├── components/            # Shared monitor, settings and remote interfaces
+│   ├── redux/                 # State and authentication
+│   └── request/               # HTTP client conventions
 ├── it-agent/
-│   ├── apps/agent-service/      # Windows service (TS) — enforcement layer
-│   │   ├── src/services/        # backgroundService, systemService, usbService
-│   │   └── src/api/             # localServer (loopback), events (SSE), access
-│   └── apps/desktop/            # Electron desktop app (tray, viewer, USB prompt)
-├── electron-update-server/      # generic auto-update host for the desktop app
-├── clientinfo/ · clientinfo_w7/ # legacy collector clients
-└── docs/ + *_AUDIT.md / *_PLAN.md
+│   ├── apps/agent-service/    # TypeScript service, Windows scripts and WinSW definition
+│   ├── apps/desktop/          # Electron main/preload/renderer and installer resources
+│   └── IT_AGENT_*.md          # Agent contracts, audits and test matrix
+├── docs/                      # Architecture and module-specific operations/design notes
+├── FEATURES.md                # Source-backed feature inventory
+├── CONTRIBUTING.md
+├── SECURITY.md
+└── LICENSE / LICENSE_EE       # Root licensing terms; desktop has its own LICENSE
 ```
 
----
+There is no root package manifest or root CI workflow. Desktop-local `.github/workflows/`
+contains manual CI/release definitions inherited from the standalone application; GitHub does
+not discover those nested files as root workflows in this monorepo. Generated files, dependencies,
+uploads, private archives and temporary outputs are deliberately omitted from this tree.
 
-## Getting started
+## Installation and configuration
 
-> Prerequisites: **Node.js 20+**, **MongoDB**, and (for the agent/desktop) **Windows** with
-> administrator rights. `pnpm`/`npm` both work; examples use `npm`.
+Follow the [installation guide](docs/INSTALLATION.md) for prerequisites, safe environment examples,
+fresh-database bootstrap, frontend startup, Windows packaging and production operation.
 
-### 1. Backend API
+| Component                      | Install and development commands, from its directory                  |
+| ------------------------------ | --------------------------------------------------------------------- |
+| `backend/`                     | `npm install` → configure environment → `npm run dev`                 |
+| `frontend/`                    | `npm install` → configure `.env.dev` → `npm run dev`                  |
+| `it-agent/apps/agent-service/` | `npm install` → `npm run build` → optional `node dist/index.js`       |
+| `it-agent/apps/desktop/`       | `npm install` → `npm run dev`; Windows packaging: `npm run build:win` |
 
-```bash
-cd backend
-npm install
-# create backend/.env (see Configuration): DATABASE, JWT_SECRET, PORT_DEV/PORT_PRO, PORT_AGENT
-npm run setup            # seed the initial admin / settings
-npm run dev              # dev on PORT_DEV (default 8003)
+Review bootstrap scripts before execution. Existing databases must not be reset to follow a quickstart.
+Backend and desktop engine requirements differ; installation is not a single root-level command.
+Fresh bootstrap currently needs maintenance: the setup account omits the required `username` field.
+
+## API documentation
+
+The [API guide](docs/API.md) describes verified routes, actual authentication boundaries and sample
+payloads. `/api-docs` serves the repository's Swagger document, but route source remains authoritative;
+Swagger completeness is not certified. Admin clients use a JWT in the **`token`** header.
+
+Agent routes under `/api-public` and downloads are not automatically protected by that admin middleware.
+Treat their deployment boundary as part of the security review, not as an authentication guarantee.
+
+## Database and data lifecycle
+
+Mongoose schemas define Device, DeviceHistory, SoftwareCheck, Factory, Part, UsbWhitelist,
+AuditLog, FactoryMap, BackupRecord and mail state/outbox models, plus core accounts/settings.
+Snapshots refer to Device; map locations/regions and USB decisions refer to managed entities.
+Relations are application references, not database-enforced foreign keys.
+
+Device indexes support online-status, Factory/Part and canonical identity queries. USB approval
+uses the device-plus-USB identity index. Check individual schemas and [database architecture](docs/ARCHITECTURE.md#database-relationships)
+before adding indexes or migrations. No general snapshot TTL should be assumed.
+
+Monthly archival removes only verified matching historical records after archive verification;
+restore inserts missing records without overwriting current ones. Restored history can be archived
+again. MongoDB allocation reuse does not guarantee an immediate reduction of OS-visible files.
+See [backup and restore](docs/backup-and-restore.md) for exact retention and recovery behavior.
+
+## Security architecture
+
+- Administrator authentication uses JWT and account/session checks. Action permissions come from backend roles.
+- Agent local routes distinguish loopback desktop callers, configured backend source addresses and health access; browser-origin requests are restricted by the local access middleware.
+- USB storage defaults to denial unless the server decision and identity verification allow it. The UI cannot grant its own approval. Enforcement success is recorded separately from approval.
+- Structured audit events omit sensitive payloads and can spool through database outages; storage is not tamper-proof.
+- SMTP passwords are masked in settings responses. Device PDF selects report fields and excludes full product keys/passwords.
+- Remote capture runs in the logged-in desktop session, with consent; a Session 0 service cannot supply the interactive desktop by itself.
+
+**Known boundaries:** backend Factory/Part data scope is incomplete; agent APIs are not uniformly authenticated
+with per-device credentials; downloads are mounted separately from admin auth; the legacy synchronous command
+endpoint uses read permission; older WebSocket relay code needs review. Do not expose these surfaces beyond
+the intended network boundary without remediation. Source-based findings are detailed in
+[security and operations](docs/OPERATIONS.md) and the [authorization audit](docs/authorization-audit.md).
+
+## Screenshots and UI preview
+
+Current verified web-console screenshots are not maintained in the repository. Existing desktop screenshots
+under `it-agent/apps/desktop/screenshots/` show upstream SysPeek branding/version and must not be presented
+as the current Monitor Device UI. No customer floor plan or user-uploaded image is republished here.
+
+Screenshots to capture from a sanitized deployment: dashboard, device inventory/details, resource monitoring,
+history comparison, SoftwareCheck, USB approval, factory map, audit, backup, remote session and desktop Agent panel.
+
+## Deployment and recovery
+
+[Installation and deployment](docs/INSTALLATION.md#production-operation) covers production environment setup,
+the optional PM2 configuration, reverse-proxy requirements and persistent storage. The source does not include
+a verified turnkey HA deployment. Process-local remote sessions and archive volume sharing need explicit planning.
+
+[Operations](docs/OPERATIONS.md) covers logs, failure diagnosis, backup boundaries and access controls.
+Historical [desktop auto-update notes](it-agent/apps/desktop/docs/AUTO_UPDATE.md) retain upstream
+GitHub-feed descriptions; current packaging uses a generic feed. Follow the current configuration
+and installation guide when preparing a release.
+
+## Development and verification
+
+Use [AGENTS.md](AGENTS.md) for scoped implementation conventions and [CONTRIBUTING.md](CONTRIBUTING.md)
+for existing contribution guidance. Check manifests rather than assuming a root build or test command.
+
+```powershell
+# Run in backend/
+npm.cmd test
+
+# Run in frontend/
+npm.cmd run lint
+npm.cmd run build:production
+
+# Run in it-agent/apps/agent-service/
+npm.cmd test
+
+# Run in it-agent/apps/desktop/
+npm.cmd run verify
 ```
 
-### 2. Admin console
+For a new inventory field, update the collector, backend schema/ingestion, snapshot/comparison behavior,
+projection and UI, then check consumers and tests. Agent ingestion must not overwrite server-owned approvals.
+For a new SoftwareCheck rule, use the existing schema and preview engine; the mail worker consumes evaluated
+findings rather than a separate name-matching implementation. Review data migration/index implications explicitly.
 
-```bash
-cd frontend
-npm install
-# set VITE_BACKEND_SERVER to the backend URL (e.g. http://localhost:8003/)
-npm run dev
-```
+Build/release scripts are component-local. `release` scripts may publish artifacts; use `build:win` for a local
+Windows package and inspect the update manifest before any authorized publication. Native Windows policies,
+remote input, DPI and recovery require actual workstation tests; mocked suites do not establish those behaviors.
 
-### 3. Agent service (Windows)
+## Troubleshooting
 
-```bash
-cd it-agent/apps/agent-service
-npm install
-npm run build            # compile src → dist
-# install/run as the Windows service ITAgentBackgroundService (SYSTEM) via the installer
-```
+See the [problem/cause/action table](docs/OPERATIONS.md#troubleshooting). Start with service status, last heartbeat,
+server configuration, logs and network reachability. Do not disable USB protection merely to make tests pass.
 
-### 4. Desktop app (Windows)
+## Suggested improvements
 
-```bash
-cd it-agent/apps/desktop
-npm install
-npm run dev              # or: npm run build:win  (produces an NSIS installer)
-```
+These are recommendations, not committed roadmap items: complete backend data scoping; per-device agent
+credentials; hardened command/download boundaries; remote reconnection/quality telemetry; entitlement-based
+license management; owned incident workflows; staged agent rollout; full-system backup and restore exercises;
+sanitized screenshots and maintained CI checks. Existing design plans describe intent, not completion evidence.
 
-### 5. Update server (optional)
+## Documentation index
 
-```bash
-cd electron-update-server
-npm install && npm start
-```
+- [Feature evidence matrix](FEATURES.md)
+- [Architecture and diagrams](docs/ARCHITECTURE.md)
+- [Installation, environment and deployment](docs/INSTALLATION.md)
+- [API reference](docs/API.md)
+- [Operations, security and troubleshooting](docs/OPERATIONS.md)
+- [Agent communication contract](it-agent/IT_AGENT_COMMUNICATION_CONTRACT.md)
+- [Agent test matrix](it-agent/IT_AGENT_TEST_MATRIX.md)
+- [Software detection v2](docs/software-detection-v2.md)
+- [Software email alerts](docs/software-email-alerts.md)
+- [USB security audit](docs/usb-security-audit.md)
+- [Device identity and duplicate review](docs/device-duplicate-audit.md)
+- [Device history workspace](docs/device-history-workspace.md)
+- [Factory map](docs/factory-map-module.md)
+- [Audit log v2](docs/audit-log-v2.md)
+- [Backup and restore](docs/backup-and-restore.md)
+- [Settings and profile](docs/settings-profile-workspace.md)
+- [Remote desktop design and limits](docs/remote-desktop-design.md)
+- [Inventory performance](docs/inventory-backend-perf.md)
 
----
+## License and maintainers
 
-## Configuration
-
-**Backend** (`backend/.env`):
-
-| Variable | Purpose | Example |
-|---|---|---|
-| `DATABASE` | MongoDB connection string | `mongodb://127.0.0.1:27017/monitor` |
-| `JWT_SECRET` | JWT signing secret | — |
-| `PORT_DEV` / `PORT_PRO` | API port (dev / production) | `8003` / `8000` |
-| `PORT_AGENT` | Agent loopback port the backend calls | `54321` |
-| `NODE_ENV` | `development` or `production` | — |
-
-**Frontend** (`frontend/.env`):
-
-| Variable | Purpose | Example |
-|---|---|---|
-| `VITE_BACKEND_SERVER` | Backend base URL (must end with `/`) | `http://localhost:8003/` |
-
-**Agent** — configuration lives in `config.json` under `%ProgramData%\ITAgent` (service) and
-holds the server URL, device identity and cached policies. The desktop auto‑update server is set
-in the desktop `electron-builder.yml` / `package.json` `publish` block (generic provider).
-
----
-
-## USB Device Control & Approval
-
-A centralized, **default‑deny** control for **USB mass storage** (flash drives, external disks,
-UAS "BOX" enclosures). Non‑storage devices (keyboards, mice, webcams, NICs, hubs) are **never**
-touched.
-
-**Workflow**
-
-1. **Detect** — the agent watches the USB device layer (WMI device‑change + mass‑storage class
-   `08`), so a device is seen even when its disk is blocked and never mounts.
-2. **Default‑deny** — an unknown device is recorded as `pending` and blocked; the desktop shows a
-   prompt to request approval. The user can request, but can **never** self‑approve.
-3. **Approve / Reject / Revoke** — an admin decides in the console. Decisions are race‑safe,
-   audited, and carry who/when/why.
-4. **Enforce** — the agent applies the decision per physical device (by serial, per computer)
-   with `Enable-PnpDevice` / `Disable-PnpDevice`, and reports back whether it actually succeeded.
-5. **Restore** — an accidentally revoked device can be re‑approved to restore access.
-
-**Two states are kept deliberately separate** so "approved" is never mistaken for "actually
-enforced":
-
-| Dimension | Field | Owner | Values |
-|---|---|---|---|
-| Server decision | `status` | backend/admin | `pending · approved · rejected · revoked` |
-| Agent reality | `enforcement.state` | agent only | `DISCOVERED · APPLYING · APPLIED · ENFORCEMENT_FAILED` |
-
-**Important limits** (documented, not worked around): enforcement requires the service to run as
-**SYSTEM/admin**; it is reactive (a brief window before a new device is disabled); revoking does
-**not** force‑close file handles already open on a mounted volume; and per‑serial allow‑listing
-relies on per‑device enable/disable, which is re‑applied on each insertion. A `usb-rollback.ps1`
-admin script re‑enables devices the agent disabled when removing enforcement.
-
-See **[`USB_CONTROL_IMPLEMENTATION_PLAN.md`](./USB_CONTROL_IMPLEMENTATION_PLAN.md)** for the full
-design, Windows‑mechanism analysis and schema.
-
----
-
-## Security model
-
-- **Backend is authoritative.** The admin UI and the agent/desktop never decide access; they
-  request, and the backend grants.
-- **Separate surfaces.** Admin endpoints require a JWT (`token` header) and a permitted **role**;
-  agents use the `api-public` surface scoped to their own device and cannot set approval state.
-- **Least privilege on the endpoint.** The desktop renderer is sandboxed (context isolation, no
-  Node integration) and reaches the OS only through the service over loopback; IPC is restricted
-  to the app's own main window.
-- **Auditability.** Security‑relevant actions are written to the audit log with actor, time and
-  reason.
-- **Fail‑closed.** When the backend is unreachable or a device can't be fully identified, USB
-  stays blocked — connectivity problems never open access.
-
----
-
-## Build & release
-
-- **Backend**: `npm run production` (serves on `PORT_PRO`, default 8000).
-- **Frontend**: `npm run build:production` → static assets.
-- **Agent service**: `npm run build` (tsc → `dist/`); packaged with WinSW as
-  `ITAgentBackgroundService`.
-- **Desktop app**: `npm run build:win` → NSIS installer; auto‑updates from the configured generic
-  update server (`electron-updater`).
-
----
-
-## Documentation
-
-| Document | Scope |
-|---|---|
-| [`USB_CONTROL_IMPLEMENTATION_PLAN.md`](./USB_CONTROL_IMPLEMENTATION_PLAN.md) | USB control design, Windows enforcement analysis, schema |
-| [`docs/authorization-audit.md`](./docs/authorization-audit.md) | RBAC audit (six roles, defects, target matrix) |
-| [`MONITOR_DEVICE_AUDIT.md`](./MONITOR_DEVICE_AUDIT.md) · [`MONITOR_DEVICE_CHANGELOG.md`](./MONITOR_DEVICE_CHANGELOG.md) | Monitor‑device audit & changelog |
-| [`it-agent/IT_AGENT_AUDIT.md`](./it-agent/IT_AGENT_AUDIT.md) | Agent architecture, service identity, limits |
-| [`it-agent/IT_AGENT_COMMUNICATION_CONTRACT.md`](./it-agent/IT_AGENT_COMMUNICATION_CONTRACT.md) | Agent ↔ desktop ↔ backend protocol |
-| [`it-agent/apps/desktop/PERFORMANCE_AUDIT.md`](./it-agent/apps/desktop/PERFORMANCE_AUDIT.md) | Desktop startup‑to‑tray & performance audit |
-
----
-
-## License
-
-This project builds on the open‑source **IDURAR** ERP/CRM foundation. See
-[`LICENSE`](./LICENSE) and [`LICENSE_EE`](./LICENSE_EE) for the applicable terms, and
-[`SECURITY.md`](./SECURITY.md) / [`CODE-OF-CONDUCT.md`](./CODE-OF-CONDUCT.md) /
-[`CONTRIBUTING.md`](./CONTRIBUTING.md) for project policies.
-
----
-
-<div align="center">
-<sub>IT Team Tracking Tool — centralized Windows device monitoring, policy and USB control.</sub>
-</div>
+Read [LICENSE](LICENSE) and [LICENSE_EE](LICENSE_EE) for root terms and upstream restrictions.
+The desktop component has a separate [MIT license](it-agent/apps/desktop/LICENSE). This repository
+must not be described as uniformly MIT-licensed. Package metadata retains IDURAR and SysPeek upstream
+attribution; it does not establish the current Monitor Device maintenance team. A current maintainer
+contact and release/support policy were not verified. Preserve upstream notices when distributing changes.

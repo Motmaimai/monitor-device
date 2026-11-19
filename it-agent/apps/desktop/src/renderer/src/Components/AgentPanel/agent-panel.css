@@ -1,4 +1,19 @@
-/* Compact monitoring shell for the device/registration panel. */
+/* Small, theme-aware Windows utility. Scroll only when the content needs it. */
+:root {
+  --ap-bg: #0b1220;
+  --ap-surface: #111827;
+  --ap-border: #273449;
+  --ap-primary: #3b82f6;
+  --ap-text: #f8fafc;
+  --ap-muted: #94a3b8;
+}
+:root[data-theme='light'] {
+  --ap-bg: #f1f5f9;
+  --ap-surface: #fff;
+  --ap-border: #cbd5e1;
+  --ap-text: #0f172a;
+  --ap-muted: #475569;
+}
 html,
 body,
 #root {
@@ -12,177 +27,270 @@ body {
 #root {
   overflow-y: auto;
   overflow-x: hidden;
-  background: #0b1220;
-  /* Still scrollable (wheel/keyboard) on very small screens, but no visible scrollbar. */
-  scrollbar-width: none;
+  background: var(--ap-bg);
+  scrollbar-width: thin;
+  scrollbar-color: var(--ap-border) var(--ap-bg);
 }
 #root::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
+  width: 7px;
 }
-
+#root::-webkit-scrollbar-thumb {
+  background: var(--ap-border);
+  border-radius: 2px;
+}
 .ap-root {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px;
+  gap: 10px;
+  padding: 12px;
+  color: var(--ap-text);
+  font:
+    12px/1.45 'Segoe UI',
+    sans-serif;
   min-width: 0;
-  font-size: 12px;
 }
-
-.ap-topbar {
+.ap-root *,
+.ap-root *::before,
+.ap-root *::after {
+  box-sizing: border-box;
+}
+.ap-root :focus-visible {
+  outline: 2px solid var(--ap-primary);
+  outline-offset: 3px;
+}
+.ap-topbar,
+.ap-brand,
+.ap-device-heading {
   display: flex;
   align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ap-topbar,
+.ap-device-heading {
   justify-content: space-between;
-  gap: 6px;
-}
-.ap-brand {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-weight: 700;
-  font-size: 12.5px;
-  color: #e6edf6;
-  white-space: nowrap;
 }
 .ap-brand img {
-  border-radius: 4px;
-  flex: 0 0 auto;
+  flex-shrink: 0;
+}
+.ap-brand h1 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 .ap-version {
-  padding: 0 5px;
-  border-radius: 4px;
-  font-size: 10.5px;
-  font-weight: 600;
-  line-height: 16px;
-  color: #7cc4ff;
-  background: rgba(124, 196, 255, 0.12);
-  border: 1px solid rgba(124, 196, 255, 0.3);
-  font-variant-numeric: tabular-nums;
+  display: block;
+  font-size: 11px;
+  color: var(--ap-muted);
 }
-
 .ap-card {
-  background: rgba(255, 255, 255, 0.03) !important;
-  border: 1px solid rgba(148, 163, 184, 0.14) !important;
-  border-radius: 8px !important;
-}
-.ap-card > .ant-card-head {
-  min-height: 30px;
-  padding: 0 10px;
-  font-size: 12px;
-}
-.ap-card > .ant-card-body {
-  padding: 8px 10px !important;
-}
-
-.ap-conn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 4px;
+  border: 1px solid var(--ap-border);
+  border-radius: 6px;
+  background: var(--ap-surface);
+  padding: 12px;
   min-width: 0;
 }
-.ap-conn__detail {
-  font-size: 11px;
+.ap-card h2 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ap-text);
+}
+.ap-device-heading {
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.ap-device-heading h2 {
+  margin: 0;
+}
+.ap-device-heading .ant-tag {
+  margin: 0;
+  max-width: 100%;
+  white-space: normal;
+  font-size: 10px;
+  line-height: 19px;
+}
+.ap-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0 0 9px;
+  margin-bottom: 5px;
+  border-bottom: 1px solid var(--ap-border);
+  min-width: 0;
+}
+.ap-identity strong {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ap-identity span {
+  color: var(--ap-muted);
+  font-size: 12px;
+}
+.ap-identity strong,
+.ap-identity span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.ap-fields {
-  display: flex;
-  flex-direction: column;
 }
 .ap-field {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   padding: 3px 0;
-  font-size: 11.5px;
-  line-height: 1.35;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
-}
-.ap-field:last-child {
-  border-bottom: none;
+  min-height: 24px;
 }
 .ap-field__label {
-  color: #8b98ab;
-  white-space: nowrap;
-  flex: 0 0 auto;
+  flex: 0 0 94px;
+  color: var(--ap-muted);
+  font-size: 11px;
 }
 .ap-field__value {
-  color: #e6edf6;
+  flex: 1;
+  min-width: 0;
   text-align: right;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 70%;
   user-select: text;
 }
 .ap-field__value--mono {
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-family: Consolas, 'Cascadia Mono', monospace;
   font-size: 11px;
 }
-
-/* Checkup results */
-.ap-checks {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.ap-field .ant-btn {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--ap-muted);
+}
+.ap-technical {
+  margin-top: 7px;
+  border-top: 1px solid var(--ap-border);
+  padding-top: 8px;
+}
+.ap-technical summary {
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ap-muted);
+}
+.ap-technical[open] summary {
+  margin-bottom: 7px;
+}
+.ap-technical .ap-field__label {
+  flex-basis: 88px;
+}
+.ap-selectors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ap-selectors > * {
+  min-width: 0;
+}
+.ap-form .ant-form-item {
+  margin-bottom: 10px;
+}
+.ap-form .ant-form-item-label {
+  padding-bottom: 4px;
+}
+.ap-form .ant-form-item-label > label {
+  font-size: 11px;
+  color: var(--ap-muted);
+  height: auto;
+}
+.ap-form .ant-select {
+  width: 100%;
+}
+.ap-root .ant-input,
+.ap-root .ant-select-selector,
+.ap-root .ant-btn {
+  border-radius: 4px;
+}
+.ap-root .ant-btn-primary {
+  font-weight: 600;
+}
+.ap-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 8px;
+}
+.ap-actions .ant-btn {
+  width: 100%;
+}
+.ap-muted,
+.ap-progress {
+  font-size: 11px;
+  color: var(--ap-muted);
+  margin: 8px 0 0;
+}
+.ap-progress {
+  color: var(--ap-primary);
+}
+.ap-feedback {
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+.ap-server-error {
+  color: #f59e0b;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 7px 0 0;
+  overflow-wrap: anywhere;
 }
 .ap-check {
   display: flex;
-  align-items: center;
   gap: 6px;
-  font-size: 11.5px;
-  line-height: 1.4;
-  min-width: 0;
+  align-items: baseline;
+  padding: 3px 0;
+  font-size: 11px;
 }
-.ap-check__icon {
-  flex: 0 0 auto;
-  font-size: 12px;
-}
-.ap-check__icon--ok {
-  color: #5dd39e;
-}
-.ap-check__icon--warn {
-  color: #f5b041;
-}
-.ap-check__icon--fail {
-  color: #ef4444;
-}
-.ap-check__label {
-  color: #8b98ab;
-  white-space: nowrap;
-  flex: 0 0 auto;
-}
-.ap-check__detail {
+.ap-check > span:last-child {
   margin-left: auto;
-  color: #e6edf6;
-  text-align: right;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  min-width: 0;
+  text-align: right;
 }
-
-/* Registration form */
-.ap-form .ant-form-item {
-  margin-bottom: 6px;
+.ap-check > span:nth-child(2) {
+  flex-shrink: 0;
+  color: var(--ap-muted);
 }
-.ap-form .ant-form-item-label {
-  padding-bottom: 2px !important;
+.ap-ok {
+  color: #22c55e;
 }
-.ap-form .ant-form-item-label > label {
-  font-size: 11.5px;
-  height: auto;
-  color: #8b98ab;
+.ap-warn {
+  color: #f59e0b;
 }
-.ap-actions {
-  display: flex;
-  gap: 6px;
-  margin-top: 6px;
+.ap-fail {
+  color: #ef4444;
+}
+@media (max-width: 340px) {
+  .ap-root {
+    padding: 8px;
+    gap: 8px;
+  }
+  .ap-card {
+    padding: 10px;
+  }
+  .ap-selectors {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ap-root *,
+  .ap-root *::before,
+  .ap-root *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

@@ -1,6 +1,7 @@
 require('module-alias/register');
 const mongoose = require('mongoose');
 const { setupRemoteRelay } = require('./services/remoteRelay');
+const softwareAlertEmail = require('./services/softwareAlertEmail');
 
 // Make sure we are running node 7.6+
 const [major, minor] = process.versions.node.split('.').map(parseFloat);
@@ -50,3 +51,5 @@ const server = app.listen(app.get('port'), () => {
 });
 
 setupRemoteRelay(server);
+softwareAlertEmail.start();
+server.once('close', softwareAlertEmail.stop);

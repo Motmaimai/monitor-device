@@ -3,6 +3,13 @@ const express = require('express');
 const { catchErrors } = require('@/handlers/errorHandlers');
 
 const router = express.Router();
+const softwareEmail = require('@/controllers/coreControllers/softwareEmailController');
+router.use('/setting', catchErrors(require('@/middlewares/softwareEmailSettings')));
+router.get('/alert-email/settings', softwareEmail.admin, catchErrors(softwareEmail.read));
+router.patch('/alert-email/settings', softwareEmail.admin, catchErrors(softwareEmail.save));
+router.get('/alert-email/preview', softwareEmail.admin, catchErrors(softwareEmail.preview));
+router.get('/alert-email/deliveries', softwareEmail.admin, catchErrors(softwareEmail.deliveries));
+router.post('/alert-email/test', softwareEmail.admin, catchErrors(softwareEmail.test));
 
 const adminController = require('@/controllers/coreControllers/adminController');
 const settingController = require('@/controllers/coreControllers/settingController');
