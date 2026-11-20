@@ -289,7 +289,7 @@ test('config migration takes the device identity but not a server from user prof
   assert.equal(saved.username, 'bob');
   assert.equal(saved.factory, undefined);
   assert.equal(saved.server, config.DEFAULT_SERVER);
-  assert.equal(saved.version, '1.2.8');
+  assert.equal(saved.version, '1.3.1');
 
   // The SYSTEM-profile copy (written by the service itself) is trusted for the server.
   fs.rmSync(process.env.IT_AGENT_DATA_DIR, { recursive: true, force: true });
@@ -301,12 +301,58 @@ test('config migration takes the device identity but not a server from user prof
   assert.equal(readConfigFile().device, 'f'.repeat(24));
 });
 
-test('invalid config file is reported, not overwritten', () => {
+test('invalid config recovers valid defaults and preserves corrupt evidence', () => {
   fs.mkdirSync(process.env.IT_AGENT_DATA_DIR, { recursive: true });
   fs.writeFileSync(config.getConfigPath(), '{not json');
-  assert.equal(config.readConfig(), null);
-  assert.equal(config.writeConfig({ username: 'x' }), false);
-  assert.equal(fs.readFileSync(config.getConfigPath(), 'utf8'), '{not json');
+  assert.equal(config.readConfig().server, config.DEFAULT_SERVER);
+  assert.equal(config.writeConfig({ username: 'x' }), true);
+  assert.equal(readConfigFile().username, 'x');
+  assert.ok(fs.readdirSync(process.env.IT_AGENT_DATA_DIR).some(name => name.includes('.corrupt-')));
+});
+
+test('missing, empty, whitespace and BOM configs recover without losing a valid backup', () => {
+  fs.mkdirSync(process.env.IT_AGENT_DATA_DIR, { recursive: true });
+  const backup = { server: 'http://127.0.0.1:8888', device: 'f'.repeat(24) };
+  fs.writeFileSync(config.getConfigPath() + '.bak', JSON.stringify(backup));
+  for (const content of ['', '  ', '{}', '{broken']) {
+    fs.writeFileSync(config.getConfigPath(), content);
+    assert.equal(config.readConfig().server, backup.server);
+    assert.equal(config.readConfig().device, backup.device);
+    assert.equal(config.readConfig().usbManagementEnabled, false);
+  }
+  fs.writeFileSync(config.getConfigPath(), '\uFEFF' + JSON.stringify(backup));
+  assert.equal(config.readConfig().server, backup.server);
+  fs.unlinkSync(config.getConfigPath());
+  assert.equal(config.readConfig().server, backup.server);
+});
+
+test('USB toggle refuses bad authorization and only persists after server verifies password', async () => {
+  writeConfigFile({ server: backendUrl, device: 'f'.repeat(24) });
+  backendHandler = (_req, res) => { res.writeHead(403, { 'content-type': 'application/json' }); res.end(JSON.stringify({ success: false })); };
+  let response = await request(agentUrl + '/security/authorize', { method: 'POST', body: { operation: 'usb-disable', password: 'invalid' } });
+  assert.equal(response.status, 403);
+  assert.notEqual(readConfigFile().usbManagementEnabled, true);
+  writeConfigFile({ server: backendUrl, device: 'f'.repeat(24), usbManagementEnabled: true });
+  backendHandler = (req) => req.socket.destroy();
+  response = await request(agentUrl + '/security/authorize', { method: 'POST', body: { operation: 'usb-disable', password: 'test-only' } });
+  assert.equal(response.status, 403);
+  assert.equal(readConfigFile().usbManagementEnabled, true);
+  backendHandler = (_req, res) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ success: true, result: { allowed: true } })); };
+  response = await request(agentUrl + '/security/authorize', { method: 'POST', body: { operation: 'usb-disable', password: 'test-only' } });
+  assert.equal(response.status, 200);
+  assert.equal(readConfigFile().usbManagementEnabled, false);
+  assert.ok(!fs.readFileSync(config.getConfigPath(), 'utf8').includes('test-only'));
+});
+
+test('failed atomic rename never truncates a valid primary config', () => {
+  writeConfigFile({ server: backendUrl, device: 'f'.repeat(24), username: 'original' });
+  const rename = fs.renameSync;
+  fs.renameSync = () => { const error = new Error('test permission failure'); error.code = 'EACCES'; throw error; };
+  try {
+    assert.equal(config.writeConfig({ username: 'replacement' }), false);
+    assert.equal(readConfigFile().username, 'original');
+    assert.equal(readConfigFile().server, backendUrl);
+  } finally { fs.renameSync = rename; }
 });
 
 /* ======================== USB control (pure enforcement logic) ======================== */
@@ -316,7 +362,7 @@ const usb = require(path.join(BUILD, 'services/usbService'));
 // invoke Enable/Disable-PnpDevice on the host running the test suite.
 function usbHarness() {
   const state = {
-    config: { device: 'test-device', usbPolicies: [] },
+    config: { device: 'test-device', usbPolicies: [], usbManagementEnabled: true },
     policies: [], actions: [], events: [], reports: [],
     allowed: false, failPnp: false, offline: false,
   };
@@ -364,6 +410,21 @@ test('USB runtime: first blocked sighting prompts once and remains idempotent', 
   assert.match(state.actions[0], /Disable-PnpDevice/);
   assert.equal(state.events.length, 1);
   assert.equal(state.reports[0].state, 'APPLIED');
+});
+
+test('USB management is opt-in; disabling restores only instances disabled by this agent', async () => {
+  const { state, service, handle } = usbHarness();
+  state.config.usbManagementEnabled = false;
+  await handle();
+  assert.equal(state.actions.length, 0);
+  state.config.usbManagementEnabled = true;
+  await handle();
+  assert.equal(state.actions.length, 1);
+  assert.equal(state.config.usbDisabledInstances.length, 1);
+  await service.setUsbManagement(false);
+  assert.equal(state.actions.length, 2);
+  assert.match(state.actions[1], /Enable-PnpDevice/);
+  assert.equal(state.config.usbDisabledInstances.length, 0);
 });
 
 test('USB runtime: failed enforcement is reported and retried on the next snapshot', async () => {

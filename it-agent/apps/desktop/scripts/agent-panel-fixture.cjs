@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('sysapi', {
   onOpenSettings: (callback) => subscribe('fixture:open-settings', callback)
 })
 contextBridge.exposeInMainWorld('agent', {
+  setUsbManagement: (enabled, password) => invoke('usb-mode', { enabled, password }),
   getOverview: () => invoke('overview'),
   listFactories: () => invoke('factories'),
   listParts: () => invoke('parts'),

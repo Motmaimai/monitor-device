@@ -9,8 +9,10 @@ const deviceHistoryController = require('@/controllers/appControllers/deviceHist
 const toolVersionController = require('@/controllers/appControllers/toolVersionController');
 const factoryController = require('@/controllers/appControllers/factoryController');
 const partController = require('@/controllers/appControllers/partController');
-const settingController = require('@/controllers/coreControllers/settingController');
 const usbWhileListController = require('@/controllers/appControllers/usbWhileListController');
+const agentSecurityController = require('@/controllers/coreControllers/agentSecurityController');
+
+router.post('/agent-security/verify', catchErrors(agentSecurityController.verify));
 // //_________________________________ API for device history _____________________
 router.route('/device-history/create').post(catchErrors(deviceHistoryController.create));
 // //_________________________________ API for device _____________________

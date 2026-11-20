@@ -9,6 +9,7 @@ import { AGENT_VERSION, LOCAL_PORT, PROTOCOL_VERSION } from './version';
 import { log, errorMessage } from './utils/logger';
 
 const PORT = Number(process.env.IT_AGENT_PORT) || LOCAL_PORT;
+init(); // Repair/create configuration before any HTTP request or background job.
 
 log.info('service.starting', { version: AGENT_VERSION, protocol: PROTOCOL_VERSION, pid: process.pid, config: getConfigPath() });
 
@@ -17,7 +18,6 @@ const server = app.listen(PORT);
 
 server.on('listening', () => {
   log.info('service.listening', { port: PORT });
-  init();
   initStates().catch((err) => log.error('policy.restore_failed', { error: errorMessage(err) }));
   startUsbService();
   initCronJobs();

@@ -12,7 +12,7 @@ const lang = {
   workspace_photo_hint: 'Choose a new photo below. It is uploaded only when you save your profile.',
   workspace_image_file: 'Image file', workspace_image_type: 'This image format is not supported.', workspace_image_max: 'Maximum size', workspace_choose_image: 'Choose image',
   workspace_current_logo: 'Current logo', workspace_logo_hint: 'A new image replaces the current logo after saving successfully.',
-  workspace_client_password_hint: 'Configure the client tool password according to the current policy.', workspace_device_password_hint: 'Device password used by the current agent management workflow.',
+  workspace_client_password_hint: 'Required to enable/disable USB management. Server connection required.', workspace_device_password_hint: 'Device password used by the current agent management workflow.',
   workspace_save_error: 'Changes could not be saved. Your draft has been kept; check the error notification and try again.',
   workspace_unsaved: 'Unsaved changes', workspace_up_to_date: 'No pending changes',
   workspace_unsaved_title: 'Leave this section?', workspace_unsaved_description: 'Unsaved changes in this section will be discarded. Stay here to save them first.', workspace_discard: 'Discard changes', workspace_keep_editing: 'Keep editing',

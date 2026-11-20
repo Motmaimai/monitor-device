@@ -32,6 +32,7 @@ import {
   register as registerWithAgent,
   recoverInfo as recoverAgentInfo,
   requestUsb as requestUsbFromAgent,
+  setUsbManagement,
   scanUsb as scanUsbFromAgent,
   startAgentEvents,
   stopAgentEvents,
@@ -41,8 +42,8 @@ import {
 import { initRemoteHost, startRemoteHost, stopRemoteHost } from './remote'
 import { userInfo } from 'node:os'
 import { relaunchAsAdmin } from './elevate'
-import { spawn } from 'child_process';
-import path from 'path';
+import { spawn } from 'child_process'
+import path from 'path'
 
 const APP_ID = 'com.electron.syspeek'
 const SPLASH_FALLBACK_MS = 15000
@@ -69,7 +70,7 @@ let hasRevealed = false
 // the window visible (useful for development). HIDDEN_ARG is kept for the login item.
 const launchHidden = !process.argv.includes('--show')
 
-let agentProcess: ReturnType<typeof spawn> | null = null;
+let agentProcess: ReturnType<typeof spawn> | null = null
 
 /**
  * Development only: start the agent from the source tree. Installed builds rely on the Windows
@@ -77,20 +78,20 @@ let agentProcess: ReturnType<typeof spawn> | null = null;
  * would run it as the logged-in user, with a different config file and device identity.
  */
 function startDevAgent() {
-  if (app.isPackaged || process.platform !== 'win32') return;
+  if (app.isPackaged || process.platform !== 'win32') return
 
-  const nodeExe = path.join(__dirname, '../../../agent-service/node-runtime/node.exe');
-  const scriptPath = path.join(__dirname, '../../../agent-service/dist/index.js');
-  if (!existsSync(nodeExe) || !existsSync(scriptPath)) return;
+  const nodeExe = path.join(__dirname, '../../../agent-service/node-runtime/node.exe')
+  const scriptPath = path.join(__dirname, '../../../agent-service/dist/index.js')
+  if (!existsSync(nodeExe) || !existsSync(scriptPath)) return
 
   agentProcess = spawn(nodeExe, [scriptPath], {
     detached: true,
     stdio: 'ignore', // Ẩn cửa sổ dòng lệnh đen thui
     windowsHide: true
-  });
+  })
 
-  agentProcess.unref();
-  console.log('[dev] Agent started from the source tree');
+  agentProcess.unref()
+  console.log('[dev] Agent started from the source tree')
 }
 
 // Agent notifications are held until dismissed, like the threshold alerts.
@@ -136,7 +137,11 @@ function handleUsbUnauthorized(info: UsbUnauthorizedInfo): void {
 
   if (Notification.isSupported()) {
     const body = `${info.name}${info.manufacturer ? ` · ${info.manufacturer}` : ''}\nThiết bị bị chặn. Mở ứng dụng để gửi yêu cầu sử dụng.`
-    const notification = new Notification({ title: 'Thiết bị USB chưa được cấp quyền', body, icon: iconAsset })
+    const notification = new Notification({
+      title: 'Thiết bị USB chưa được cấp quyền',
+      body,
+      icon: iconAsset
+    })
     agentNotifications.add(notification)
     notification.on('click', () => {
       agentNotifications.delete(notification)
@@ -363,11 +368,11 @@ function toggleWindow(): void {
 function contentSecurityPolicy(): string {
   const common =
     "default-src 'self'; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none';"
-  
+
   if (isDev()) {
     return `${common} script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'self' ws: http: https:;`
   }
-  
+
   // The renderer reaches the agent only through the main process (window.agent).
   return `${common} script-src 'self'; connect-src 'self';`
 }
@@ -486,25 +491,79 @@ function registerIpc(): void {
     }
   }
 
-  ipcMain.handle(CH.sysStatic, guardHandle(() => getStatic()))
-  ipcMain.handle(CH.sysDynamic, guardHandle(() => getDynamic()))
-  ipcMain.handle(CH.sysProcesses, guardHandle(() => getProcesses()))
-  ipcMain.handle(CH.meta, guardHandle(() => buildMeta()))
-  ipcMain.handle(CH.settingsGet, guardHandle(() => getSettings()))
-  ipcMain.handle(CH.reportExport, guardHandle(() => exportReport()))
-  ipcMain.handle(CH.relaunchAdmin, guardHandle(() => relaunchAsAdmin()))
-  ipcMain.handle(CH.updateCheck, guardHandle(() => checkForUpdates()))
-  ipcMain.handle(CH.updateGet, guardHandle(() => getUpdateStatus()))
+  ipcMain.handle(
+    CH.sysStatic,
+    guardHandle(() => getStatic())
+  )
+  ipcMain.handle(
+    CH.sysDynamic,
+    guardHandle(() => getDynamic())
+  )
+  ipcMain.handle(
+    CH.sysProcesses,
+    guardHandle(() => getProcesses())
+  )
+  ipcMain.handle(
+    CH.meta,
+    guardHandle(() => buildMeta())
+  )
+  ipcMain.handle(
+    CH.settingsGet,
+    guardHandle(() => getSettings())
+  )
+  ipcMain.handle(
+    CH.reportExport,
+    guardHandle(() => exportReport())
+  )
+  ipcMain.handle(
+    CH.relaunchAdmin,
+    guardHandle(() => relaunchAsAdmin())
+  )
+  ipcMain.handle(
+    CH.updateCheck,
+    guardHandle(() => checkForUpdates())
+  )
+  ipcMain.handle(
+    CH.updateGet,
+    guardHandle(() => getUpdateStatus())
+  )
   ipcMain.handle(CH.clipboardWrite, (event, text: unknown) => {
     if (!fromMainWindow(event)) throw new Error('Unauthorized IPC sender')
-    if (typeof text !== 'string' || text.length > CLIPBOARD_MAX) throw new Error('Invalid clipboard text')
+    if (typeof text !== 'string' || text.length > CLIPBOARD_MAX)
+      throw new Error('Invalid clipboard text')
     clipboard.writeText(text)
     return true
   })
-  ipcMain.handle(CH.agentStatus, guardHandle(() => getAgentOverview()))
-  ipcMain.handle(CH.agentFactories, guardHandle(() => listAgentFactories()))
-  ipcMain.handle(CH.agentParts, guardHandle(() => listAgentParts()))
-  ipcMain.handle(CH.agentRecover, guardHandle(() => recoverAgentInfo()))
+  ipcMain.handle(
+    CH.agentStatus,
+    guardHandle(() => getAgentOverview())
+  )
+  ipcMain.handle(
+    CH.agentFactories,
+    guardHandle(() => listAgentFactories())
+  )
+  ipcMain.handle(
+    CH.agentParts,
+    guardHandle(() => listAgentParts())
+  )
+  ipcMain.handle(
+    CH.agentRecover,
+    guardHandle(() => recoverAgentInfo())
+  )
+  ipcMain.handle(CH.agentSecurity, (event, enabled: unknown, password: unknown) => {
+    if (!fromMainWindow(event)) throw new Error('Unauthorized IPC sender')
+    if (
+      typeof enabled !== 'boolean' ||
+      typeof password !== 'string' ||
+      !password ||
+      password.length > 256
+    )
+      return {
+        ok: false,
+        error: { code: 'VALIDATION_FAILED', message: 'Invalid password or mode' }
+      }
+    return setUsbManagement(enabled, password)
+  })
 
   ipcMain.handle(CH.usbRequest, (event, usbId: unknown) => {
     if (!fromMainWindow(event)) throw new Error('Unauthorized IPC sender')
@@ -578,7 +637,7 @@ if (!app.requestSingleInstanceLock()) {
     createMainWindow()
     registerIpc()
 
-    startDevAgent();
+    startDevAgent()
     initRemoteHost({ resolvePreload, loadRenderer })
     startAgentEvents({
       onNotification: (title, message) => showAgentNotification(title, message),

@@ -7,6 +7,7 @@ import { apiGet, apiPost, notifyUser } from '../utils/apiHelper';
 import { readConfig, writeConfig } from '../config/agentConfig';
 import { syncUsbPolicies } from './usbService';
 import { log, errorMessage } from '../utils/logger';
+import { AGENT_VERSION } from '../version';
 
 /** Backend connectivity as last observed; exposed to the desktop through GET /status. */
 export const backendState = {
@@ -60,6 +61,7 @@ const heartbeat = job('heartbeat', async () => {
 
   await apiPost(`api-public/device/heartbeat/${currentConfig.device}`, {
     online: true,
+    version: AGENT_VERSION,
   });
   backendState.lastHeartbeatAt = new Date().toISOString();
   recordSuccess();
@@ -167,7 +169,7 @@ export const registerDeviceIfNeeded = async (): Promise<void> => {
     ...inventory,
     office,
     windows,
-    info: currentConfig,
+    info: { ...currentConfig, version: AGENT_VERSION },
   };
 
   const res = await apiPost('api-public/device/create', payload);

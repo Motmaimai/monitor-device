@@ -12,7 +12,7 @@ const lang = {
   workspace_photo_hint: 'Chọn ảnh mới bên dưới. Ảnh chỉ được tải lên khi bạn lưu hồ sơ.',
   workspace_image_file: 'Tệp hình ảnh', workspace_image_type: 'Định dạng ảnh không được hỗ trợ.', workspace_image_max: 'Dung lượng tối đa', workspace_choose_image: 'Chọn hình ảnh',
   workspace_current_logo: 'Logo đang sử dụng', workspace_logo_hint: 'Ảnh mới sẽ thay thế logo hiện tại sau khi lưu thành công.',
-  workspace_client_password_hint: 'Cấu hình mật khẩu cho công cụ client theo chính sách hiện hành.', workspace_device_password_hint: 'Mật khẩu thiết bị dùng trong luồng quản lý agent hiện tại.',
+  workspace_client_password_hint: 'Dùng để xác thực bật/tắt quản lý USB. Yêu cầu kết nối server.', workspace_device_password_hint: 'Mật khẩu thiết bị dùng trong luồng quản lý agent hiện tại.',
   workspace_save_error: 'Chưa lưu được thay đổi. Dữ liệu bạn nhập vẫn được giữ lại; vui lòng kiểm tra thông báo lỗi và thử lại.',
   workspace_unsaved: 'Có thay đổi chưa lưu', workspace_up_to_date: 'Chưa có thay đổi mới',
   workspace_unsaved_title: 'Rời mục đang chỉnh sửa?', workspace_unsaved_description: 'Các thay đổi chưa lưu trong mục này sẽ bị bỏ. Bạn có thể ở lại để lưu trước.', workspace_discard: 'Bỏ thay đổi', workspace_keep_editing: 'Tiếp tục chỉnh sửa',

@@ -18,6 +18,14 @@ import type {
  * Protocol: it-agent/IT_AGENT_COMMUNICATION_CONTRACT.md.
  */
 export const AGENT_SERVICE_NAME = 'ITAgentBackgroundService'
+export const setUsbManagement = (
+  enabled: boolean,
+  password: string
+): Promise<AgentResult<{ allowed: boolean }>> =>
+  call('POST', '/security/authorize', 20000, {
+    operation: enabled ? 'usb-enable' : 'usb-disable',
+    password
+  })
 const AGENT_HOST = '127.0.0.1'
 const AGENT_PORT = 54321
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024
@@ -80,14 +88,21 @@ function call<T>(
           try {
             json = JSON.parse(Buffer.concat(chunks).toString('utf8'))
           } catch {
-            resolve(fail('AGENT_ERROR', `Agent returned an invalid response (HTTP ${res.statusCode})`))
+            resolve(
+              fail('AGENT_ERROR', `Agent returned an invalid response (HTTP ${res.statusCode})`)
+            )
             return
           }
           const status = res.statusCode ?? 0
           if (status >= 200 && status < 300 && json?.success) {
             resolve({ ok: true, data: json.result as T, message: json.message })
           } else {
-            resolve(fail(codeForStatus(status, json?.error), json?.message || `Agent error (HTTP ${status})`))
+            resolve(
+              fail(
+                codeForStatus(status, json?.error),
+                json?.message || `Agent error (HTTP ${status})`
+              )
+            )
           }
         })
       }
@@ -100,7 +115,9 @@ function call<T>(
       resolve(
         fail(
           'UNREACHABLE',
-          err.code === 'ECONNREFUSED' ? 'The background agent is not answering on this computer' : err.message
+          err.code === 'ECONNREFUSED'
+            ? 'The background agent is not answering on this computer'
+            : err.message
         )
       )
     })
@@ -113,23 +130,29 @@ function call<T>(
 export function getServiceState(): Promise<AgentServiceState> {
   if (process.platform !== 'win32') return Promise.resolve('unsupported')
   return new Promise((resolve) => {
-    execFile('sc.exe', ['query', AGENT_SERVICE_NAME], { windowsHide: true, timeout: 5000 }, (err, stdout) => {
-      // 1060 = ERROR_SERVICE_DOES_NOT_EXIST (sc.exe exits with the Win32 error code)
-      // On a non-zero exit Node puts the numeric exit code in err.code (typed as string).
-      if (err && (err as unknown as { code?: number | string }).code === 1060) return resolve('not_installed')
-      const match = /STATE\s*:\s*\d+\s+([A-Z_]+)/.exec(stdout || '')
-      if (!match) return resolve('unknown')
-      const map: Record<string, AgentServiceState> = {
-        RUNNING: 'running',
-        STOPPED: 'stopped',
-        START_PENDING: 'start_pending',
-        STOP_PENDING: 'stop_pending',
-        PAUSED: 'paused',
-        CONTINUE_PENDING: 'start_pending',
-        PAUSE_PENDING: 'stop_pending'
+    execFile(
+      'sc.exe',
+      ['query', AGENT_SERVICE_NAME],
+      { windowsHide: true, timeout: 5000 },
+      (err, stdout) => {
+        // 1060 = ERROR_SERVICE_DOES_NOT_EXIST (sc.exe exits with the Win32 error code)
+        // On a non-zero exit Node puts the numeric exit code in err.code (typed as string).
+        if (err && (err as unknown as { code?: number | string }).code === 1060)
+          return resolve('not_installed')
+        const match = /STATE\s*:\s*\d+\s+([A-Z_]+)/.exec(stdout || '')
+        if (!match) return resolve('unknown')
+        const map: Record<string, AgentServiceState> = {
+          RUNNING: 'running',
+          STOPPED: 'stopped',
+          START_PENDING: 'start_pending',
+          STOP_PENDING: 'stop_pending',
+          PAUSED: 'paused',
+          CONTINUE_PENDING: 'start_pending',
+          PAUSE_PENDING: 'stop_pending'
+        }
+        resolve(map[match[1]] ?? 'unknown')
       }
-      resolve(map[match[1]] ?? 'unknown')
-    })
+    )
   })
 }
 
@@ -144,7 +167,8 @@ export async function getOverview(): Promise<AgentOverview> {
 }
 
 // Lists are proxied by the agent to the server, so allow for a slow server.
-export const listFactories = (): Promise<AgentResult<AgentOption[]>> => call('GET', '/factory', 20_000)
+export const listFactories = (): Promise<AgentResult<AgentOption[]>> =>
+  call('GET', '/factory', 20_000)
 export const listParts = (): Promise<AgentResult<AgentOption[]>> => call('GET', '/part', 20_000)
 
 // Recover a prior registration by MAC (agent → server → config). Hits the server, so allow for a slow link.
@@ -161,12 +185,14 @@ let registering = false
 export async function register(input: unknown): Promise<AgentResult<{ device: string }>> {
   const data = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
   const username = typeof data.username === 'string' ? data.username.trim() : ''
-  if (!username || username.length > 100) return fail('VALIDATION_FAILED', 'Username is required (max 100 characters)')
+  if (!username || username.length > 100)
+    return fail('VALIDATION_FAILED', 'Username is required (max 100 characters)')
   const body: AgentRegistration = { username }
   for (const key of ['factory', 'part'] as const) {
     const value = data[key]
     if (value === undefined || value === null || value === '') continue
-    if (typeof value !== 'string' || !OBJECT_ID.test(value)) return fail('VALIDATION_FAILED', `Invalid ${key}`)
+    if (typeof value !== 'string' || !OBJECT_ID.test(value))
+      return fail('VALIDATION_FAILED', `Invalid ${key}`)
     body[key] = value
   }
   if (registering) return fail('BUSY', 'A registration is already in progress')
@@ -208,7 +234,10 @@ export interface AgentEventHandlers {
 }
 
 /** Ask the agent to submit a USB approval request for this machine (never grants access). */
-export const requestUsb = (usbId: string, requestedBy?: string): Promise<AgentResult<{ status?: string }>> =>
+export const requestUsb = (
+  usbId: string,
+  requestedBy?: string
+): Promise<AgentResult<{ status?: string }>> =>
   call('POST', '/usb/request', 20_000, { usbId, requestedBy })
 
 /** Pull the currently-plugged unauthorized USB devices (reliable fallback for the prompt). */
@@ -271,7 +300,8 @@ export function startAgentEvents(handlers: AgentEventHandlers): void {
       handlers.onUsbUnauthorized({
         usbId: event.usbId,
         name: typeof event.name === 'string' ? event.name.slice(0, 120) : 'USB device',
-        manufacturer: typeof event.manufacturer === 'string' ? event.manufacturer.slice(0, 120) : undefined,
+        manufacturer:
+          typeof event.manufacturer === 'string' ? event.manufacturer.slice(0, 120) : undefined,
         serial: typeof event.serial === 'string' ? event.serial.slice(0, 120) : undefined,
         computer: typeof event.computer === 'string' ? event.computer.slice(0, 120) : undefined
       })

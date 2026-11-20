@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+import { randomUUID } from 'node:crypto';
 import { AGENT_VERSION } from '../version';
 import { log, errorMessage } from '../utils/logger';
 
@@ -14,6 +15,7 @@ export interface AgentConfig {
   part?: string;
   lockSetting?: boolean;
   lockUSB?: boolean;
+  usbManagementEnabled?: boolean;
   lockNetwork?: boolean;
   lockBluetooth?: boolean;
   lockInstall?: boolean;
@@ -73,23 +75,49 @@ export function getConfigPath(): string {
 export const readConfig = (): AgentConfig | null => {
   try {
     const configFile = getConfigPath();
-    if (!fs.existsSync(configFile)) {
-      return {};
+    const primary = readCandidate(configFile);
+    const backup = !primary || !isServerUrl(primary.server) ? readCandidate(configFile + '.bak') : undefined;
+    const recovered = { ...backup, ...primary };
+    const config: AgentConfig = { ...recovered, server: isServerUrl(recovered.server) ? recovered.server : isServerUrl(backup?.server) ? backup!.server : DEFAULT_SERVER, usbManagementEnabled: recovered.usbManagementEnabled === true };
+    if (!primary || !isServerUrl(primary.server)) {
+      if (!primary && fs.existsSync(configFile)) fs.copyFileSync(configFile, configFile + `.corrupt-${Date.now()}-${randomUUID()}`);
+      atomicWrite(configFile, config);
+      log.warn('config.recovered', { source: backup ? 'backup' : 'defaults' });
     }
-
-    const raw = fs.readFileSync(configFile, 'utf8');
-    if (!raw) return {};
-
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      throw new Error('config.json is not an object');
-    }
-    return parsed as AgentConfig;
+    return config;
   } catch (err) {
     log.error('config.read_failed', { error: errorMessage(err) });
     return null;
   }
 };
+
+function readCandidate(file: string): AgentConfig | undefined {
+  try {
+    const raw = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').trim();
+    if (!raw) return undefined;
+    const value = JSON.parse(raw);
+    return value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length ? value : undefined;
+  } catch (error) {
+    if (error instanceof SyntaxError || (error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error; // ACL/disk failures must remain visible, never reset configuration.
+  }
+}
+
+function atomicWrite(file: string, value: AgentConfig): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const temp = `${file}.${process.pid}.${randomUUID()}.tmp`;
+  let fd: number | undefined;
+  try {
+    fd = fs.openSync(temp, 'wx');
+    fs.writeFileSync(fd, JSON.stringify(value, null, 2), 'utf8');
+    fs.fsyncSync(fd);
+    fs.closeSync(fd); fd = undefined;
+    fs.renameSync(temp, file);
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+    if (fs.existsSync(temp)) fs.unlinkSync(temp);
+  }
+}
 
 export const writeConfig = (data: Partial<AgentConfig> = {}): boolean => {
   try {
@@ -114,20 +142,19 @@ export const writeConfig = (data: Partial<AgentConfig> = {}): boolean => {
       ...data,
       updatedAt: new Date().toISOString(),
     };
+    if (!isServerUrl(newConfig.server)) newConfig.server = DEFAULT_SERVER;
 
     // backup trước khi ghi
-    if (fs.existsSync(configFile)) {
+    if (fs.existsSync(configFile) && readCandidate(configFile)) {
       try {
-        fs.copyFileSync(configFile, configFile + '.bak');
+        atomicWrite(configFile + '.bak', oldConfig);
       } catch (e) {
         log.warn('config.backup_failed', { error: errorMessage(e) });
       }
     }
 
     // ✅ ghi file an toàn (atomic write)
-    const tempFile = configFile + '.tmp';
-    fs.writeFileSync(tempFile, JSON.stringify(newConfig, null, 2), 'utf8');
-    fs.renameSync(tempFile, configFile);
+    atomicWrite(configFile, newConfig);
 
     return true;
   } catch (err) {
@@ -143,7 +170,8 @@ export const writeConfig = (data: Partial<AgentConfig> = {}): boolean => {
  */
 export function migrateLegacyConfig(): void {
   if (!process.env.IT_AGENT_DATA_DIR) return;
-  if (fs.existsSync(getConfigPath())) return;
+  const existing = readCandidate(getConfigPath());
+  if (existing && (isServerUrl(existing.server) || isObjectId(existing.device))) return;
 
   const candidates: { file: string; trusted: boolean }[] = [];
   candidates.push({ file: path.join(legacyDirFor(process.env.APPDATA), 'config.json'), trusted: true });

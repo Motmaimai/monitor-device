@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "tsc",
-    "test": "tsc --outDir build-test && node --test test/agent.test.js",
-    "package": "tsc && node scripts/fetch-winsw.mjs"
+    "build": "node scripts/sync-version.mjs && tsc",
+    "test": "node scripts/sync-version.mjs && tsc --outDir build-test && node --test test/*.test.js",
+    "package": "npm run build && node scripts/fetch-winsw.mjs"
   },
   "dependencies": {
     "axios": "^1.20.0",

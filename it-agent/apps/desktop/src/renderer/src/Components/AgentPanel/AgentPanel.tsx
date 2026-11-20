@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, App, Button, Dropdown, Form, Input, Select, Tag, Tooltip } from 'antd'
+import {
+  Alert,
+  App,
+  Button,
+  Dropdown,
+  Form,
+  Input,
+  Select,
+  Tag,
+  Tooltip,
+  Switch,
+  Modal
+} from 'antd'
 import {
   CloudUploadOutlined,
   CloudDownloadOutlined,
@@ -82,6 +94,10 @@ export default function AgentPanel(): React.JSX.Element {
   const [form] = Form.useForm<AgentRegistration>()
   const [staticInfo, setStaticInfo] = useState<StaticInfo | null>(null)
   const [overview, setOverview] = useState<AgentOverview | null>(null)
+  const [usbTarget, setUsbTarget] = useState<boolean | null>(null)
+  const [securityPassword, setSecurityPassword] = useState('')
+  const [securityBusy, setSecurityBusy] = useState(false)
+  const [securityError, setSecurityError] = useState('')
   const [factories, setFactories] = useState<AgentOption[]>([]),
     [parts, setParts] = useState<AgentOption[]>([])
   const [version, setVersion] = useState(''),
@@ -337,6 +353,51 @@ export default function AgentPanel(): React.JSX.Element {
   const busy = loading || operation !== null
   return (
     <main className="ap-root" aria-busy={busy}>
+      <Modal
+        title={usbTarget ? 'Bật quản lý USB' : 'Tắt quản lý USB'}
+        open={usbTarget !== null}
+        confirmLoading={securityBusy}
+        okText="Xác thực"
+        okButtonProps={{ disabled: !securityPassword }}
+        cancelText="Hủy"
+        onCancel={() => {
+          if (!securityBusy) {
+            setUsbTarget(null)
+            setSecurityPassword('')
+          }
+        }}
+        onOk={async () => {
+          if (usbTarget === null || !securityPassword) return
+          setSecurityBusy(true)
+          setSecurityError('')
+          try {
+            const result = await agent.setUsbManagement(usbTarget, securityPassword)
+            if (!result.ok) {
+              setSecurityError(result.error.message)
+              return
+            }
+            setOverview(await agent.getOverview())
+            setUsbTarget(null)
+          } catch {
+            setSecurityError('Không thể xác thực hoặc cập nhật quản lý USB.')
+          } finally {
+            setSecurityBusy(false)
+            setSecurityPassword('')
+          }
+        }}
+      >
+        <p>
+          Nhập Client Password được cấu hình tại Settings trên server. Cần kết nối server để xác
+          thực.
+        </p>
+        <Input.Password
+          autoComplete="off"
+          value={securityPassword}
+          onChange={(event) => setSecurityPassword(event.target.value)}
+          aria-label="Mật khẩu quản lý USB"
+        />
+        {securityError && <Alert style={{ marginTop: 12 }} type="error" message={securityError} />}
+      </Modal>
       <header className="ap-topbar">
         <div className="ap-brand">
           <img src="logo192.png" width={24} height={24} alt="" />
@@ -375,6 +436,28 @@ export default function AgentPanel(): React.JSX.Element {
           <Button size="small" type="text" icon={<MoreOutlined />} aria-label="Thao tác thiết bị" />
         </Dropdown>
       </header>
+      <section className="ap-card" style={{ padding: 16 }} aria-label="Quản lý USB">
+        <strong>Quản lý USB</strong>
+        <Switch
+          style={{ float: 'right' }}
+          checked={
+            overview?.api.ok ? overview.api.data.policies?.usbManagementEnabled === true : false
+          }
+          disabled={!overview?.api.ok || securityBusy}
+          onChange={(value) => {
+            setUsbTarget(value)
+            setSecurityPassword('')
+            setSecurityError('')
+          }}
+        />
+        <p>Mặc định tắt. Khi bật, USB lưu trữ chưa được duyệt sẽ bị chặn.</p>
+        {overview?.api.ok && overview.api.data.policies?.usbRestorePending && (
+          <Alert
+            type="warning"
+            message="Một số USB chưa mở lại được. Agent sẽ thử lại; liên hệ IT nếu thiết bị vẫn bị chặn."
+          />
+        )}
+      </section>
       <section className="ap-card" aria-labelledby="device-heading">
         <div className="ap-device-heading">
           <h2 id="device-heading">Thông tin thiết bị</h2>

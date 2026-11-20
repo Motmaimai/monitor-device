@@ -43,6 +43,8 @@ const updater: UpdaterApi = {
 }
 
 const agent: AgentApi = {
+  setUsbManagement: (enabled: boolean, password: string) =>
+    ipcRenderer.invoke(CH.agentSecurity, enabled, password),
   getOverview: () => ipcRenderer.invoke(CH.agentStatus),
   listFactories: () => ipcRenderer.invoke(CH.agentFactories),
   listParts: () => ipcRenderer.invoke(CH.agentParts),

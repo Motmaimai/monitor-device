@@ -16,7 +16,7 @@ import {
 import { executeCmd, startCommand, cancelCommand, subscribeCommand, CommandRejectedError } from '../utils/cmdExecutor';
 import { apiGet, apiPost, asyncHandler, notifyUser, ValidationError } from '../utils/apiHelper';
 import { backendState } from '../services/backgroundService';
-import { submitUsbRequest, listUnauthorized } from '../services/usbService';
+import { submitUsbRequest, listUnauthorized, setUsbManagement } from '../services/usbService';
 import { allow, rejectBrowserRequests, normalizeAddress } from './access';
 import { subscribe, publish, subscriberCount } from './events';
 import { AGENT_VERSION, PROTOCOL_VERSION } from '../version';
@@ -62,6 +62,8 @@ export function createLocalServer() {
       },
       backend: { server: config?.server ?? null, ...backendState },
       policies: {
+        usbManagementEnabled: config?.usbManagementEnabled === true,
+        usbRestorePending: Array.isArray(config?.usbDisabledInstances) && config.usbDisabledInstances.length > 0 && config.usbManagementEnabled !== true,
         lockSetting: Boolean(config?.lockSetting),
         lockInstall: Boolean(config?.lockInstall),
         lockTaskMgr: Boolean(config?.lockTaskMgr),
@@ -74,6 +76,20 @@ export function createLocalServer() {
   app.get('/events', allow('local'), (req, res) => subscribe(req, res));
 
   /* ======================== DESKTOP (local) ======================== */
+
+  app.post('/security/authorize', allow('local'), asyncHandler(async (req, res) => {
+    const { password, operation } = req.body || {};
+    if (typeof password !== 'string' || !password || password.length > 256 || !['usb-enable', 'usb-disable'].includes(operation)) throw new ValidationError('Invalid security request');
+    try {
+      const response = await apiPost('api-public/agent-security/verify', { password, operation });
+      if (response.data?.success !== true || response.data?.result?.allowed !== true) return res.status(403).json({ success: false, message: 'Authorization denied' });
+    } catch {
+      return res.status(403).json({ success: false, message: 'Không xác thực được mật khẩu trên server. Kiểm tra mật khẩu và kết nối.' });
+    }
+    await setUsbManagement(operation === 'usb-enable');
+    publish({ type: 'status', reason: 'security-policy-changed' });
+    return ok(res, 'Authorized', { allowed: true });
+  }));
 
   app.get('/config', allow('local'), asyncHandler(async (_, res) => {
     const data = readConfig();

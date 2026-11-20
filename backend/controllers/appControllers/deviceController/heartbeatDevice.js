@@ -2,7 +2,11 @@ const mongoose = require('mongoose');
 const Model = mongoose.model('Device');
 
 const heartbeatDevice = async (req, res) => {
-  let { online } = req.body;
+  const { online, version } = req.body || {};
+  if (typeof online !== 'boolean' || (version !== undefined &&
+      (typeof version !== 'string' || version.length > 80 || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)))) {
+    return res.status(400).json({ success: false, result: null, message: 'Invalid heartbeat status or agent version' });
+  }
   try {
     // Find document by id
     const device = await Model.findOne({ _id: req.params.id, removed: false });
@@ -14,12 +18,13 @@ const heartbeatDevice = async (req, res) => {
         message: 'No document found by this id: ' + req.params.id,
       });
     } else {
-      result = await Model.findOneAndUpdate(
-        { _id: req.params.id },
+      const result = await Model.findOneAndUpdate(
+        { _id: req.params.id, removed: false },
         {
           $set: {
             isOnline: online,
             lastSeen: new Date(),
+            ...(version !== undefined ? { 'info.version': version } : {}),
           },
         },
         {

@@ -29,7 +29,9 @@ Historical documents may describe earlier code; route/controller source takes pr
 
 ## USB operations
 
-The control targets USB mass storage, not all USB peripherals. Decisions are per physical
+USB management now defaults off and must be enabled with online Client Password verification;
+see [configuration recovery and protected operations](agent-config-usb-security.md).
+When enabled, the control targets USB mass storage, not all USB peripherals. Decisions are per physical
 USB identity and managed computer. Unknown storage is denied until approved with trustworthy
 identity. Approval status is separate from `DISCOVERED`, `APPLYING`, `APPLIED` and
 `ENFORCEMENT_FAILED` feedback. An approval record alone is not proof of enforcement.

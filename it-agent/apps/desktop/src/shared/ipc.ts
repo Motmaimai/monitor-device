@@ -30,6 +30,7 @@ export const CH = {
   agentParts: 'agent:parts',
   agentRegister: 'agent:register',
   agentRecover: 'agent:recover',
+  agentSecurity: 'agent:security',
   agentChanged: 'agent:changed',
   usbPrompt: 'usb:prompt',
   usbRequest: 'usb:request',
@@ -225,13 +226,7 @@ export interface AppSettings {
 }
 
 export type UpdateState =
-  | 'idle'
-  | 'checking'
-  | 'available'
-  | 'not-available'
-  | 'downloading'
-  | 'downloaded'
-  | 'error'
+  'idle' | 'checking' | 'available' | 'not-available' | 'downloading' | 'downloaded' | 'error'
 
 export interface UpdateStatus {
   state: UpdateState
@@ -392,6 +387,7 @@ export interface UsbPromptInfo {
 }
 
 export interface AgentApi {
+  setUsbManagement(enabled: boolean, password: string): Promise<AgentResult<{ allowed: boolean }>>
   getOverview(): Promise<AgentOverview>
   listFactories(): Promise<AgentResult<AgentOption[]>>
   listParts(): Promise<AgentResult<AgentOption[]>>

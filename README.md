@@ -203,7 +203,7 @@ See [backup and restore](docs/backup-and-restore.md) for exact retention and rec
 
 - Administrator authentication uses JWT and account/session checks. Action permissions come from backend roles.
 - Agent local routes distinguish loopback desktop callers, configured backend source addresses and health access; browser-origin requests are restricted by the local access middleware.
-- USB storage defaults to denial unless the server decision and identity verification allow it. The UI cannot grant its own approval. Enforcement success is recorded separately from approval.
+- USB management is opt-in and defaults off. When enabled, storage defaults to denial unless the server decision and identity verification allow it. Switching USB management modes requires online Client Password verification. Enforcement success is recorded separately from approval.
 - Structured audit events omit sensitive payloads and can spool through database outages; storage is not tamper-proof.
 - SMTP passwords are masked in settings responses. Device PDF selects report fields and excludes full product keys/passwords.
 - Remote capture runs in the logged-in desktop session, with consent; a Session 0 service cannot supply the interactive desktop by itself.
@@ -283,6 +283,7 @@ sanitized screenshots and maintained CI checks. Existing design plans describe i
 - [API reference](docs/API.md)
 - [Operations, security and troubleshooting](docs/OPERATIONS.md)
 - [Agent communication contract](it-agent/IT_AGENT_COMMUNICATION_CONTRACT.md)
+- [Agent config recovery and protected USB switch](docs/agent-config-usb-security.md)
 - [Agent test matrix](it-agent/IT_AGENT_TEST_MATRIX.md)
 - [Software detection v2](docs/software-detection-v2.md)
 - [Software email alerts](docs/software-email-alerts.md)

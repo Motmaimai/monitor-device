@@ -73,7 +73,8 @@ if (!process.versions.electron) {
       api: {
         ok: true,
         data: {
-          agentVersion: '1.2.8',
+          agentVersion: '1.3.1',
+          policies: { usbManagementEnabled: state.usbManagementEnabled === true },
           registration: state.registration,
           device: { id: 'c'.repeat(24), registered: true },
           backend: {
@@ -90,6 +91,11 @@ if (!process.versions.electron) {
     ipcMain.handle('fixture:invoke', async (_event, method, args) => {
       state.calls[method] = (state.calls[method] || 0) + 1
       switch (method) {
+        case 'usb-mode':
+          if (args[0].password !== 'fixture-password')
+            return { ok: false, error: { code: 'ACCESS_DENIED', message: 'Mật khẩu không đúng' } }
+          state.usbManagementEnabled = args[0].enabled
+          return { ok: true, data: { allowed: true } }
         case 'hardware':
           return {
             osInfo: {
@@ -104,7 +110,7 @@ if (!process.versions.electron) {
             networkInterfaces: [{ default: true, ip4: '192.0.2.42', mac: 'AA:BB:CC:DD:EE:FF' }]
           }
         case 'meta':
-          return { appVersion: '1.2.8' }
+          return { appVersion: '1.3.1' }
         case 'settings':
           return { theme: 'dark' }
         case 'overview':
@@ -239,6 +245,27 @@ if (!process.versions.electron) {
         )
       }
       win.webContents.setZoomFactor(1)
+      await evaluate(`document.querySelector('[role="switch"]').click()`)
+      await delay(200)
+      const passwordInput = (value) =>
+        evaluate(
+          `(() => { const el=document.querySelector('input[aria-label="Mật khẩu quản lý USB"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)}); el.dispatchEvent(new Event('input',{bubbles:true})); })()`
+        )
+      await passwordInput('invalid')
+      await wait(() => evaluate(`![...document.querySelectorAll('button')].find(el => el.textContent.trim()==='Xác thực').disabled`), 'password input committed')
+      await click('Xác thực')
+      await delay(300)
+      assert.notEqual(state.usbManagementEnabled, true)
+      assert.ok(await evaluate(`document.body.textContent.includes('Mật khẩu không đúng')`))
+      await fs.writeFile(path.join(temporary, 'usb-password-dialog.png'), (await win.webContents.capturePage()).toPNG())
+      await passwordInput('fixture-password')
+      await wait(() => evaluate(`![...document.querySelectorAll('button')].find(el => el.textContent.trim()==='Xác thực').disabled`), 'correct password committed')
+      await click('Xác thực')
+      await wait(() => state.usbManagementEnabled === true, 'USB mode authorized')
+      assert.equal(state.usbManagementEnabled, true)
+      await delay(300)
+      await evaluate(`document.querySelector('[aria-label="Quản lý USB"]').scrollIntoView({block:'center'})`)
+      await fs.writeFile(path.join(temporary, 'usb-management-switch.png'), (await win.webContents.capturePage()).toPNG())
       await input('')
       await evaluate(`document.querySelector('form').requestSubmit()`)
       await delay(150)

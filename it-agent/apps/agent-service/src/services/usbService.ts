@@ -17,7 +17,8 @@ import { log, errorMessage } from '../utils/logger';
  * Scope & safety (deliberate):
  *  - MASS STORAGE ONLY. We only ever act on USB disk instances; keyboards, mice,
  *    webcams, NICs and other classes are never touched.
- *  - DEFAULT-DENY, FAIL-CLOSED. A storage device we cannot identify, or that has
+ *  - OPT-IN: management is off until explicitly enabled with server authorization.
+ *    WHEN ENABLED: DEFAULT-DENY, FAIL-CLOSED. A storage device we cannot identify, or that has
  *    no valid policy, stays blocked.
  *  - HONEST STATUS. We report APPLIED only when the enable/disable actually
  *    succeeds; a failure is reported as ENFORCEMENT_FAILED (with the real error),
@@ -283,6 +284,7 @@ async function reportEnforcement(device: string, usbId: string, state: 'APPLIED'
 /** Pull the machine's policy set from the server and cache it. Best effort (offline-safe). */
 export async function syncUsbPolicies(): Promise<UsbPolicy[]> {
   const cfg = readConfig();
+  if (cfg?.usbManagementEnabled !== true) { await releaseManagedUsb(); return []; }
   if (!cfg?.device) return cachedPolicies();
   try {
     const res = await apiGet(`api-public/usb-while-list/policies/${cfg.device}`);
@@ -310,12 +312,27 @@ export async function syncUsbPolicies(): Promise<UsbPolicy[]> {
  * when explicitly allowed. Reports the honest outcome. Mass-storage only.
  */
 async function enforce(device: string, d: UsbDevice, decision: 'allow' | 'block'): Promise<boolean> {
+  if (readConfig()?.usbManagementEnabled !== true) return false;
   if (process.platform !== 'win32') return false;
   if (!isEnforceableStorage(d)) return false; // never touch non-storage classes
   const usbId = deriveUsbId(d.vendorId, d.productId, d.serial);
 
   const action = decision === 'block' ? 'Disable' : 'Enable';
+  const before: string[] = readConfig()?.usbDisabledInstances || [];
+  const newOwnership = decision === 'block' && !before.includes(d.instanceId);
+  if (newOwnership && !writeConfig({ usbDisabledInstances: [...before, d.instanceId] })) {
+    log.error('usb.enforce_failed', { error: 'Cannot persist restoration ownership' });
+    return false; // Never disable a device without durable information needed to undo it.
+  }
+  if (readConfig()?.usbManagementEnabled !== true) return false;
   const res = await runPnpAction(action, d.instanceId);
+  if (!res.ok && newOwnership) writeConfig({ usbDisabledInstances: (readConfig()?.usbDisabledInstances || []).filter((id: string) => id !== d.instanceId) });
+  if (res.ok) {
+    const owned: string[] = readConfig()?.usbDisabledInstances || [];
+    const next = decision === 'block' ? [...new Set([...owned, d.instanceId])] : owned.filter(id => id !== d.instanceId);
+    writeConfig({ usbDisabledInstances: next });
+    if (decision === 'block' && readConfig()?.usbManagementEnabled !== true) await releaseManagedUsb();
+  }
   if (res.ok) {
     await reportEnforcement(device, usbId, 'APPLIED');
     log.info('usb.enforced', { usbId, decision });
@@ -434,6 +451,7 @@ function markUnauthorized(usbId: string, d: UsbDevice, handlers: Handlers, unaut
 }
 
 function onSnapshot(json: string, device: string, handlers: Handlers): void {
+  if (readConfig()?.usbManagementEnabled !== true) return;
   let parsed: { devices?: any };
   try {
     parsed = JSON.parse(json);
@@ -479,6 +497,7 @@ function onSnapshot(json: string, device: string, handlers: Handlers): void {
 }
 
 export function startUsbService(): void {
+  if (readConfig()?.usbManagementEnabled !== true) return;
   if (process.platform !== 'win32' || proc) return;
   const cfg = readConfig();
   if (!cfg?.device) {
@@ -522,6 +541,28 @@ export function startUsbService(): void {
   } catch (err) {
     log.error('usb.start_failed', { error: errorMessage(err) });
   }
+}
+
+/** Restore only instances this agent recorded disabling; never enable arbitrary USB devices. */
+export async function releaseManagedUsb(): Promise<void> {
+  const owned: string[] = readConfig()?.usbDisabledInstances || [];
+  for (const instanceId of owned) {
+    const result = await runPnpAction('Enable', instanceId);
+    if (result.ok) writeConfig({ usbDisabledInstances: (readConfig()?.usbDisabledInstances || []).filter((id: string) => id !== instanceId) });
+    else log.warn('usb.restore_failed', { instanceId, error: result.error });
+  }
+}
+
+let modeChange = Promise.resolve();
+export function setUsbManagement(enabled: boolean): Promise<void> {
+  const next = modeChange.then(async () => {
+    if (enabled && !readConfig()?.device) throw new Error('Đăng ký thiết bị trước khi bật quản lý USB');
+    if (!writeConfig({ usbManagementEnabled: enabled })) throw new Error('Cannot save USB management configuration');
+    if (enabled) startUsbService();
+    else { stopUsbService(); await releaseManagedUsb(); }
+  });
+  modeChange = next.catch(() => {});
+  return next;
 }
 
 export function stopUsbService(): void {
